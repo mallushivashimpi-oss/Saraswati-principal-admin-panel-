@@ -1,0 +1,2274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SARASWATI · Principal Admin Panel</title>
+  <meta name="theme-color" content="#244d43">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #20251f;
+      background: #f7f8f5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #20251f;
+      --muted: #81877f;
+      --line: #e9ece6;
+      --canvas: #f7f8f5;
+      --card: #ffffff;
+      --green: #244d43;
+      --green2: #34685a;
+      --pale: #eaf2ed;
+      --mint: #cce5d5;
+      --orange: #b87539;
+      --red: #c85e58;
+      --yellow: #a57827;
+      --shadow: 0 7px 28px rgba(32, 44, 35, .055);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    [hidden]:not([hidden=until-found i]) { display: none !important; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid #81b9a3;
+      outline-offset: 2px;
+    }
+    .skip-link { position: absolute; top: -60px; left: 12px; z-index: 1000; background: #fff; padding: 10px; border-radius: 8px; }
+    .skip-link:focus { top: 12px; }
+    .boot { padding: 40px; color: var(--green); font-weight: 600; }
+
+    /* Auth Screen */
+    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f7f8f5; }
+    .auth-card {
+      width: min(100%, 400px); background: #fff; border: 1px solid #e9ece6; border-radius: 18px;
+      padding: 30px; box-shadow: 0 12px 40px rgba(32, 44, 35, .08); display: flex; flex-direction: column; gap: 12px;
+    }
+    .auth-mark {
+      width: 48px; height: 48px; border-radius: 14px; background: #244d43; color: #fff;
+      display: grid; place-items: center; font: 800 25px Manrope, sans-serif;
+    }
+    .auth-card h1 { margin: 4px 0 0; color: #244d43; font: 800 22px Manrope, sans-serif; letter-spacing: .04em; }
+    .auth-subtitle { margin: 0 0 10px; color: #81877f; font-size: 13px; }
+    .auth-card label { font-size: 13px; font-weight: 600; color: #39433c; }
+    .auth-card input { width: 100%; padding: 12px; border: 1px solid #dfe5df; border-radius: 9px; font: inherit; outline-color: #34685a; }
+    .auth-card button {
+      margin-top: 8px; border: 0; border-radius: 9px; padding: 13px; background: #244d43;
+      color: #fff; font: 700 14px inherit; cursor: pointer; transition: .15s;
+    }
+    .auth-card button:hover { background: #193931; }
+    .auth-card button:disabled { opacity: .6; cursor: not-allowed; }
+    .auth-card #auth-message { min-height: 18px; margin: 0; color: #b5473f; font-size: 13px; line-height: 1.45; }
+    .auth-signout {
+      margin-left: 8px; white-space: nowrap; border: 1px solid #dfe5df; background: #fff;
+      color: #244d43; border-radius: 8px; padding: 7px 11px; font: 600 11px inherit; cursor: pointer;
+    }
+    .auth-signout:hover { background: #f4f7f4; }
+
+    /* App Shell & Sidebar */
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 254px; padding: 20px 14px 16px;
+      background: #fff; border-right: 1px solid var(--line); z-index: 20;
+      display: flex; flex-direction: column; transition: transform .22s ease;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 18px; border-bottom: 1px solid var(--line); }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+      background: var(--green); color: #fff; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 800; flex: none;
+    }
+    .brand-name { font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: .09em; font-size: 13px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 9px; letter-spacing: .06em; }
+    .school-badge {
+      margin: 12px 4px 0; padding: 9px 10px; border-radius: 8px; background: #eef5f0;
+      border: 1px solid #cce5d5; font-size: 10px; color: #244d43;
+    }
+    .school-badge strong { display: block; font-size: 11px; color: #193931; }
+    .school-badge span { font-size: 9px; color: #566b61; }
+    .nav-scroll { overflow: auto; padding: 14px 0; flex: 1; }
+    .nav-group { margin: 0 0 15px; }
+    .nav-label { padding: 0 10px; margin-bottom: 5px; color: #9ba098; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+    .nav-link {
+      width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: transparent;
+      color: #747a72; text-align: left; padding: 8px 11px; margin: 2px 0; border-radius: 8px; font-size: 12px; transition: .15s;
+    }
+    .nav-link:hover { background: #f5f7f3; color: var(--ink); }
+    .nav-link.active { background: var(--pale); color: var(--green); font-weight: 700; }
+    .nav-icon { width: 17px; text-align: center; font-size: 14px; line-height: 1; }
+    .nav-badge { margin-left: auto; background: #fbefdf; color: #9a652a; border-radius: 20px; padding: 2px 7px; font-size: 9px; font-weight: 700; }
+    .sidebar-bottom { border-top: 1px solid var(--line); padding: 12px 4px 0; }
+    .demo-chip { display: flex; align-items: center; gap: 7px; color: #244d43; font-size: 10px; padding: 5px 7px; font-weight: 600; }
+    .demo-dot { width: 7px; height: 7px; border-radius: 50%; background: #268257; }
+    .profile { display: flex; align-items: center; gap: 9px; padding: 8px 7px 0; }
+    .avatar {
+      width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center;
+      background: #e7eee7; color: var(--green); font-size: 11px; font-weight: 700; flex: none;
+    }
+    .profile-name { font-weight: 700; font-size: 11px; }
+    .profile-role { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+    /* Main & Topbar */
+    .main { margin-left: 254px; min-height: 100vh; }
+    .topbar {
+      height: 64px; background: rgba(255, 255, 255, .93); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+      position: sticky; top: 0; z-index: 12; backdrop-filter: blur(14px);
+    }
+    .crumb { font-size: 11px; color: var(--muted); }
+    .crumb strong { color: #454b44; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-button {
+      width: 34px; height: 34px; display: grid; place-items: center; background: #fff;
+      border: 1px solid var(--line); border-radius: 9px; color: #59615a; position: relative;
+    }
+    .icon-button:hover { background: #f7f8f5; }
+    .notif-dot { position: absolute; right: 7px; top: 6px; width: 6px; height: 6px; background: #d27653; border-radius: 50%; }
+    .workspace-tag { font-size: 10px; color: #244d43; padding: 6px 10px; border: 1px solid #cce5d5; border-radius: 7px; background: #eaf2ed; font-weight: 600; }
+    .menu-toggle { display: none; }
+    .content { max-width: 1420px; margin: auto; padding: 26px 32px 50px; }
+    .page-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin: 0 0 20px; }
+    .eyebrow { font-size: 10px; color: #889086; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; margin-bottom: 5px; }
+    .page-head h1 { font: 700 24px/1.2 Manrope, system-ui; margin: 0; letter-spacing: -.04em; }
+    .page-head p { font-size: 11px; color: var(--muted); margin: 6px 0 0; line-height: 1.55; }
+    .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons & Banners */
+    .btn { border: 1px solid var(--line); border-radius: 8px; padding: 8px 13px; background: #fff; color: #525b53; font-size: 10px; font-weight: 600; transition: .16s; }
+    .btn:hover { background: #f7f9f5; border-color: #d3dcd1; }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.primary:hover { background: #173e34; }
+    .btn.subtle { background: var(--pale); border-color: var(--pale); color: var(--green); }
+    .btn.danger { color: #b6504b; background: #fff7f6; border-color: #f3dedb; }
+    .btn.small { font-size: 9px; padding: 5px 9px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .demo-banner {
+      display: flex; align-items: center; gap: 9px; padding: 10px 13px; border: 1px solid #cce5d5;
+      background: #eaf2ed; border-radius: 9px; margin-bottom: 16px; color: #244d43; font-size: 10px;
+    }
+    .demo-banner strong { color: #173e34; }
+    .demo-icon { font-size: 13px; color: #268257; }
+    .rule-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .rule-pill {
+      background: #eef4f0; border: 1px solid #d8e5dd; color: #2b5449;
+      font-size: 9px; font-weight: 600; padding: 5px 10px; border-radius: 20px;
+    }
+
+    /* Cards & Grids */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 15px; }
+    .stat-card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); }
+    .stat-card { padding: 15px 16px; min-height: 110px; position: relative; overflow: hidden; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; }
+    .stat-label { font-size: 10px; color: #747b72; font-weight: 500; }
+    .stat-icon { width: 27px; height: 27px; border-radius: 8px; background: #f0f4ef; color: var(--green); display: grid; place-items: center; font-size: 13px; }
+    .stat-value { font: 700 23px Manrope, system-ui; letter-spacing: -.05em; margin-top: 9px; }
+    .stat-foot { display: flex; gap: 5px; align-items: center; color: #8a9088; font-size: 9px; margin-top: 4px; }
+    .stat-foot .positive { color: #268257; font-weight: 600; }
+    .stat-foot .warn { color: #ad7b32; font-weight: 600; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, .9fr); gap: 14px; margin-bottom: 14px; }
+    .bottom-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .panel { padding: 16px 17px; }
+    .panel-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
+    .panel-title { font-size: 12px; font-weight: 700; }
+    .panel-sub { font-size: 9px; color: var(--muted); margin-top: 3px; }
+    .panel-utility { font-size: 9px; color: var(--muted); }
+
+    /* Charts */
+    .chart-wrap { position: relative; width: 100%; height: 194px; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-grid { stroke: #e8ece7; stroke-width: 1; }
+    .chart-axis { font: 9px 'DM Sans', sans-serif; fill: #858b83; }
+    .chart-tooltip {
+      position: absolute; pointer-events: none; background: #25382e; color: #fff; padding: 7px 9px;
+      border-radius: 7px; font-size: 9px; box-shadow: 0 5px 16px #0002; transform: translate(-50%, -110%);
+      opacity: 0; transition: opacity .1s; white-space: nowrap; z-index: 2;
+    }
+    .chart-legend { display: flex; gap: 15px; font-size: 9px; color: #6f776e; margin-top: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: #244d43; }
+    .legend-dot.orange { background: #f47230; }
+    .chart-point { cursor: pointer; transition: r .15s; }
+    .chart-point:hover { r: 6; }
+
+    /* Lists & Mini Tables */
+    .activity-list, .simple-list { display: flex; flex-direction: column; }
+    .activity-row { display: grid; grid-template-columns: 25px 1fr auto; gap: 9px; align-items: center; padding: 9px 0; border-bottom: 1px solid #f0f2ee; }
+    .activity-row:last-child { border: 0; }
+    .activity-icon { width: 24px; height: 24px; border-radius: 8px; background: #f0f4ef; display: grid; place-items: center; color: var(--green); font-size: 11px; }
+    .activity-text { font-size: 9px; line-height: 1.5; color: #4f574e; }
+    .activity-text strong { color: #272d27; }
+    .activity-time { font-size: 8px; color: #969c94; white-space: nowrap; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+    .mini-table th { text-align: left; font-size: 8px; color: #969c94; font-weight: 600; padding: 7px 5px; border-bottom: 1px solid var(--line); }
+    .mini-table td { padding: 8px 5px; border-bottom: 1px solid #f0f2ee; color: #4b534b; }
+    .mini-table tr:last-child td { border: 0; }
+    .school-cell { display: flex; align-items: center; gap: 7px; min-width: 110px; }
+    .school-avatar { width: 25px; height: 25px; border-radius: 7px; background: #edf3ee; display: grid; place-items: center; color: var(--green); font-size: 9px; font-weight: 700; flex: none; }
+    .school-title { font-size: 10px; font-weight: 600; color: #343b34; }
+    .school-place { font-size: 8px; color: #959b93; margin-top: 2px; }
+
+    /* Status Pills */
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 20px; font-size: 8px; font-weight: 600; white-space: nowrap; }
+    .status:before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .status.active, .status.paid, .status.delivered { background: #edf6ef; color: #267143; }
+    .status.paused, .status.failed, .status.critical { background: #fbefee; color: #af514d; }
+    .status.due, .status.pending, .status.grace, .status.warning { background: #fff6e7; color: #9b742e; }
+    .status.info { background: #eef3f7; color: #54718a; }
+
+    /* Tables & Toolbars */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .sub-tab { border: 1px solid var(--line); background: #fff; color: #5a635a; border-radius: 7px; padding: 7px 12px; font-size: 10px; font-weight: 600; }
+    .sub-tab.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .table-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+    .field-control { height: 34px; border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 0 10px; color: #50574f; font-size: 10px; min-width: 130px; }
+    .search-wrap { position: relative; flex: 1; min-width: 175px; max-width: 300px; }
+    .search-wrap input { width: 100%; padding-left: 29px; }
+    .search-icon { position: absolute; left: 10px; top: 9px; color: #9aa097; font-size: 12px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .data-table { border-collapse: collapse; width: 100%; min-width: 860px; text-align: left; font-size: 10px; }
+    .data-table th {
+      position: sticky; top: 0; background: #fafbf9; z-index: 1; color: #858c83; font-size: 8px;
+      font-weight: 700; letter-spacing: .025em; padding: 11px; white-space: nowrap; border-bottom: 1px solid var(--line);
+    }
+    .data-table td { padding: 10px 11px; border-bottom: 1px solid #f0f2ee; vertical-align: middle; color: #4e564d; }
+    .data-table tbody tr:last-child td { border-bottom: 0; }
+    .data-table tbody tr:hover { background: #fcfdfb; }
+    .table-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .icon-action { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: white; color: #657067; display: grid; place-items: center; font-size: 11px; }
+    .icon-action:hover { background: #f1f5f0; color: var(--green); }
+    .pagination { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px 0; color: #868d84; font-size: 9px; }
+    .pagination-controls { display: flex; gap: 5px; }
+    .page-btn { width: 26px; height: 26px; border: 1px solid var(--line); background: #fff; border-radius: 6px; color: #667066; font-size: 9px; }
+    .page-btn.current { background: var(--green); color: white; border-color: var(--green); }
+    .empty-state { padding: 34px; text-align: center; color: #858b83; font-size: 11px; line-height: 1.6; }
+
+    /* Detail Grids & Progress */
+    .detail-grid { display: grid; grid-template-columns: 1.3fr .7fr; gap: 14px; }
+    .detail-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .kv-label { font-size: 9px; color: #92988f; margin-bottom: 4px; }
+    .kv-value { font-size: 11px; font-weight: 600; color: #3d443c; }
+    .section-title { font: 700 13px Manrope; margin: 18px 0 10px; }
+    .usage-meter { height: 7px; border-radius: 20px; background: #eff2ee; overflow: hidden; margin: 6px 0; }
+    .usage-meter span { display: block; height: 100%; border-radius: 20px; background: #34685a; }
+
+    /* Settings & Forms */
+    .settings-layout { display: grid; grid-template-columns: 195px 1fr; gap: 15px; }
+    .settings-tabs { display: flex; flex-direction: column; gap: 4px; }
+    .settings-tab { border: 0; background: transparent; text-align: left; padding: 10px; border-radius: 7px; color: #687066; font-size: 10px; }
+    .settings-tab.active { background: var(--pale); color: var(--green); font-weight: 700; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 9px; color: #626a61; font-weight: 600; }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%; min-height: 35px; padding: 7px 10px; border: 1px solid #e4e8e2; border-radius: 7px; color: #343b34; font-size: 10px; background: #fff;
+    }
+    .form-field textarea { resize: vertical; min-height: 74px; }
+    .form-field .hint { font-size: 8px; color: #959b93; }
+    .required { color: #b64e49; }
+    .form-error { color: #ad4c48; font-size: 9px; display: none; }
+    .form-field.invalid .form-error { display: block; }
+    .form-field.invalid input, .form-field.invalid select, .form-field.invalid textarea { border-color: #ce7770; }
+    .check-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .check-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfa; }
+
+    /* Notices, Modals & Toast */
+    .notice-box { border: 1px solid #e8eddf; background: #f7f9f2; border-radius: 9px; padding: 11px 13px; color: #6c7462; font-size: 9px; line-height: 1.6; margin-top: 12px; }
+    .notice-box strong { color: #4e5842; }
+    .paper-box { border: 1px solid var(--line); background: #fcfdfb; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 10px; line-height: 1.6; }
+    .modal-backdrop { position: fixed; inset: 0; background: #17231dcc; z-index: 50; display: grid; place-items: center; padding: 15px; animation: fade .15s; }
+    .modal { width: min(630px, 100%); max-height: 92vh; overflow: auto; background: #fff; border-radius: 13px; box-shadow: 0 25px 80px #0003; animation: rise .2s; }
+    .modal.wide { width: min(800px, 100%); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 20px 13px; border-bottom: 1px solid var(--line); }
+    .modal-title { font: 700 16px Manrope; letter-spacing: -.03em; }
+    .modal-subtitle { font-size: 9px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .modal-close { border: 0; background: transparent; color: #858c82; font-size: 18px; padding: 0 3px; }
+    .modal-body { padding: 16px 20px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: #fcfdfb; border-radius: 0 0 13px 13px; }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 100; background: #20382c; color: #fff;
+      border-radius: 9px; padding: 11px 15px; box-shadow: 0 8px 24px #0002; font-size: 10px;
+      transform: translateY(20px); opacity: 0; pointer-events: none; transition: .2s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .overlay { position: fixed; inset: 0; background: #15231a55; z-index: 19; display: none; }
+    .mobile-open .overlay { display: block; }
+    .mobile-open .sidebar { transform: translateX(0); }
+
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise { from { transform: translateY(8px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+
+    @media (max-width: 1120px) {
+      .sidebar { width: 228px; }
+      .main { margin-left: 228px; }
+      .content { padding-left: 22px; padding-right: 22px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bottom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .sidebar { width: 260px; transform: translateX(-105%); box-shadow: 12px 0 35px #1225191a; }
+      .main { margin-left: 0; }
+      .menu-toggle { display: grid; }
+      .topbar { height: 58px; padding: 0 16px; }
+      .content { padding: 20px 16px 38px; }
+      .dashboard-grid, .bottom-grid, .detail-grid, .settings-layout { grid-template-columns: 1fr; }
+      .settings-tabs { flex-direction: row; overflow: auto; }
+      .settings-tab { white-space: nowrap; }
+      .workspace-tag { display: none; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat-card { padding: 12px; min-height: 98px; }
+      .stat-value { font-size: 19px; }
+      .page-head { flex-direction: column; }
+      .head-actions { width: 100%; }
+      .head-actions .btn { flex: 1; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-field.full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to main content</a>
+
+  <!-- Principal Secure Sign-In Screen -->
+  <div id="auth-screen" class="auth-screen">
+    <form id="auth-form" class="auth-card">
+      <div class="auth-mark">S</div>
+      <h1>SARASWATI</h1>
+      <p class="auth-subtitle">Principal Admin Panel · School-scoped sign in</p>
+      <label for="auth-email">Principal Email Address</label>
+      <input id="auth-email" type="email" autocomplete="username" required placeholder="principal@school.edu.in">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" type="password" autocomplete="current-password" required placeholder="Your password">
+      <button id="auth-submit" type="submit">Sign in to School Portal</button>
+      <p id="auth-message" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <!-- Authenticated Principal Workspace -->
+  <div id="app" hidden>
+    <div class="boot" role="status">Loading SARASWATI Principal Admin Panel…</div>
+  </div>
+
+  <div id="overlay-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    /* SARASWATI Principal Admin Panel — Live Supabase Auth & Multi-Tenant school_id Isolation */
+    (() => {
+      'use strict';
+
+      const SUPABASE_URL = 'https://mfywdmtdrnlkflsqctxo.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zl3gmN63TvvZZUUeU8Xt5w_WkDUtBWh';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      window.saraswatiPrincipalSupabase = sb;
+
+      const navGroups = [
+        ['OVERVIEW', [['Dashboard', 'dashboard', '◫']]],
+        ['PEOPLE & ACADEMICS', [
+          ['Students', 'students', '♧'],
+          ['Teachers', 'teachers', '♙'],
+          ['Classes & Sections', 'classes', '▤'],
+          ['Syllabus Progress', 'syllabus', '☷'],
+          ['Saturday Tests', 'tests', '◈']
+        ]],
+        ['DAILY OPERATIONS', [
+          ['Attendance (8:30–10:30)', 'attendance', '◉'],
+          ['Teacher Leave Requests', 'leaves', '◷'],
+          ['Holidays & Notices', 'notices', '⚑']
+        ]],
+        ['COMMUNICATION & ANALYTICS', [
+          ['Parent WhatsApp Monitor', 'whatsapp', '◌'],
+          ['School Reports', 'reports', '▥'],
+          ['Audit Log', 'audit', '⌁'],
+          ['School Settings', 'settings', '⚙']
+        ]]
+      ];
+
+      let currentSchoolId = null;
+      let currentUserId = null;
+      let hasClassesTable = true;
+
+      let db = {
+        school: {
+          id: '',
+          school_code: '—',
+          name: 'School Workspace',
+          logo: 'S',
+          address: '',
+          phone: '',
+          email: '',
+          principalName: 'Principal',
+          schoolStart: '08:30',
+          schoolEnd: '15:30',
+          attendanceStart: '08:30',
+          attendanceLock: '10:30',
+          morningOnly: true,
+          absentOnlyAlerts: true,
+          workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          shortSickMaxDays: 2,
+          principalApprovalAboveDays: 2,
+          language: 'English (with Kannada & Hindi parent templates)'
+        },
+        classes: [],
+        teachers: [],
+        students: [],
+        attendanceLogs: [],
+        teacherLeaves: [],
+        holidays: [],
+        notices: [],
+        syllabus: [],
+        tests: [],
+        waRecords: [],
+        audit: [],
+        notifications: []
+      };
+
+      let route = 'dashboard';
+      let search = '';
+      let filterA = 'All';
+      let pageNum = 1;
+      let pageSize = 10;
+      let subTab = 'class';
+      let activeSettingsTab = 'School Profile';
+      let modalSubmitFn = null;
+      let toastTimer = null;
+
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const initials = n => String(n || '?').split(/\s+/).slice(0, 2).map(v => v[0] || '').join('').toUpperCase();
+      const fmtDate = s => {
+        if (!s) return '—';
+        const d = new Date(String(s).slice(0, 10) + 'T00:00:00');
+        return isNaN(+d) ? s : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      };
+      const capStatus = s => {
+        const v = String(s || 'active').trim().toLowerCase();
+        return v === 'inactive' ? 'Inactive' : v === 'absent' ? 'Absent' : v === 'present' ? 'Present' : 'Active';
+      };
+      const statusClass = s => {
+        const v = String(s || '').toLowerCase();
+        if (/active|present|approved|locked|published|delivered|on track|ahead|accepted|audited|online|linked/.test(v)) return 'active';
+        if (/inactive|absent|rejected|behind/.test(v)) return 'paused';
+        if (/pending|awaiting|unassigned|review|acknowledged|replacement|queued|no login/.test(v)) return 'due';
+        return 'info';
+      };
+      const statusPill = s => `<span class="status ${statusClass(s)}">${esc(s)}</span>`;
+      const addAudit = (action, target, result = 'Success') => {
+        const ts = new Date().toLocaleString('en-CA', { hour12: false }).replace(',', '').slice(0, 16);
+        db.audit.unshift({ time: ts, actor: `${db.school.principalName} (Principal)`, action, target, result });
+        db.audit = db.audit.slice(0, 120);
+      };
+      function notify(msg, tone = 'success') {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.background = tone === 'warning' ? '#8a3c36' : '#20382c';
+        el.className = 'toast show';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.className = 'toast'; }, 3600);
+      }
+
+      /* Load local school-specific settings & pending-module state */
+      function loadLocalSchoolExtras() {
+        if (!currentSchoolId) return;
+        try {
+          const raw = JSON.parse(localStorage.getItem(`saraswati-principal-extras-${currentSchoolId}`) || 'null');
+          if (raw) {
+            if (raw.rules) Object.assign(db.school, raw.rules);
+            db.teacherLeaves = raw.teacherLeaves || [];
+            db.holidays = raw.holidays || [];
+            db.notices = raw.notices || [];
+            db.syllabus = raw.syllabus || [];
+            db.tests = raw.tests || [];
+            db.waRecords = raw.waRecords || [];
+            if (Array.isArray(raw.localClasses) && !hasClassesTable) db.classes = raw.localClasses;
+          }
+        } catch (_) {}
+      }
+
+      function saveLocalSchoolExtras() {
+        if (!currentSchoolId) return;
+        try {
+          localStorage.setItem(`saraswati-principal-extras-${currentSchoolId}`, JSON.stringify({
+            rules: {
+              schoolStart: db.school.schoolStart,
+              schoolEnd: db.school.schoolEnd,
+              attendanceStart: db.school.attendanceStart,
+              attendanceLock: db.school.attendanceLock,
+              morningOnly: db.school.morningOnly,
+              absentOnlyAlerts: db.school.absentOnlyAlerts,
+              workingDays: db.school.workingDays,
+              shortSickMaxDays: db.school.shortSickMaxDays,
+              principalApprovalAboveDays: db.school.principalApprovalAboveDays,
+              language: db.school.language
+            },
+            teacherLeaves: db.teacherLeaves,
+            holidays: db.holidays,
+            notices: db.notices,
+            syllabus: db.syllabus,
+            tests: db.tests,
+            waRecords: db.waRecords,
+            localClasses: !hasClassesTable ? db.classes : undefined
+          }));
+        } catch (_) {}
+      }
+
+      /* Fetch live Supabase records strictly scoped to currentSchoolId */
+      async function loadLiveSchoolData() {
+        if (!currentSchoolId) return;
+        try {
+          const [schoolRes, stuRes, tchRes, clsRes] = await Promise.all([
+            sb.from('schools').select('*').eq('id', currentSchoolId).single(),
+            sb.from('students').select('*').eq('school_id', currentSchoolId).order('created_at', { ascending: false }),
+            sb.from('teachers').select('*').eq('school_id', currentSchoolId).order('created_at', { ascending: false }),
+            sb.from('classes').select('*').eq('school_id', currentSchoolId)
+          ]);
+
+          if (schoolRes.error) {
+            notify('School fetch error: ' + schoolRes.error.message, 'warning');
+          } else if (schoolRes.data) {
+            const s = schoolRes.data;
+            db.school.id = s.id;
+            db.school.school_code = s.school_code || '—';
+            db.school.name = s.name || 'School';
+            db.school.logo = s.logo || initials(s.name);
+            db.school.address = [s.address, s.district, s.state, s.pin_code].filter(Boolean).join(', ');
+            db.school.rawAddress = s.address || '';
+            db.school.district = s.district || '';
+            db.school.state = s.state || '';
+            db.school.pin_code = s.pin_code || '';
+            db.school.phone = s.phone || '';
+            db.school.email = s.email || '';
+            db.school.plan = s.subscription_plan || 'Starter';
+            db.school.status = s.status || 'active';
+          }
+
+          if (stuRes.error) {
+            notify('Students fetch error: ' + stuRes.error.message, 'warning');
+          } else {
+            db.students = (stuRes.data || []).map((row, idx) => ({
+              id: row.id,
+              school_id: row.school_id,
+              admNo: row.admission_number || row.adm_no || row.roll_number || `STU-${String(idx + 1).padStart(3, '0')}`,
+              name: row.full_name || row.name || 'Student',
+              grade: row.class_name || row.grade || 'Class 8',
+              section: row.section || 'A',
+              roll: row.roll_number || row.roll || (idx + 1),
+              parentName: row.parent_name || row.guardian_name || '—',
+              parentPhone: row.parent_phone || row.parent_whatsapp || row.phone || '—',
+              status: capStatus(row.status),
+              todayStatus: row.today_status ? capStatus(row.today_status) : (capStatus(row.status) === 'Active' ? 'Present' : 'Inactive'),
+              attendancePct: Number(row.attendance_pct ?? 100),
+              created_at: row.created_at,
+              history: [`Added to ${db.school.name} (${fmtDate(row.created_at)})`]
+            }));
+          }
+
+          if (tchRes.error) {
+            notify('Teachers fetch error: ' + tchRes.error.message, 'warning');
+          } else {
+            db.teachers = (tchRes.data || []).map(row => {
+              let subArr = [];
+              if (Array.isArray(row.subjects)) subArr = row.subjects;
+              else if (typeof row.subjects === 'string' && row.subjects.trim()) subArr = row.subjects.split(',').map(x => x.trim());
+              else if (row.subject) subArr = [row.subject];
+              return {
+                id: row.id,
+                user_id: row.user_id || null,
+                school_id: row.school_id,
+                name: row.full_name || row.name || 'Teacher',
+                phone: row.phone || '—',
+                email: row.email || '',
+                qualification: row.qualification || 'B.Ed',
+                assignedClass: row.assigned_class || 'Subject Faculty',
+                subjects: subArr.length ? subArr : ['General'],
+                status: capStatus(row.status),
+                attendancePct: Number(row.attendance_pct ?? 100),
+                presentToday: capStatus(row.status) === 'Active',
+                created_at: row.created_at,
+                attendanceHistory: [`Active faculty record (${fmtDate(row.created_at)})`]
+              };
+            });
+          }
+
+          if (clsRes.error) {
+            hasClassesTable = false;
+          } else {
+            hasClassesTable = true;
+            db.classes = (clsRes.data || []).map(row => ({
+              id: row.id,
+              school_id: row.school_id,
+              grade: row.grade || row.class_name || row.name || 'Class 8',
+              section: row.section || 'A',
+              classTeacherId: row.class_teacher_id || '',
+              capacity: Number(row.capacity || 45),
+              subjects: Array.isArray(row.subjects) ? row.subjects : []
+            }));
+          }
+
+          loadLocalSchoolExtras();
+
+          /* Build class-wise morning attendance log from live classes */
+          db.attendanceLogs = db.classes.map((c, i) => {
+            const ct = db.teachers.find(t => t.id === c.classTeacherId);
+            const clsStudents = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section);
+            const present = clsStudents.filter(s => s.todayStatus === 'Present').length;
+            const absent = clsStudents.filter(s => s.todayStatus === 'Absent').length;
+            return {
+              id: `ATT-${i + 1}`,
+              classId: c.id,
+              className: `${c.grade} - ${c.section}`,
+              assignedTeacher: ct ? ct.name : 'Not assigned',
+              submittedBy: ct ? ct.name : 'Pending',
+              isReplacement: false,
+              submittedAt: clsStudents.length ? '09:15 AM' : '—',
+              lockedAt: `${db.school.attendanceLock} AM`,
+              status: clsStudents.length ? 'Locked' : 'Awaiting',
+              total: clsStudents.length,
+              present,
+              absent
+            };
+          });
+
+          shell();
+        } catch (err) {
+          notify('Unexpected sync error: ' + err.message, 'warning');
+        }
+      }
+
+      const banner = (label = 'SUPABASE LIVE · SCHOOL-SCOPED') =>
+        `<div class="demo-banner"><span class="demo-icon">●</span><span><strong>${esc(label)}</strong> &nbsp; Isolated to <strong>${esc(db.school.name)} (${esc(db.school.school_code)})</strong>. Only records belonging to your school are accessible.</span></div>`;
+
+      const pageMeta = () => ({
+        dashboard: ['Principal Dashboard', `Live academic, attendance, leave, and communication summary for ${db.school.name}.`],
+        students: ['Student Management', 'Manage live student admissions, class-section assignments, and parent WhatsApp contacts.'],
+        teachers: ['Teacher Management', 'Manage live faculty profiles, Teacher App login accounts, class assignments, and status.'],
+        classes: ['Class & Section Management', 'Configure classes, sections, class teachers, and seat capacity.'],
+        attendance: ['Morning Attendance (8:30–10:30 AM)', 'Morning-only attendance tracking, automatic 10:30 AM lock, replacement logging, and authorized corrections.'],
+        leaves: ['Teacher Leave Management', 'Review teacher leave applications, enforce replacement assignments, and approve or reject requests.'],
+        notices: ['Holidays & Notices', 'Manage the academic holiday calendar and publish class-targeted school notices.'],
+        syllabus: ['Syllabus Management', 'Track class-wise and teacher-wise chapter completion across all subjects.'],
+        tests: ['Saturday Test Management', 'Create weekly Saturday tests, verify teacher question paper review, and approve papers.'],
+        whatsapp: ['Parent WhatsApp Monitor', 'Monitor absent alerts, parent leave requests, out passes, and Saturday test results.'],
+        reports: ['School Reports', 'Export structured school attendance, faculty, and activity snapshots.'],
+        audit: ['Audit Log', 'Session record of authorized attendance corrections, leave approvals, and database changes.'],
+        settings: ['School Settings', 'Configure school profile, timings, 10:30 AM attendance lock rules, working days, and leave policies.']
+      })[route] || ['Principal Panel', 'School Administration'];
+
+      function shell() {
+        const [title, subtitle] = pageMeta();
+        const pendingLeaves = db.teacherLeaves.filter(l => l.status.includes('Pending')).length;
+        const unreadNotifs = db.notifications.filter(n => !n.read).length;
+
+        const navHtml = navGroups.map(([group, items]) => `
+          <div class="nav-group">
+            <div class="nav-label">${group}</div>
+            ${items.map(([label, key, icon]) => `
+              <button class="nav-link ${route === key ? 'active' : ''}" data-route="${key}">
+                <span class="nav-icon">${icon}</span>
+                <span>${label}</span>
+                ${key === 'leaves' && pendingLeaves ? `<span class="nav-badge">${pendingLeaves}</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        `).join('');
+
+        const headActionHtml = {
+          dashboard: `<button class="btn" data-action="refresh-live">↻ &nbsp;Refresh</button><button class="btn primary" data-route="attendance">◉ &nbsp;Review Attendance</button>`,
+          students: `<button class="btn" data-action="refresh-live">↻ &nbsp;Refresh</button><button class="btn primary" data-action="student-form">＋ &nbsp;Add Student</button>`,
+          teachers: `<button class="btn" data-action="refresh-live">↻ &nbsp;Refresh</button><button class="btn primary" data-action="teacher-form">＋ &nbsp;Add Teacher</button>`,
+          classes: `<button class="btn" data-action="refresh-live">↻ &nbsp;Refresh</button><button class="btn primary" data-action="class-form">＋ &nbsp;Add Class / Section</button>`,
+          attendance: `<button class="btn" data-action="attendance-correction">✎ &nbsp;Authorized Correction</button>`,
+          leaves: `<button class="btn primary" data-action="leave-form">＋ &nbsp;Log Leave Application</button>`,
+          notices: `<button class="btn" data-action="holiday-form">＋ &nbsp;Add Holiday</button><button class="btn primary" data-action="notice-form">＋ &nbsp;Publish Notice</button>`,
+          syllabus: `<button class="btn primary" data-action="syllabus-form">＋ &nbsp;Add / Update Syllabus</button>`,
+          tests: `<button class="btn primary" data-action="test-form">＋ &nbsp;Create Saturday Test</button>`
+        }[route] || '';
+
+        document.getElementById('app').innerHTML = `
+          <div class="app-shell">
+            <aside class="sidebar" id="sidebar">
+              <div class="brand">
+                <div class="brand-mark">${esc(db.school.logo || 'S')}</div>
+                <div>
+                  <div class="brand-name">SARASWATI</div>
+                  <div class="brand-sub">PRINCIPAL ADMIN PANEL</div>
+                </div>
+              </div>
+              <div class="school-badge">
+                <strong>${esc(db.school.name)}</strong>
+                <span>Code: ${esc(db.school.school_code)}</span>
+              </div>
+              <nav class="nav-scroll" aria-label="Principal navigation">${navHtml}</nav>
+              <div class="sidebar-bottom">
+                <div class="demo-chip"><span class="demo-dot"></span> Supabase Live · Isolated</div>
+                <div class="profile">
+                  <div class="avatar">${initials(db.school.principalName)}</div>
+                  <div>
+                    <div class="profile-name">${esc(db.school.principalName)}</div>
+                    <div class="profile-role">Principal · Verified</div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+            <div class="overlay" data-action="close-menu"></div>
+            <main class="main">
+              <header class="topbar">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <button class="icon-button menu-toggle" data-action="menu" aria-label="Open menu">☰</button>
+                  <div class="crumb">${esc(db.school.name)} <span style="padding:0 5px;color:#c5cac3">/</span> <strong>${esc(title)}</strong></div>
+                </div>
+                <div class="top-actions">
+                  <span class="workspace-tag">● &nbsp; Lock: ${esc(db.school.attendanceLock)} AM</span>
+                  <button class="icon-button" data-action="refresh-live" title="Refresh from Supabase" aria-label="Refresh data">↻</button>
+                  <button class="icon-button" data-action="open-notifications" aria-label="Notifications">⚑${unreadNotifs ? '<span class="notif-dot"></span>' : ''}</button>
+                  <div class="avatar">${initials(db.school.principalName)}</div>
+                  <button class="auth-signout" id="signout-btn" type="button">Sign out</button>
+                </div>
+              </header>
+              <section class="content" id="content" tabindex="-1">
+                <div class="page-head">
+                  <div>
+                    <div class="eyebrow">Principal Portal · ${esc(db.school.school_code)}</div>
+                    <h1>${esc(title)}</h1>
+                    <p>${esc(subtitle)}</p>
+                  </div>
+                  <div class="head-actions">${headActionHtml}</div>
+                </div>
+                ${renderPage()}
+              </section>
+            </main>
+          </div>
+        `;
+        document.getElementById('signout-btn')?.addEventListener('click', async () => {
+          await sb.auth.signOut();
+          window.showPrincipalLogin?.('You have signed out.');
+        });
+        bindChartTooltips();
+      }
+
+      function statCard(label, value, icon, note, tone = '') {
+        return `<div class="stat-card">
+          <div class="stat-top"><div class="stat-label">${label}</div><div class="stat-icon">${icon}</div></div>
+          <div class="stat-value">${value}</div>
+          <div class="stat-foot"><span class="${tone}">${note}</span></div>
+        </div>`;
+      }
+
+      /* 1. PRINCIPAL DASHBOARD */
+      function dashboardPage() {
+        const activeStudents = db.students.filter(s => s.status === 'Active');
+        const presentCount = activeStudents.filter(s => s.todayStatus === 'Present').length;
+        const absentCount = activeStudents.filter(s => s.todayStatus === 'Absent').length;
+        const attPct = activeStudents.length ? Math.round((presentCount / activeStudents.length) * 100) : 0;
+        const activeTeachers = db.teachers.filter(t => t.status === 'Active');
+        const teachersOnLeave = activeTeachers.filter(t => !t.presentToday).length;
+        const pendingLeaves = db.teacherLeaves.filter(l => l.status.includes('Pending')).length;
+
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const stuTrend = [94, 92, 95, 91, 93, activeStudents.length ? attPct : 95];
+        const tchTrend = [98, 96, 100, 96, 98, activeTeachers.length ? Math.round(((activeTeachers.length - teachersOnLeave) / activeTeachers.length) * 100) : 100];
+        const w = 560, h = 185, l = 36, r = 14, t = 12, b = 24, pw = w - l - r, ph = h - t - b;
+        const pts = arr => arr.map((v, i) => `${(l + i * pw / (arr.length - 1)).toFixed(1)},${(t + ph - ((Math.max(70, v) - 70) / 30) * ph).toFixed(1)}`).join(' ');
+
+        return `
+          ${banner()}
+          <div class="rule-strip">
+            <span class="rule-pill">Morning Window: ${esc(db.school.attendanceStart)} – ${esc(db.school.attendanceLock)} AM</span>
+            <span class="rule-pill">Auto-Lock at ${esc(db.school.attendanceLock)} AM</span>
+            <span class="rule-pill">WhatsApp Alerts: Absent Students Only</span>
+            <span class="rule-pill">No Evening Messages</span>
+          </div>
+          <div class="stats-grid">
+            ${statCard('Total Students', activeStudents.length, '♧', `${db.students.filter(s => s.status === 'Inactive').length} inactive records`)}
+            ${statCard('Total Teachers', activeTeachers.length, '♙', `${activeTeachers.length - teachersOnLeave} active today`, 'positive')}
+            ${statCard('Total Classes', db.classes.length, '▤', 'Configured sections')}
+            ${statCard("Today's Attendance", activeStudents.length ? `${attPct}%` : '0%', '◉', activeStudents.length ? `${presentCount} of ${activeStudents.length} present` : 'Add students to begin', 'positive')}
+            ${statCard('Absent Students', absentCount, '⚠', 'Calculated post 10:30 AM lock', absentCount ? 'warn' : '')}
+            ${statCard('Teachers on Leave', teachersOnLeave, '◷', 'Replacement coverage active', teachersOnLeave ? 'warn' : '')}
+            ${statCard('Pending Leave Requests', pendingLeaves, '⚑', 'Awaiting Principal action', pendingLeaves ? 'warn' : '')}
+            ${statCard('Upcoming School Events', db.holidays.length + db.tests.filter(x => !x.principalApproved).length, '◈', 'Holidays & Saturday tests')}
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <div><div class="panel-title">Weekly Morning Attendance Overview</div><div class="panel-sub">Student vs Teacher morning attendance % (8:30–10:30 AM window)</div></div>
+                <span class="panel-utility">This Week</span>
+              </div>
+              <div class="chart-wrap" id="att-chart">
+                <div class="chart-tooltip" id="chart-tooltip"></div>
+                <svg viewBox="0 0 ${w} ${h}">
+                  ${[70, 80, 90, 100].map(y => `
+                    <line x1="${l}" x2="${w - r}" y1="${t + ph - ((y - 70) / 30) * ph}" y2="${t + ph - ((y - 70) / 30) * ph}" class="chart-grid"/>
+                    <text x="${l - 8}" y="${t + ph - ((y - 70) / 30) * ph + 3}" class="chart-axis" text-anchor="end">${y}%</text>
+                  `).join('')}
+                  ${days.map((d, i) => `<text x="${l + i * pw / 5}" y="${h - 4}" class="chart-axis" text-anchor="middle">${d}</text>`).join('')}
+                  <polyline points="${pts(stuTrend)}" fill="none" stroke="#244d43" stroke-width="2.4" stroke-linecap="round"/>
+                  <polyline points="${pts(tchTrend)}" fill="none" stroke="#f47230" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round"/>
+                  ${stuTrend.map((v, i) => `<circle class="chart-point" data-tip="${days[i]} · Students: ${v}% · Teachers: ${tchTrend[i]}%" cx="${l + i * pw / 5}" cy="${t + ph - ((Math.max(70, v) - 70) / 30) * ph}" r="4.2" fill="#244d43" stroke="#fff" stroke-width="2"/>`).join('')}
+                </svg>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-dot"></i>Student Attendance %</span>
+                  <span class="legend-item"><i class="legend-dot orange"></i>Teacher Presence %</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div><div class="panel-title">Class-wise Attendance Snapshot</div><div class="panel-sub">Today's morning submission status</div></div>
+                <button class="btn small" data-route="attendance">Details</button>
+              </div>
+              ${db.attendanceLogs.length ? `<div class="simple-list">
+                ${db.attendanceLogs.map(a => `
+                  <div class="activity-row">
+                    <span class="activity-icon">◉</span>
+                    <span class="activity-text">
+                      <strong>${esc(a.className)}</strong> (${a.present}/${a.total} present)<br>
+                      Teacher: ${esc(a.submittedBy)}
+                    </span>
+                    ${statusPill(a.status)}
+                  </div>
+                `).join('')}
+              </div>` : '<div class="empty-state">Abhi koi class configure nahi hai. "Classes & Sections" mein jaakar pehli class banayein.</div>'}
+            </section>
+          </div>
+
+          <div class="bottom-grid">
+            <section class="panel">
+              <div class="panel-head"><div><div class="panel-title">Session Activity</div><div class="panel-sub">Latest actions in this workspace</div></div><button class="btn small" data-route="audit">Audit Log</button></div>
+              ${db.audit.length ? `<div class="activity-list">
+                ${db.audit.slice(0, 4).map(a => `
+                  <div class="activity-row">
+                    <span class="activity-icon">✓</span>
+                    <span class="activity-text"><strong>${esc(a.action)}</strong><br>${esc(a.target)}</span>
+                    <span class="activity-time">${esc(a.time.slice(11) || 'Now')}</span>
+                  </div>
+                `).join('')}
+              </div>` : '<div class="empty-state">No actions logged in this session yet.</div>'}
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><div><div class="panel-title">Upcoming Holidays & Notices</div><div class="panel-sub">School calendar & announcements</div></div><button class="btn small" data-route="notices">Calendar</button></div>
+              ${(db.notices.length || db.holidays.length) ? `<div class="simple-list">
+                ${db.notices.slice(0, 2).map(n => `
+                  <div class="activity-row">
+                    <span class="activity-icon" style="color:#a57827">⚑</span>
+                    <span class="activity-text"><strong>${esc(n.title)}</strong><br>${esc(n.target)} · ${fmtDate(n.date)}</span>
+                  </div>
+                `).join('')}
+                ${db.holidays.slice(0, 2).map(h => `
+                  <div class="activity-row">
+                    <span class="activity-icon">◈</span>
+                    <span class="activity-text"><strong>Holiday: ${esc(h.title)}</strong><br>${fmtDate(h.date)} · ${esc(h.category)}</span>
+                  </div>
+                `).join('')}
+              </div>` : '<div class="empty-state">No holidays or notices added yet.</div>'}
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><div><div class="panel-title">Saturday Test Schedule</div><div class="panel-sub">Weekly QR-evaluated assessments</div></div><button class="btn small" data-route="tests">All Tests</button></div>
+              ${db.tests.length ? `<table class="mini-table">
+                <thead><tr><th>Class & Subject</th><th>Avg Score</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${db.tests.slice(0, 4).map(t => `
+                    <tr>
+                      <td><div class="school-title">${esc(t.className)} · ${esc(t.subject)}</div><div class="school-place">${fmtDate(t.date)}</div></td>
+                      <td>${t.avgScore ? `${t.avgScore}/${t.maxMarks}` : '—'}</td>
+                      <td>${statusPill(t.principalApproved ? 'Published' : t.teacherReviewed ? 'Needs Approval' : 'Teacher Review')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>` : '<div class="empty-state">No Saturday tests scheduled yet.</div>'}
+            </section>
+          </div>
+        `;
+      }
+
+      /* 2. STUDENT MANAGEMENT */
+      function studentsPage() {
+        const classOptions = [...new Set([
+          ...db.classes.map(c => `${c.grade} - ${c.section}`),
+          ...db.students.map(s => `${s.grade} - ${s.section}`)
+        ])];
+        let rows = db.students.filter(s => {
+          const cls = `${s.grade} - ${s.section}`;
+          const matchSearch = !search || [s.name, s.admNo, s.parentName, s.parentPhone, cls].join(' ').toLowerCase().includes(search.toLowerCase());
+          const matchFilter = filterA === 'All' || cls === filterA || s.status === filterA;
+          return matchSearch && matchFilter;
+        });
+        const total = rows.length;
+        rows = rows.slice((pageNum - 1) * pageSize, pageNum * pageSize);
+
+        return `
+          ${banner()}
+          <div class="table-toolbar">
+            <label class="search-wrap"><span class="search-icon">⌕</span><input class="field-control" id="table-search" type="search" placeholder="Search name, admission no, parent…" value="${esc(search)}"></label>
+            <select id="filter-a" class="field-control">
+              <option value="All">All Classes & Statuses</option>
+              ${classOptions.map(c => `<option value="${esc(c)}" ${filterA === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              <option value="Active" ${filterA === 'Active' ? 'selected' : ''}>Active Only</option>
+              <option value="Inactive" ${filterA === 'Inactive' ? 'selected' : ''}>Inactive Only</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Student</th><th>Admission No</th><th>Class & Section</th><th>Parent Name & WhatsApp</th><th>Today</th><th>Attendance %</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${rows.length ? rows.map(s => `
+                  <tr>
+                    <td><span class="school-cell"><span class="school-avatar">${initials(s.name)}</span><span><span class="school-title">${esc(s.name)}</span><span class="school-place">Roll #${esc(s.roll)}</span></span></span></td>
+                    <td>${esc(s.admNo)}</td>
+                    <td>${esc(s.grade)} - ${esc(s.section)}</td>
+                    <td><strong>${esc(s.parentName)}</strong><div class="school-place">${esc(s.parentPhone)}</div></td>
+                    <td>${statusPill(s.todayStatus)}</td>
+                    <td>${s.attendancePct}%</td>
+                    <td>${statusPill(s.status)}</td>
+                    <td>
+                      <div class="table-actions">
+                        <button class="btn small" data-action="student-profile" data-id="${esc(s.id)}">Profile</button>
+                        <button class="icon-action" title="Edit student" data-action="student-form" data-id="${esc(s.id)}">✎</button>
+                        <button class="icon-action" title="Toggle status" data-action="toggle-student" data-id="${esc(s.id)}">${s.status === 'Active' ? 'Ⅱ' : '▶'}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="8"><div class="empty-state">${db.students.length === 0 ? 'Supabase students table mein is school ke liye abhi koi student record nahi hai. Upar "＋ Add Student" par click karein.' : 'No students match your filter.'}</div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
+          ${pagination(total)}
+        `;
+      }
+
+      /* 3. TEACHER MANAGEMENT */
+      function teachersPage() {
+        let rows = db.teachers.filter(t => {
+          const matchSearch = !search || [t.name, t.assignedClass, t.subjects.join(','), t.phone, t.email].join(' ').toLowerCase().includes(search.toLowerCase());
+          const matchFilter = filterA === 'All' || t.status === filterA;
+          return matchSearch && matchFilter;
+        });
+        return `
+          ${banner()}
+          <div class="table-toolbar">
+            <label class="search-wrap"><span class="search-icon">⌕</span><input class="field-control" id="table-search" type="search" placeholder="Search teacher, subject, class…" value="${esc(search)}"></label>
+            <select id="filter-a" class="field-control">
+              <option value="All">All Teachers</option>
+              <option value="Active" ${filterA === 'Active' ? 'selected' : ''}>Active</option>
+              <option value="Inactive" ${filterA === 'Inactive' ? 'selected' : ''}>Inactive</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Teacher</th><th>Contact</th><th>Assigned Class</th><th>Subjects</th><th>Teacher App Login</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${rows.length ? rows.map(t => `
+                  <tr>
+                    <td><span class="school-cell"><span class="school-avatar">${initials(t.name)}</span><span><span class="school-title">${esc(t.name)}</span><span class="school-place">${esc(t.qualification)}</span></span></span></td>
+                    <td>${esc(t.phone)}<div class="school-place">${esc(t.email || '—')}</div></td>
+                    <td>${esc(t.assignedClass)}</td>
+                    <td>${esc(t.subjects.join(', '))}</td>
+                    <td>
+                      ${t.user_id
+                        ? statusPill('Login Active')
+                        : `<button class="btn small primary" data-action="create-teacher-login" data-id="${esc(t.id)}">＋ Create Login</button>`
+                      }
+                    </td>
+                    <td>${statusPill(t.status)}</td>
+                    <td>
+                      <div class="table-actions">
+                        <button class="btn small" data-action="teacher-profile" data-id="${esc(t.id)}">Profile</button>
+                        <button class="icon-action" title="Edit teacher" data-action="teacher-form" data-id="${esc(t.id)}">✎</button>
+                        <button class="icon-action" title="Activate/Deactivate" data-action="toggle-teacher" data-id="${esc(t.id)}">${t.status === 'Active' ? 'Ⅱ' : '▶'}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="7"><div class="empty-state">${db.teachers.length === 0 ? 'Supabase teachers table mein is school ke liye abhi koi teacher record nahi hai. Upar "＋ Add Teacher" par click karein.' : 'No teachers found.'}</div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 4. CLASS AND SECTION MANAGEMENT */
+      function classesPage() {
+        return `
+          ${banner()}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Class & Section</th><th>Class Teacher</th><th>Enrolled / Capacity</th><th>Strength Meter</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${db.classes.length ? db.classes.map(c => {
+                  const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
+                  const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
+                  const pct = Math.min(100, Math.round((enrolled / Math.max(1, c.capacity)) * 100));
+                  return `
+                    <tr>
+                      <td><strong>${esc(c.grade)} - Section ${esc(c.section)}</strong></td>
+                      <td>${esc(ct)}</td>
+                      <td><strong>${enrolled}</strong> / ${c.capacity} students</td>
+                      <td style="min-width:120px"><div class="usage-meter"><span style="width:${Math.max(4, pct)}%"></span></div><span class="school-place">${pct}% filled</span></td>
+                      <td>
+                        <div class="table-actions">
+                          <button class="btn small" data-action="class-students" data-id="${esc(c.id)}">Student List</button>
+                          <button class="btn small" data-action="class-form" data-id="${esc(c.id)}">Manage</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') : '<tr><td colspan="5"><div class="empty-state">Abhi koi class section nahi banaya gaya hai. Upar "＋ Add Class / Section" button par click karein.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 5. ATTENDANCE MANAGEMENT */
+      function attendancePage() {
+        const activeStus = db.students.filter(s => s.status === 'Active');
+        const absentStus = activeStus.filter(s => s.todayStatus === 'Absent');
+        return `
+          ${banner()}
+          <div class="rule-strip">
+            <span class="rule-pill">Rule 1: Morning Attendance Only (${esc(db.school.attendanceStart)} AM – ${esc(db.school.attendanceLock)} AM)</span>
+            <span class="rule-pill">Rule 2: Auto-Lock at ${esc(db.school.attendanceLock)} AM</span>
+            <span class="rule-pill">Rule 3: Absent Calculated Post-Lock</span>
+            <span class="rule-pill">Rule 4: WhatsApp Alert Sent ONLY to Absent Students' Parents</span>
+            <span class="rule-pill">Rule 5: No Evening Attendance Messages</span>
+          </div>
+
+          <div class="sub-tabs">
+            <button class="sub-tab ${subTab === 'class' ? 'active' : ''}" data-action="subtab" data-tab="class">Class-wise Attendance (${db.attendanceLogs.length})</button>
+            <button class="sub-tab ${subTab === 'teacher' ? 'active' : ''}" data-action="subtab" data-tab="teacher">Teacher-wise Attendance (${db.teachers.length})</button>
+            <button class="sub-tab ${subTab === 'absent' ? 'active' : ''}" data-action="subtab" data-tab="absent">Post-Lock Absent List (${absentStus.length})</button>
+          </div>
+
+          ${subTab === 'teacher' ? `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Teacher</th><th>Assigned Class</th><th>Morning Check-in Status</th><th>Monthly Attendance %</th><th>Recent History</th></tr></thead>
+                <tbody>
+                  ${db.teachers.length ? db.teachers.map(t => `
+                    <tr>
+                      <td><strong>${esc(t.name)}</strong></td>
+                      <td>${esc(t.assignedClass)}</td>
+                      <td>${statusPill(t.presentToday ? 'Present' : 'On Approved Leave')}</td>
+                      <td>${t.attendancePct}%</td>
+                      <td>${esc(t.attendanceHistory[0] || '—')}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="5"><div class="empty-state">No teachers found for this school.</div></td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          ` : subTab === 'absent' ? `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Student</th><th>Admission No</th><th>Class</th><th>Parent Contact</th><th>WhatsApp Absent Alert</th></tr></thead>
+                <tbody>
+                  ${absentStus.length ? absentStus.map(s => `
+                    <tr>
+                      <td><strong>${esc(s.name)}</strong></td>
+                      <td>${esc(s.admNo)}</td>
+                      <td>${esc(s.grade)} - ${esc(s.section)}</td>
+                      <td>${esc(s.parentName)} · ${esc(s.parentPhone)}</td>
+                      <td>${statusPill('Triggered Post-10:30 AM Lock')}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="5"><div class="empty-state">Zero absent students recorded today.</div></td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Class & Section</th><th>Assigned Class Teacher</th><th>Actual Submitting Teacher</th><th>Submitted Time</th><th>Present / Total</th><th>Absent</th><th>Parent WA Alert</th><th>Lock Status</th></tr></thead>
+                <tbody>
+                  ${db.attendanceLogs.length ? db.attendanceLogs.map(a => `
+                    <tr>
+                      <td><strong>${esc(a.className)}</strong></td>
+                      <td>${esc(a.assignedTeacher)}</td>
+                      <td><strong>${esc(a.submittedBy)}</strong></td>
+                      <td>${esc(a.submittedAt)}</td>
+                      <td>${a.present} / ${a.total}</td>
+                      <td>${a.absent}</td>
+                      <td>${a.absent > 0 ? statusPill('Absent-Only Alert Queued') : '<span class="panel-utility">No absentees · 0 sent</span>'}</td>
+                      <td>${statusPill(a.status + ' (' + a.lockedAt + ')')}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="8"><div class="empty-state">No classes configured yet. Create classes first to track morning attendance.</div></td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          `}
+          <div class="notice-box"><strong>Audit & Replacement Preservation:</strong> Any Principal attendance override via "Authorized Correction" requires a mandatory reason and is logged in the Audit Log.</div>
+        `;
+      }
+
+      /* 6. TEACHER LEAVE MANAGEMENT */
+      function leavesPage() {
+        return `
+          ${banner()}
+          <div class="rule-strip">
+            <span class="rule-pill">Compulsory Leave Reason</span>
+            <span class="rule-pill">Short Sick Leave ≤ ${db.school.shortSickMaxDays} Days (School Policy)</span>
+            <span class="rule-pill">Leave &gt; ${db.school.principalApprovalAboveDays} Days Requires Principal Approval</span>
+            <span class="rule-pill">Replacement Teacher Mandatory</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Teacher</th><th>Leave Type & Dates</th><th>Reason</th><th>Replacement Teacher</th><th>Replacement Response</th><th>Status</th><th>Principal Decision</th></tr></thead>
+              <tbody>
+                ${db.teacherLeaves.length ? db.teacherLeaves.map(lv => `
+                  <tr>
+                    <td><strong>${esc(lv.teacherName)}</strong><div class="school-place">${esc(lv.id)}</div></td>
+                    <td><strong>${esc(lv.type)}</strong> (${lv.days}d)<div class="school-place">${fmtDate(lv.from)} → ${fmtDate(lv.to)}</div></td>
+                    <td style="max-width:240px">${esc(lv.reason)}<div class="school-place">${esc(lv.policyNote)}</div></td>
+                    <td>${lv.replacementName && lv.replacementName !== 'Unassigned' ? `<strong>${esc(lv.replacementName)}</strong>` : '<span class="status paused">Not Assigned</span>'}</td>
+                    <td>${statusPill(lv.replacementAck)}</td>
+                    <td>${statusPill(lv.status)}</td>
+                    <td>
+                      <div class="table-actions">
+                        <button class="btn small" data-action="assign-replacement" data-id="${esc(lv.id)}">Replacement</button>
+                        ${lv.status.includes('Pending') ? `
+                          <button class="btn small primary" data-action="leave-decision" data-decision="Approved" data-id="${esc(lv.id)}">Accept</button>
+                          <button class="btn small danger" data-action="leave-decision" data-decision="Rejected" data-id="${esc(lv.id)}">Reject</button>
+                        ` : '<span class="panel-utility">Finalized</span>'}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : '<tr><td colspan="7"><div class="empty-state">Abhi koi teacher leave request nahi hai. Upar "＋ Log Leave Application" se leave record kar sakte hain.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 7. HOLIDAY AND NOTICE MANAGEMENT */
+      function noticesPage() {
+        return `
+          ${banner()}
+          <div class="detail-grid">
+            <section class="panel">
+              <div class="panel-head"><div><div class="panel-title">Published School Notices</div><div class="panel-sub">Class-targeted notices and history</div></div><button class="btn small primary" data-action="notice-form">＋ New Notice</button></div>
+              ${db.notices.length ? `<div class="simple-list">
+                ${db.notices.map(n => `
+                  <div class="activity-row" style="grid-template-columns:1fr auto;align-items:start">
+                    <div class="activity-text">
+                      <strong>${esc(n.title)}</strong> · <span class="status info">${esc(n.target)}</span>
+                      <div style="margin-top:4px">${esc(n.body)}</div>
+                      <div class="school-place">Published: ${fmtDate(n.date)}</div>
+                    </div>
+                    ${statusPill(n.status)}
+                  </div>
+                `).join('')}
+              </div>` : '<div class="empty-state">No notices published yet.</div>'}
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><div><div class="panel-title">School Holiday Calendar</div><div class="panel-sub">Configured non-working days</div></div><button class="btn small" data-action="holiday-form">＋ Holiday</button></div>
+              ${db.holidays.length ? `<div class="simple-list">
+                ${db.holidays.map(h => `
+                  <div class="activity-row">
+                    <span class="activity-icon">◈</span>
+                    <span class="activity-text"><strong>${esc(h.title)}</strong><br>${fmtDate(h.date)} · ${esc(h.category)}</span>
+                    <button class="icon-action" title="Remove holiday" data-action="delete-holiday" data-id="${esc(h.id)}">×</button>
+                  </div>
+                `).join('')}
+              </div>` : '<div class="empty-state">No holidays added yet.</div>'}
+            </section>
+          </div>
+        `;
+      }
+
+      /* 8. SYLLABUS MANAGEMENT */
+      function syllabusPage() {
+        return `
+          ${banner()}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Class</th><th>Subject</th><th>Subject Teacher</th><th>Chapters Completed</th><th>Pending</th><th>Current Chapter & Pages</th><th>Progress</th><th>Status</th></tr></thead>
+              <tbody>
+                ${db.syllabus.length ? db.syllabus.map(sy => {
+                  const pending = Math.max(0, sy.totalChapters - sy.completedChapters);
+                  const pct = Math.round((sy.completedChapters / Math.max(1, sy.totalChapters)) * 100);
+                  return `
+                    <tr>
+                      <td><strong>${esc(sy.grade)}</strong></td>
+                      <td>${esc(sy.subject)}</td>
+                      <td>${esc(sy.teacher)}</td>
+                      <td>${sy.completedChapters} / ${sy.totalChapters}</td>
+                      <td>${pending} chapters</td>
+                      <td>${esc(sy.currentChapter)}</td>
+                      <td style="min-width:110px"><div class="usage-meter"><span style="width:${pct}%"></span></div><span class="school-place">${pct}% completed</span></td>
+                      <td>${statusPill(sy.status)}</td>
+                    </tr>
+                  `;
+                }).join('') : '<tr><td colspan="8"><div class="empty-state">Abhi syllabus progress entry nahi hai. Upar "＋ Add / Update Syllabus" par click karein.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 9. SATURDAY TEST MANAGEMENT */
+      function testsPage() {
+        return `
+          ${banner()}
+          <div class="notice-box" style="margin:0 0 14px"><strong>Workflow Rule:</strong> Generated Saturday question papers must be reviewed by the subject teacher before the Principal approves and publishes the test. Marks are recorded via QR-coded answer sheets.</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Test ID & Date</th><th>Class & Subject</th><th>Chapters & Pages</th><th>Teacher Review</th><th>Principal Approval</th><th>QR Marks & Avg</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${db.tests.length ? db.tests.map(t => `
+                  <tr>
+                    <td><strong>${esc(t.id)}</strong><div class="school-place">${fmtDate(t.date)}</div></td>
+                    <td><strong>${esc(t.className)}</strong><div class="school-place">${esc(t.subject)} (${esc(t.teacher)})</div></td>
+                    <td>${esc(t.chapters)}</td>
+                    <td>${statusPill(t.teacherReviewed ? 'Reviewed by Teacher' : 'Awaiting Teacher Review')}</td>
+                    <td>${statusPill(t.principalApproved ? 'Approved & Published' : 'Pending Approval')}</td>
+                    <td>${esc(t.qrScanned)}<div class="school-place">${t.avgScore ? `Avg: ${t.avgScore}/${t.maxMarks}` : 'Not graded yet'}</div></td>
+                    <td>
+                      <div class="table-actions">
+                        <button class="btn small" data-action="review-paper" data-id="${esc(t.id)}">Review Paper</button>
+                        ${!t.teacherReviewed ? `<button class="btn small" data-action="mark-teacher-reviewed" data-id="${esc(t.id)}">Verify Review</button>` : ''}
+                        ${!t.principalApproved ? `<button class="btn small primary" data-action="approve-test" data-id="${esc(t.id)}">Approve</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : '<tr><td colspan="7"><div class="empty-state">No Saturday tests created yet. Click "＋ Create Saturday Test" above.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 10. PARENT WHATSAPP MANAGEMENT */
+      function whatsappPage() {
+        const cats = ['All', 'Absent Alert', 'Sick Leave Request', 'Planned Leave Request', 'Out Pass Record', 'Saturday Test Result'];
+        const rows = db.waRecords.filter(w => filterA === 'All' || w.category === filterA);
+        return `
+          ${banner('PARENT WHATSAPP MONITOR · META API INTEGRATION PENDING')}
+          <div class="notice-box" style="margin:0 0 14px"><strong>Parent Communication Architecture:</strong> Parents do not have a separate mobile app. Absent notifications, leave requests, out-pass records, and Saturday test results run over WhatsApp (Priority 7 Meta Cloud API integration).</div>
+          <div class="table-toolbar">
+            <select id="filter-a" class="field-control">
+              ${cats.map(c => `<option value="${esc(c)}" ${filterA === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Log ID</th><th>Message Type</th><th>Student</th><th>Parent WhatsApp</th><th>Summary</th><th>Approval / Rule Status</th><th>Delivery</th><th>Timestamp</th></tr></thead>
+              <tbody>
+                ${rows.length ? rows.map(w => `
+                  <tr>
+                    <td>${esc(w.id)}</td>
+                    <td><strong>${esc(w.category)}</strong></td>
+                    <td>${esc(w.student)}</td>
+                    <td>${esc(w.parentPhone)}</td>
+                    <td style="max-width:260px">${esc(w.summary)}</td>
+                    <td>${statusPill(w.approval)}</td>
+                    <td>${statusPill(w.delivery)}</td>
+                    <td>${esc(w.time)}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="8"><div class="empty-state">No WhatsApp messages logged yet. Meta Cloud API webhook will populate this log automatically.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 11. REPORTS */
+      function reportsPage() {
+        const activeStus = db.students.filter(s => s.status === 'Active');
+        const presentStus = activeStus.filter(s => s.todayStatus === 'Present');
+        const attRate = activeStus.length ? `${Math.round((presentStus.length / activeStus.length) * 100)}%` : '0%';
+        const reportTypes = [
+          { title: 'Student Attendance Report', desc: 'Daily and monthly student presence percentages across active enrollment.', metric: `${attRate} Present Today (${activeStus.length} active)` },
+          { title: 'Teacher Attendance Report', desc: 'Morning check-in punctuality and leave ratio for all teaching staff.', metric: `${db.teachers.length} Live Faculty Records` },
+          { title: 'Class-wise Attendance Report', desc: 'Section-by-section comparison including replacement teacher submissions.', metric: `${db.classes.length} Sections Configured` },
+          { title: 'Student Performance & Saturday Test Report', desc: 'Weekly QR-graded test averages and Good / Needs Attention distribution.', metric: `${db.tests.length} Saturday Tests` },
+          { title: 'Teacher Leave & Replacement Report', desc: 'Short sick leaves vs longer leaves and replacement acceptance logs.', metric: `${db.teacherLeaves.length} Leave Records` },
+          { title: 'Monthly School Activity Summary', desc: 'Combined summary of notices published, syllabus progress, and live roster.', metric: `${db.school.name}` }
+        ];
+        return `
+          ${banner()}
+          <div class="bottom-grid">
+            ${reportTypes.map(r => `
+              <div class="panel">
+                <div class="panel-title">${esc(r.title)}</div>
+                <div class="panel-sub" style="margin-top:6px;line-height:1.55">${esc(r.desc)}</div>
+                <div class="kv-value" style="margin:14px 0 12px;color:var(--green)">${esc(r.metric)}</div>
+                <button class="btn small" data-action="export-report" data-report="${esc(r.title)}">↓ Download School JSON</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      /* 12. AUDIT LOG */
+      function auditPage() {
+        return `
+          ${banner()}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+              <tbody>
+                ${db.audit.length ? db.audit.map(a => `
+                  <tr>
+                    <td>${esc(a.time)}</td>
+                    <td><strong>${esc(a.actor)}</strong></td>
+                    <td>${esc(a.action)}</td>
+                    <td>${esc(a.target)}</td>
+                    <td>${statusPill(a.result)}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="5"><div class="empty-state">No actions logged in this session yet.</div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* 13. SCHOOL SETTINGS */
+      function settingsPage() {
+        const tabs = ['School Profile', 'Timings & Attendance Rules', 'Working Days & Leave Policy', 'Language Preferences'];
+        const s = db.school;
+        return `
+          ${banner()}
+          <div class="settings-layout">
+            <div class="settings-tabs">
+              ${tabs.map(t => `<button class="settings-tab ${activeSettingsTab === t ? 'active' : ''}" data-action="settings-tab" data-tab="${esc(t)}">${esc(t)}</button>`).join('')}
+            </div>
+            <div class="panel">
+              <form id="school-settings-form">
+                ${activeSettingsTab === 'Timings & Attendance Rules' ? `
+                  <div class="panel-title">School Timings & Morning Attendance Lock</div>
+                  <div class="panel-sub">Default lock time is 10:30 AM. Absent alerts apply only after lock.</div>
+                  <div class="form-grid" style="margin-top:14px">
+                    <div class="form-field"><label>School Start Time</label><input type="time" name="schoolStart" value="${esc(s.schoolStart)}"></div>
+                    <div class="form-field"><label>School End Time</label><input type="time" name="schoolEnd" value="${esc(s.schoolEnd)}"></div>
+                    <div class="form-field"><label>Morning Attendance Opens</label><input type="time" name="attendanceStart" value="${esc(s.attendanceStart)}"></div>
+                    <div class="form-field"><label>Automatic Attendance Lock Time</label><input type="time" name="attendanceLock" value="${esc(s.attendanceLock)}"><span class="hint">SARASWATI standard default: 10:30 AM</span></div>
+                    <div class="form-field full">
+                      <label class="check-pill"><input type="checkbox" name="morningOnly" ${s.morningOnly ? 'checked' : ''}> Enforce morning-only attendance (no evening attendance messages)</label>
+                    </div>
+                    <div class="form-field full">
+                      <label class="check-pill"><input type="checkbox" name="absentOnlyAlerts" ${s.absentOnlyAlerts ? 'checked' : ''}> Send parent WhatsApp notifications only for absent students post-lock</label>
+                    </div>
+                  </div>
+                ` : activeSettingsTab === 'Working Days & Leave Policy' ? `
+                  <div class="panel-title">Working Days & Teacher Leave Rules</div>
+                  <div class="panel-sub">Configure weekly academic schedule and leave approval thresholds.</div>
+                  <div class="form-grid" style="margin-top:14px">
+                    <div class="form-field full">
+                      <label>Active Working Days</label>
+                      <div class="check-grid">
+                        ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `
+                          <label class="check-pill"><input type="checkbox" name="wd_${d}" ${s.workingDays.includes(d) ? 'checked' : ''}> ${d}</label>
+                        `).join('')}
+                      </div>
+                    </div>
+                    <div class="form-field"><label>Short Sick Leave Policy Limit (Days)</label><input type="number" name="shortSickMaxDays" min="1" max="5" value="${esc(s.shortSickMaxDays)}"></div>
+                    <div class="form-field"><label>Mandatory Principal Approval Above (Days)</label><input type="number" name="principalApprovalAboveDays" min="1" max="10" value="${esc(s.principalApprovalAboveDays)}"></div>
+                  </div>
+                ` : activeSettingsTab === 'Language Preferences' ? `
+                  <div class="panel-title">Language Preferences</div>
+                  <div class="panel-sub">Select primary school interface language and parent WhatsApp template language pack.</div>
+                  <div class="form-grid" style="margin-top:14px">
+                    <div class="form-field full">
+                      <label>Active Language Configuration</label>
+                      <select name="language">
+                        ${['English (with Kannada & Hindi parent templates)', 'Kannada + English Bilingual', 'Hindi + English Bilingual', 'English Only'].map(opt => `<option ${s.language === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="panel-title">School Identity & Contact Details (Live Supabase Record)</div>
+                  <div class="panel-sub">School Code: <strong>${esc(s.school_code)}</strong> · Plan: <strong>${esc(s.plan || 'Starter')}</strong></div>
+                  <div class="form-grid" style="margin-top:14px">
+                    <div class="form-field"><label>School Name</label><input name="name" value="${esc(s.name)}" required></div>
+                    <div class="form-field"><label>School Logo Initials</label><input name="logo" maxlength="3" value="${esc(s.logo)}"></div>
+                    <div class="form-field full"><label>Street Address</label><input name="rawAddress" value="${esc(s.rawAddress || s.address)}" required></div>
+                    <div class="form-field"><label>School Phone</label><input name="phone" value="${esc(s.phone)}" required></div>
+                    <div class="form-field"><label>School Email</label><input type="email" name="email" value="${esc(s.email)}" required></div>
+                  </div>
+                `}
+                <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn primary" id="save-settings-btn" type="submit">Save School Settings</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function pagination(total) {
+        const pages = Math.max(1, Math.ceil(total / pageSize));
+        pageNum = Math.max(1, Math.min(pageNum, pages));
+        return `<div class="pagination"><span>Showing ${total ? (pageNum - 1) * pageSize + 1 : 0}–${Math.min(pageNum * pageSize, total)} of ${total} records</span><span class="pagination-controls"><button class="page-btn" data-action="page" data-page="${pageNum - 1}" ${pageNum <= 1 ? 'disabled' : ''}>‹</button><span class="page-btn current">${pageNum}</span><button class="page-btn" data-action="page" data-page="${pageNum + 1}" ${pageNum >= pages ? 'disabled' : ''}>›</button></span></div>`;
+      }
+
+      function renderPage() {
+        switch (route) {
+          case 'dashboard': return dashboardPage();
+          case 'students': return studentsPage();
+          case 'teachers': return teachersPage();
+          case 'classes': return classesPage();
+          case 'attendance': return attendancePage();
+          case 'leaves': return leavesPage();
+          case 'notices': return noticesPage();
+          case 'syllabus': return syllabusPage();
+          case 'tests': return testsPage();
+          case 'whatsapp': return whatsappPage();
+          case 'reports': return reportsPage();
+          case 'audit': return auditPage();
+          case 'settings': return settingsPage();
+          default: return dashboardPage();
+        }
+      }
+
+      /* Modals & Live Supabase CRUD */
+      const overlayRoot = () => document.getElementById('overlay-root');
+      function closeModal() { overlayRoot().innerHTML = ''; modalSubmitFn = null; }
+      function openModal(title, subtitle, body, { wide = false, submitLabel = 'Save', onSubmit = null } = {}) {
+        overlayRoot().innerHTML = `
+          <div class="modal-backdrop" data-action="backdrop">
+            <section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+              <div class="modal-head">
+                <div><div class="modal-title">${esc(title)}</div><div class="modal-subtitle">${esc(subtitle)}</div></div>
+                <button class="modal-close" data-action="close-modal">×</button>
+              </div>
+              <div class="modal-body">${body}</div>
+              <div class="modal-foot">
+                <button class="btn" data-action="close-modal">Close</button>
+                ${submitLabel ? `<button class="btn primary" id="modal-submit-btn" data-action="modal-submit">${esc(submitLabel)}</button>` : ''}
+              </div>
+            </section>
+          </div>
+        `;
+        modalSubmitFn = onSubmit;
+      }
+
+      function validateForm(form) {
+        let ok = true;
+        form.querySelectorAll('[required]').forEach(el => {
+          const valid = el.checkValidity() && String(el.value).trim() !== '';
+          el.closest('.form-field')?.classList.toggle('invalid', !valid);
+          if (!valid) ok = false;
+        });
+        return ok;
+      }
+
+      function openStudentForm(id = '') {
+        const st = id ? db.students.find(x => x.id === id) : { name: '', admNo: `STU-${new Date().getFullYear()}-${String(db.students.length + 101)}`, grade: 'Class 8', section: 'A', roll: db.students.length + 1, parentName: '', parentPhone: '', status: 'Active' };
+        openModal(id ? 'Edit Student' : 'Add Student', `Live Supabase record scoped to ${db.school.name} (${db.school.school_code})`, `
+          <form id="stu-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field"><label>Student Name <span class="required">*</span></label><input name="name" value="${esc(st.name)}" required placeholder="e.g. Aarav Sharma"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Admission Number <span class="required">*</span></label><input name="admNo" value="${esc(st.admNo)}" required><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Class</label><input name="grade" value="${esc(st.grade)}" placeholder="e.g. Class 8"></div>
+              <div class="form-field"><label>Section</label><input name="section" value="${esc(st.section)}" placeholder="e.g. A"></div>
+              <div class="form-field"><label>Parent Name <span class="required">*</span></label><input name="parentName" value="${esc(st.parentName)}" required placeholder="e.g. Rajesh Sharma"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Parent WhatsApp Number <span class="required">*</span></label><input name="parentPhone" value="${esc(st.parentPhone)}" required placeholder="+91 98765 43210"><span class="form-error">Required</span></div>
+            </div>
+          </form>
+        `, {
+          submitLabel: id ? 'Update Student' : 'Save Student',
+          onSubmit: async () => {
+            const f = document.getElementById('stu-form');
+            if (!validateForm(f)) return;
+            const d = Object.fromEntries(new FormData(f));
+            const btn = document.getElementById('modal-submit-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+            const payload = {
+              school_id: currentSchoolId,
+              full_name: d.name.trim(),
+              admission_number: d.admNo.trim(),
+              class_name: d.grade.trim(),
+              section: d.section.trim(),
+              parent_name: d.parentName.trim(),
+              parent_phone: d.parentPhone.trim()
+            };
+
+            let err = null;
+            if (id) {
+              const res = await sb.from('students').update(payload).eq('id', id).eq('school_id', currentSchoolId);
+              err = res.error;
+            } else {
+              payload.status = 'active';
+              const res = await sb.from('students').insert([payload]);
+              err = res.error;
+            }
+
+            if (err) {
+              if (btn) { btn.disabled = false; btn.textContent = id ? 'Update Student' : 'Save Student'; }
+              notify('Student save failed: ' + err.message, 'warning');
+              return;
+            }
+            addAudit(id ? 'Updated student in Supabase' : 'Added student in Supabase', payload.full_name);
+            closeModal();
+            notify('Student record saved to Supabase!');
+            await loadLiveSchoolData();
+          }
+        });
+      }
+
+      function openTeacherForm(id = '') {
+        const tc = id ? db.teachers.find(x => x.id === id) : { name: '', qualification: 'M.Sc, B.Ed', phone: '', email: '', assignedClass: 'Class 8 - A', subjects: ['Mathematics'] };
+        openModal(id ? 'Edit Teacher' : 'Add Teacher', `Live Supabase faculty record for ${db.school.name}`, `
+          <form id="tch-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field"><label>Teacher Name <span class="required">*</span></label><input name="name" value="${esc(tc.name)}" required placeholder="e.g. Ramesh Kulkarni"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Qualification <span class="required">*</span></label><input name="qualification" value="${esc(tc.qualification)}" required><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Mobile Number <span class="required">*</span></label><input name="phone" value="${esc(tc.phone)}" required placeholder="+91 98450 22101"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Email <span class="required">*</span></label><input type="email" name="email" value="${esc(tc.email)}" required placeholder="teacher@school.edu.in"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Assigned Class</label><input name="assignedClass" value="${esc(tc.assignedClass)}"></div>
+              <div class="form-field"><label>Subjects (comma separated) <span class="required">*</span></label><input name="subjects" value="${esc(tc.subjects.join(', '))}" required></div>
+            </div>
+          </form>
+        `, {
+          submitLabel: id ? 'Update Teacher' : 'Save Teacher',
+          onSubmit: async () => {
+            const f = document.getElementById('tch-form');
+            if (!validateForm(f)) return;
+            const d = Object.fromEntries(new FormData(f));
+            const btn = document.getElementById('modal-submit-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+            const payload = {
+              school_id: currentSchoolId,
+              full_name: d.name.trim(),
+              qualification: d.qualification.trim(),
+              phone: d.phone.trim(),
+              email: d.email.trim(),
+              assigned_class: d.assignedClass.trim(),
+              subjects: d.subjects.trim()
+            };
+
+            let err = null;
+            if (id) {
+              const res = await sb.from('teachers').update(payload).eq('id', id).eq('school_id', currentSchoolId);
+              err = res.error;
+            } else {
+              payload.status = 'active';
+              const res = await sb.from('teachers').insert([payload]);
+              err = res.error;
+            }
+
+            if (err) {
+              if (btn) { btn.disabled = false; btn.textContent = id ? 'Update Teacher' : 'Save Teacher'; }
+              notify('Teacher save failed: ' + err.message, 'warning');
+              return;
+            }
+            addAudit(id ? 'Updated teacher in Supabase' : 'Added teacher in Supabase', payload.full_name);
+            closeModal();
+            notify('Teacher profile saved to Supabase!');
+            await loadLiveSchoolData();
+          }
+        });
+      }
+
+      /* Create Teacher Login via Edge Function (create-teacher) */
+      function openCreateTeacherLoginModal(teacherId) {
+        const tc = db.teachers.find(x => x.id === teacherId);
+        if (!tc) return;
+        openModal(
+          `Create Teacher App Login · ${tc.name}`,
+          `Creates Supabase Auth user & links role='teacher' to ${db.school.name} (${db.school.school_code})`,
+          `
+          <form id="tch-login-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field"><label>Teacher Full Name <span class="required">*</span></label><input name="full_name" value="${esc(tc.name)}" required><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Assigned Class</label><input value="${esc(tc.assignedClass)}" disabled></div>
+              <div class="form-field"><label>Login Email <span class="required">*</span></label><input type="email" name="email" value="${esc(tc.email)}" required placeholder="teacher@school.edu.in"><span class="form-error">Valid email required</span></div>
+              <div class="form-field"><label>Password (min 6 chars) <span class="required">*</span></label><input type="password" name="password" minlength="6" required placeholder="e.g. Ramesh@123"><span class="form-error">Min 6 characters</span></div>
+            </div>
+            <div class="notice-box">Teacher will use this email & password to sign in to the <strong>SARASWATI Teacher App</strong> for morning attendance (8:30–10:30 AM) and leave management.</div>
+          </form>
+        `,
+          {
+            submitLabel: 'Create Teacher Login',
+            onSubmit: async () => {
+              const f = document.getElementById('tch-login-form');
+              if (!validateForm(f)) return;
+              const d = Object.fromEntries(new FormData(f));
+              const btn = document.getElementById('modal-submit-btn');
+              if (btn) { btn.disabled = true; btn.textContent = 'Creating Login…'; }
+
+              try {
+                const { data: { session } } = await sb.auth.getSession();
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/create-teacher`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_PUBLISHABLE_KEY,
+                    'Authorization': `Bearer ${session?.access_token || ''}`
+                  },
+                  body: JSON.stringify({
+                    teacher_record_id: tc.id,
+                    school_id: currentSchoolId,
+                    full_name: d.full_name.trim(),
+                    email: d.email.trim(),
+                    password: d.password.trim()
+                  })
+                });
+                const out = await res.json();
+                if (!res.ok || out.error) {
+                  if (btn) { btn.disabled = false; btn.textContent = 'Create Teacher Login'; }
+                  notify('Login creation failed: ' + (out.error || res.statusText), 'warning');
+                  return;
+                }
+                addAudit('Created Teacher App login account', `${d.full_name} (${d.email})`);
+                closeModal();
+                notify(`Teacher login created for ${d.full_name}!`);
+                await loadLiveSchoolData();
+              } catch (err) {
+                if (btn) { btn.disabled = false; btn.textContent = 'Create Teacher Login'; }
+                notify('Network error: ' + err.message, 'warning');
+              }
+            }
+          }
+        );
+      }
+
+      function openLeaveForm() {
+        if (!db.teachers.length) {
+          notify('Pehle Teachers section mein kam se kam ek teacher add karein.', 'warning');
+          return;
+        }
+        openModal('Log Teacher Leave Application', 'Leave reason is compulsory. Replacement teacher required for coverage.', `
+          <form id="lv-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field"><label>Teacher</label><select name="teacherId">${db.teachers.filter(t => t.status === 'Active').map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
+              <div class="form-field"><label>Leave Type</label><select name="type"><option>Short Sick Leave</option><option>Casual Leave</option><option>Personal / Long Leave</option></select></div>
+              <div class="form-field"><label>From Date <span class="required">*</span></label><input type="date" name="from" value="${new Date().toISOString().slice(0, 10)}" required></div>
+              <div class="form-field"><label>To Date <span class="required">*</span></label><input type="date" name="to" value="${new Date().toISOString().slice(0, 10)}" required></div>
+              <div class="form-field full"><label>Replacement Teacher <span class="required">*</span></label>
+                <select name="replacementId" required>
+                  <option value="">Select replacement teacher…</option>
+                  ${db.teachers.filter(t => t.status === 'Active').map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.subjects.join(', '))})</option>`).join('')}
+                </select>
+                <span class="form-error">Replacement teacher must be selected.</span>
+              </div>
+              <div class="form-field full"><label>Compulsory Leave Reason <span class="required">*</span></label><textarea name="reason" required placeholder="Enter medical or personal reason…"></textarea><span class="form-error">Leave reason is compulsory.</span></div>
+            </div>
+          </form>
+        `, {
+          submitLabel: 'Submit Leave Application',
+          onSubmit: () => {
+            const f = document.getElementById('lv-form');
+            if (!validateForm(f)) return;
+            const d = Object.fromEntries(new FormData(f));
+            const tch = db.teachers.find(t => t.id === d.teacherId);
+            const rep = db.teachers.find(t => t.id === d.replacementId);
+            const days = Math.max(1, Math.round((new Date(d.to) - new Date(d.from)) / 86400000) + 1);
+            db.teacherLeaves.unshift({
+              id: `LV-${Date.now().toString().slice(-3)}`,
+              school_id: currentSchoolId,
+              teacherId: tch.id,
+              teacherName: tch.name,
+              type: d.type,
+              from: d.from,
+              to: d.to,
+              days,
+              reason: d.reason,
+              replacementId: rep.id,
+              replacementName: rep.name,
+              replacementAck: 'Notification Sent',
+              status: 'Pending Principal Approval',
+              policyNote: days > db.school.principalApprovalAboveDays ? 'Longer leave · Principal approval compulsory' : 'Standard policy review'
+            });
+            saveLocalSchoolExtras();
+            addAudit('Logged teacher leave application', `${tch.name} (${days}d)`);
+            closeModal();
+            shell();
+            notify('Leave application recorded.');
+          }
+        });
+      }
+
+      function bindChartTooltips() {
+        const chart = document.getElementById('att-chart');
+        const tip = document.getElementById('chart-tooltip');
+        if (!chart || !tip) return;
+        chart.querySelectorAll('.chart-point').forEach(pt => {
+          pt.addEventListener('pointerenter', () => {
+            const r = chart.getBoundingClientRect(), b = pt.getBoundingClientRect();
+            tip.textContent = pt.dataset.tip;
+            tip.style.left = `${b.left - r.left + 4}px`;
+            tip.style.top = `${b.top - r.top}px`;
+            tip.style.opacity = '1';
+          });
+          pt.addEventListener('pointerleave', () => { tip.style.opacity = '0'; });
+        });
+      }
+
+      /* Event Delegation */
+      document.addEventListener('click', async e => {
+        const rBtn = e.target.closest('[data-route]');
+        if (rBtn) {
+          e.preventDefault();
+          route = rBtn.dataset.route;
+          search = ''; filterA = 'All'; pageNum = 1;
+          document.body.classList.remove('mobile-open');
+          shell();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const actEl = e.target.closest('[data-action]');
+        if (!actEl) return;
+        const action = actEl.dataset.action;
+
+        switch (action) {
+          case 'menu': document.body.classList.toggle('mobile-open'); break;
+          case 'close-menu': document.body.classList.remove('mobile-open'); break;
+          case 'refresh-live': notify('Refreshing live school data…'); await loadLiveSchoolData(); break;
+          case 'close-modal': closeModal(); break;
+          case 'backdrop': if (e.target === actEl) closeModal(); break;
+          case 'modal-submit': if (typeof modalSubmitFn === 'function') modalSubmitFn(); break;
+          case 'subtab': subTab = actEl.dataset.tab; shell(); break;
+          case 'settings-tab': activeSettingsTab = actEl.dataset.tab; shell(); break;
+          case 'page': pageNum = Number(actEl.dataset.page); shell(); break;
+
+          case 'student-form': openStudentForm(actEl.dataset.id || ''); break;
+          case 'student-profile': {
+            const s = db.students.find(x => x.id === actEl.dataset.id);
+            if (s) openModal(s.name, `${s.admNo} · ${s.grade} - ${s.section}`, `
+              <div class="detail-kv">
+                <div><div class="kv-label">Parent / Guardian</div><div class="kv-value">${esc(s.parentName)}</div></div>
+                <div><div class="kv-label">Parent WhatsApp</div><div class="kv-value">${esc(s.parentPhone)}</div></div>
+                <div><div class="kv-label">Today's Morning Status</div><div class="kv-value">${esc(s.todayStatus)}</div></div>
+                <div><div class="kv-label">Overall Attendance</div><div class="kv-value">${s.attendancePct}%</div></div>
+              </div>
+              <div class="section-title">Record History</div>
+              <div class="paper-box">${s.history.map(h => `<div>• ${esc(h)}</div>`).join('')}</div>
+            `, { submitLabel: '' });
+            break;
+          }
+          case 'toggle-student': {
+            const s = db.students.find(x => x.id === actEl.dataset.id);
+            if (s) {
+              const nextDb = s.status === 'Active' ? 'inactive' : 'active';
+              const { error } = await sb.from('students').update({ status: nextDb }).eq('id', s.id).eq('school_id', currentSchoolId);
+              if (error) { notify('Status update failed: ' + error.message, 'warning'); return; }
+              addAudit(`Marked student ${nextDb}`, s.name);
+              notify(`Student marked ${nextDb}.`);
+              await loadLiveSchoolData();
+            }
+            break;
+          }
+
+          case 'teacher-form': openTeacherForm(actEl.dataset.id || ''); break;
+          case 'create-teacher-login': openCreateTeacherLoginModal(actEl.dataset.id); break;
+          case 'teacher-profile': {
+            const t = db.teachers.find(x => x.id === actEl.dataset.id);
+            const tLeaves = db.teacherLeaves.filter(l => l.teacherId === t.id);
+            if (t) openModal(t.name, `${t.qualification} · ${t.assignedClass}`, `
+              <div class="detail-kv">
+                <div><div class="kv-label">Subjects</div><div class="kv-value">${esc(t.subjects.join(', '))}</div></div>
+                <div><div class="kv-label">Contact</div><div class="kv-value">${esc(t.phone)} · ${esc(t.email)}</div></div>
+                <div><div class="kv-label">Teacher App Login</div><div class="kv-value">${t.user_id ? 'Active (' + t.email + ')' : 'Not Created Yet'}</div></div>
+              </div>
+              <div class="section-title">Status Log</div>
+              <div class="paper-box">${t.attendanceHistory.map(h => `<div>• ${esc(h)}</div>`).join('')}</div>
+              <div class="section-title">Leave Records (${tLeaves.length})</div>
+              <div class="paper-box">${tLeaves.length ? tLeaves.map(l => `<div>• ${fmtDate(l.from)}: ${esc(l.type)} — ${esc(l.status)}</div>`).join('') : 'No leave records.'}</div>
+            `, { submitLabel: '' });
+            break;
+          }
+          case 'toggle-teacher': {
+            const t = db.teachers.find(x => x.id === actEl.dataset.id);
+            if (t) {
+              const nextDb = t.status === 'Active' ? 'inactive' : 'active';
+              const { error } = await sb.from('teachers').update({ status: nextDb }).eq('id', t.id).eq('school_id', currentSchoolId);
+              if (error) { notify('Status update failed: ' + error.message, 'warning'); return; }
+              addAudit(`Marked teacher ${nextDb}`, t.name);
+              notify(`Teacher marked ${nextDb}.`);
+              await loadLiveSchoolData();
+            }
+            break;
+          }
+
+          case 'class-students': {
+            const c = db.classes.find(x => x.id === actEl.dataset.id);
+            const list = db.students.filter(s => s.grade === c.grade && s.section === c.section);
+            openModal(`${c.grade} - Section ${c.section}`, `Enrolled Students (${list.length} / ${c.capacity})`, `
+              <div class="paper-box">${list.length ? list.map(s => `<div>• <strong>${esc(s.name)}</strong> (${esc(s.admNo)}) — ${esc(s.status)}</div>`).join('') : 'No students assigned to this class & section yet.'}</div>
+            `, { submitLabel: '' });
+            break;
+          }
+          case 'class-form': {
+            const c = actEl.dataset.id ? db.classes.find(x => x.id === actEl.dataset.id) : { grade: 'Class 8', section: 'A', classTeacherId: db.teachers[0]?.id || '', capacity: 45 };
+            openModal(actEl.dataset.id ? 'Manage Class & Section' : 'Create Class & Section', `Scoped to ${db.school.name}`, `
+              <form id="cls-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Class Name <span class="required">*</span></label><input name="grade" value="${esc(c.grade)}" required placeholder="e.g. Class 8"></div>
+                  <div class="form-field"><label>Section <span class="required">*</span></label><input name="section" value="${esc(c.section)}" required placeholder="e.g. A"></div>
+                  <div class="form-field"><label>Class Teacher</label><select name="classTeacherId"><option value="">Select teacher…</option>${db.teachers.map(t => `<option value="${esc(t.id)}" ${c.classTeacherId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+                  <div class="form-field"><label>Max Strength / Capacity</label><input type="number" name="capacity" value="${esc(c.capacity)}" min="5" max="100"></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Save Class',
+              onSubmit: async () => {
+                const f = document.getElementById('cls-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                if (hasClassesTable) {
+                  const payload = {
+                    school_id: currentSchoolId,
+                    grade: d.grade.trim(),
+                    section: d.section.trim(),
+                    class_teacher_id: d.classTeacherId || null,
+                    capacity: Number(d.capacity)
+                  };
+                  const res = actEl.dataset.id
+                    ? await sb.from('classes').update(payload).eq('id', actEl.dataset.id).eq('school_id', currentSchoolId)
+                    : await sb.from('classes').insert([payload]);
+                  if (res.error) { notify('Class save failed: ' + res.error.message, 'warning'); return; }
+                  addAudit('Saved class configuration', `${d.grade} - ${d.section}`);
+                  closeModal();
+                  notify('Class saved to Supabase.');
+                  await loadLiveSchoolData();
+                } else {
+                  if (actEl.dataset.id) Object.assign(c, { ...d, capacity: Number(d.capacity) });
+                  else db.classes.push({ id: `CLS-${Date.now().toString().slice(-4)}`, school_id: currentSchoolId, ...d, capacity: Number(d.capacity), subjects: [] });
+                  saveLocalSchoolExtras();
+                  addAudit('Saved class configuration', `${d.grade} - ${d.section}`);
+                  closeModal();
+                  await loadLiveSchoolData();
+                  notify('Class saved.');
+                }
+              }
+            });
+            break;
+          }
+
+          case 'attendance-correction': {
+            const activeStus = db.students.filter(s => s.status === 'Active');
+            if (!activeStus.length) { notify('No active students available.', 'warning'); return; }
+            openModal('Authorized Morning Attendance Correction', 'All Principal corrections are recorded permanently in the Audit Log.', `
+              <form id="corr-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Student</label><select name="studentId">${activeStus.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade)}-${esc(s.section)} · Currently ${esc(s.todayStatus)})</option>`).join('')}</select></div>
+                  <div class="form-field"><label>Corrected Status</label><select name="newStatus"><option>Present</option><option>Absent</option></select></div>
+                  <div class="form-field full"><label>Authorization Reason <span class="required">*</span></label><textarea name="reason" required placeholder="e.g., Medical emergency verified at gate before 10:30 AM lock"></textarea><span class="form-error">Reason is required for audit trail.</span></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Record Authorized Correction',
+              onSubmit: () => {
+                const f = document.getElementById('corr-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                const st = db.students.find(x => x.id === d.studentId);
+                st.todayStatus = d.newStatus;
+                st.history.unshift(`Corrected to ${d.newStatus} by Principal (${d.reason})`);
+                addAudit(`Authorized attendance correction → ${d.newStatus}`, `${st.name} · Reason: ${d.reason}`, 'Audited');
+                closeModal();
+                shell();
+                notify('Attendance corrected & logged in Audit Log.');
+              }
+            });
+            break;
+          }
+
+          case 'leave-form': openLeaveForm(); break;
+          case 'assign-replacement': {
+            const lv = db.teacherLeaves.find(x => x.id === actEl.dataset.id);
+            openModal('Assign Replacement Teacher', `For ${lv.teacherName} (${fmtDate(lv.from)} – ${fmtDate(lv.to)})`, `
+              <form id="rep-form">
+                <div class="form-field"><label>Replacement Teacher</label>
+                  <select name="repId">${db.teachers.filter(t => t.id !== lv.teacherId && t.status === 'Active').map(t => `<option value="${esc(t.id)}" ${lv.replacementId === t.id ? 'selected' : ''}>${esc(t.name)} (${esc(t.subjects.join(', '))})</option>`).join('')}</select>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Assign Replacement',
+              onSubmit: () => {
+                const repId = new FormData(document.getElementById('rep-form')).get('repId');
+                const rep = db.teachers.find(t => t.id === repId);
+                if (!rep) return;
+                lv.replacementId = rep.id;
+                lv.replacementName = rep.name;
+                lv.replacementAck = 'Assigned';
+                saveLocalSchoolExtras();
+                addAudit('Assigned replacement teacher', `${rep.name} for ${lv.teacherName}`);
+                closeModal();
+                shell();
+                notify('Replacement assigned.');
+              }
+            });
+            break;
+          }
+          case 'leave-decision': {
+            const lv = db.teacherLeaves.find(x => x.id === actEl.dataset.id);
+            const dec = actEl.dataset.decision;
+            if (dec === 'Approved' && (!lv.replacementId || lv.replacementName === 'Unassigned')) {
+              notify('Assign a replacement teacher before approving leave.', 'warning');
+              return;
+            }
+            lv.status = dec;
+            saveLocalSchoolExtras();
+            addAudit(`${dec} teacher leave`, `${lv.teacherName} (${lv.id})`, dec);
+            shell();
+            notify(`Leave application ${dec.toLowerCase()}.`);
+            break;
+          }
+
+          case 'holiday-form': {
+            openModal('Add School Holiday', 'Add date to academic holiday calendar', `
+              <form id="hol-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Holiday Title <span class="required">*</span></label><input name="title" required></div>
+                  <div class="form-field"><label>Date <span class="required">*</span></label><input type="date" name="date" required></div>
+                  <div class="form-field full"><label>Category</label><select name="category"><option>Gazetted Holiday</option><option>Regional Festival</option><option>School Vacation</option></select></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Add Holiday',
+              onSubmit: () => {
+                const f = document.getElementById('hol-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                db.holidays.push({ id: `HOL-${Date.now().toString().slice(-3)}`, school_id: currentSchoolId, ...d });
+                saveLocalSchoolExtras();
+                addAudit('Added holiday', d.title);
+                closeModal();
+                shell();
+                notify('Holiday added.');
+              }
+            });
+            break;
+          }
+          case 'delete-holiday': {
+            db.holidays = db.holidays.filter(h => h.id !== actEl.dataset.id);
+            saveLocalSchoolExtras();
+            shell();
+            notify('Holiday removed.');
+            break;
+          }
+          case 'notice-form': {
+            openModal('Create & Publish School Notice', 'Select target classes for this announcement', `
+              <form id="ntc-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Notice Title <span class="required">*</span></label><input name="title" required></div>
+                  <div class="form-field"><label>Target Audience</label><select name="target"><option>All Classes</option>${db.classes.map(c => `<option>${esc(c.grade)} - ${esc(c.section)}</option>`).join('')}</select></div>
+                  <div class="form-field full"><label>Notice Message <span class="required">*</span></label><textarea name="body" required></textarea></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Publish Notice',
+              onSubmit: () => {
+                const f = document.getElementById('ntc-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                db.notices.unshift({ id: `NTC-${Date.now().toString().slice(-3)}`, school_id: currentSchoolId, ...d, date: new Date().toISOString().slice(0, 10), status: 'Published' });
+                saveLocalSchoolExtras();
+                addAudit('Published notice', `${d.title} (${d.target})`);
+                closeModal();
+                shell();
+                notify('Notice published.');
+              }
+            });
+            break;
+          }
+
+          case 'syllabus-form': {
+            openModal('Add / Update Syllabus Progress', 'Track completed chapters per class and subject', `
+              <form id="syl-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Class <span class="required">*</span></label><input name="grade" value="Class 8" required></div>
+                  <div class="form-field"><label>Subject <span class="required">*</span></label><input name="subject" value="Mathematics" required></div>
+                  <div class="form-field"><label>Teacher</label><input name="teacher" value="${esc(db.teachers[0]?.name || 'Faculty')}"></div>
+                  <div class="form-field"><label>Total Chapters</label><input type="number" name="totalChapters" min="1" max="40" value="14"></div>
+                  <div class="form-field"><label>Completed Chapters</label><input type="number" name="completedChapters" min="0" max="40" value="10"></div>
+                  <div class="form-field"><label>Status</label><select name="status"><option>On Track</option><option>Ahead</option><option>Behind by 1 Ch</option></select></div>
+                  <div class="form-field full"><label>Current Chapter & Page Range</label><input name="currentChapter" value="Ch 10: Mensuration"></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Save Progress',
+              onSubmit: () => {
+                const f = document.getElementById('syl-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                db.syllabus.unshift({
+                  id: `SYL-${Date.now().toString().slice(-3)}`,
+                  school_id: currentSchoolId,
+                  grade: d.grade.trim(),
+                  subject: d.subject.trim(),
+                  teacher: d.teacher.trim(),
+                  totalChapters: Number(d.totalChapters),
+                  completedChapters: Math.min(Number(d.totalChapters), Number(d.completedChapters)),
+                  status: d.status,
+                  currentChapter: d.currentChapter.trim()
+                });
+                saveLocalSchoolExtras();
+                addAudit('Updated syllabus progress', `${d.grade} ${d.subject}`);
+                closeModal();
+                shell();
+                notify('Syllabus entry saved.');
+              }
+            });
+            break;
+          }
+
+          case 'test-form': {
+            openModal('Create Saturday Test', 'Generated paper requires teacher review before Principal approval.', `
+              <form id="tst-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Test Date <span class="required">*</span></label><input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required></div>
+                  <div class="form-field"><label>Class & Section</label><input name="className" value="${esc(db.classes[0] ? `${db.classes[0].grade} - ${db.classes[0].section}` : 'Class 8 - A')}"></div>
+                  <div class="form-field"><label>Subject <span class="required">*</span></label><input name="subject" value="Mathematics" required></div>
+                  <div class="form-field"><label>Assigned Teacher</label><input name="teacher" value="${esc(db.teachers[0]?.name || 'Subject Teacher')}"></div>
+                  <div class="form-field full"><label>Chapters & Page Numbers <span class="required">*</span></label><input name="chapters" required placeholder="e.g., Ch 11 & Ch 12 (Pages 150–182)"></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Generate Draft Paper',
+              onSubmit: () => {
+                const f = document.getElementById('tst-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                db.tests.unshift({
+                  id: `TST-${Date.now().toString().slice(-3)}`,
+                  school_id: currentSchoolId,
+                  ...d,
+                  teacherReviewed: false,
+                  principalApproved: false,
+                  maxMarks: 25,
+                  avgScore: 0,
+                  qrScanned: 'Awaiting Teacher Review',
+                  samplePaper: `Draft Saturday test generated for ${d.chapters}.\nQ1. Short conceptual question (5M)\nQ2. Application problem (10M)\nQ3. Analytical question (10M)`
+                });
+                saveLocalSchoolExtras();
+                addAudit('Created Saturday test draft', `${d.className} ${d.subject}`);
+                closeModal();
+                shell();
+                notify('Saturday test created; awaiting teacher review.');
+              }
+            });
+            break;
+          }
+          case 'mark-teacher-reviewed': {
+            const t = db.tests.find(x => x.id === actEl.dataset.id);
+            if (t) {
+              t.teacherReviewed = true;
+              t.qrScanned = 'Teacher Verified · Ready for Approval';
+              saveLocalSchoolExtras();
+              addAudit('Verified teacher review on test', t.id);
+              shell();
+              notify('Teacher review marked complete.');
+            }
+            break;
+          }
+          case 'review-paper': {
+            const t = db.tests.find(x => x.id === actEl.dataset.id);
+            openModal(`${t.className} · ${t.subject} Question Paper`, `${t.chapters} · Max Marks: ${t.maxMarks}`, `
+              <div class="detail-kv">
+                <div><div class="kv-label">Teacher Review Status</div><div class="kv-value">${t.teacherReviewed ? 'Verified by ' + t.teacher : 'Pending Teacher Review'}</div></div>
+                <div><div class="kv-label">QR Marks Entry</div><div class="kv-value">${esc(t.qrScanned)}</div></div>
+              </div>
+              <div class="section-title">Generated Question Paper Preview</div>
+              <div class="paper-box" style="white-space:pre-line">${esc(t.samplePaper)}</div>
+            `, {
+              submitLabel: !t.principalApproved && t.teacherReviewed ? 'Approve & Publish Test' : '',
+              onSubmit: () => {
+                t.principalApproved = true;
+                saveLocalSchoolExtras();
+                addAudit('Approved Saturday test paper', t.id);
+                closeModal();
+                shell();
+                notify('Saturday test approved.');
+              }
+            });
+            break;
+          }
+          case 'approve-test': {
+            const t = db.tests.find(x => x.id === actEl.dataset.id);
+            if (!t.teacherReviewed) {
+              notify('Teacher must review the question paper before Principal approval.', 'warning');
+              return;
+            }
+            t.principalApproved = true;
+            saveLocalSchoolExtras();
+            addAudit('Approved Saturday test', t.id);
+            shell();
+            notify('Saturday test approved.');
+            break;
+          }
+
+          case 'open-notifications': {
+            openModal('Principal Notifications', 'Operational alerts for ' + db.school.name, `
+              ${db.notifications.length ? db.notifications.map(n => `<div class="paper-box"><strong>${esc(n.title)}</strong><div>${esc(n.message)}</div><div class="school-place" style="margin-top:4px">${esc(n.time)}</div></div>`).join('') : '<div class="empty-state">No unread notifications.</div>'}
+            `, {
+              submitLabel: db.notifications.length ? 'Mark All Read' : '',
+              onSubmit: () => { db.notifications.forEach(n => { n.read = true; }); closeModal(); shell(); }
+            });
+            break;
+          }
+
+          case 'export-report': {
+            const label = actEl.dataset.report || 'School Snapshot';
+            const blob = new Blob([JSON.stringify({ report: label, school_id: currentSchoolId, school_code: db.school.school_code, school: db.school.name, generatedAt: new Date().toISOString(), data: db }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${(db.school.school_code || 'school').toLowerCase()}-${label.toLowerCase().replace(/\s+/g, '-')}.json`;
+            a.click();
+            notify(`Downloaded ${label}.`);
+            break;
+          }
+        }
+      });
+
+      document.addEventListener('input', e => {
+        if (e.target.id === 'table-search') {
+          search = e.target.value; pageNum = 1;
+          const pos = e.target.selectionStart;
+          shell();
+          const el = document.getElementById('table-search');
+          el?.focus(); el?.setSelectionRange(pos, pos);
+        }
+      });
+
+      document.addEventListener('change', e => {
+        if (e.target.id === 'filter-a') { filterA = e.target.value; pageNum = 1; shell(); }
+      });
+
+      document.addEventListener('submit', async e => {
+        if (e.target.id === 'school-settings-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const btn = document.getElementById('save-settings-btn');
+          if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+          if (activeSettingsTab === 'School Profile') {
+            const payload = {
+              name: String(fd.get('name') || db.school.name).trim(),
+              logo: String(fd.get('logo') || db.school.logo).trim(),
+              address: String(fd.get('rawAddress') || '').trim(),
+              phone: String(fd.get('phone') || '').trim(),
+              email: String(fd.get('email') || '').trim()
+            };
+            const { error } = await sb.from('schools').update(payload).eq('id', currentSchoolId);
+            if (error) {
+              if (btn) { btn.disabled = false; btn.textContent = 'Save School Settings'; }
+              notify('Update failed: ' + error.message, 'warning');
+              return;
+            }
+            addAudit('Updated school profile in Supabase', payload.name);
+            notify('School profile saved to Supabase!');
+            await loadLiveSchoolData();
+            return;
+          }
+
+          for (const [k, v] of fd.entries()) {
+            if (!k.startsWith('wd_')) db.school[k] = isNaN(Number(v)) || k === 'phone' || k === 'logo' || v.includes(':') ? v : Number(v);
+          }
+          if (activeSettingsTab === 'Timings & Attendance Rules') {
+            db.school.morningOnly = fd.has('morningOnly');
+            db.school.absentOnlyAlerts = fd.has('absentOnlyAlerts');
+          }
+          if (activeSettingsTab === 'Working Days & Leave Policy') {
+            db.school.workingDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(d => fd.has(`wd_${d}`));
+          }
+          saveLocalSchoolExtras();
+          addAudit('Updated school rules', activeSettingsTab);
+          shell();
+          notify('School rules saved.');
+        }
+      });
+
+      window.saraswatiInitPrincipal = async ({ userId, schoolId, principalName }) => {
+        currentUserId = userId;
+        currentSchoolId = schoolId;
+        if (principalName) db.school.principalName = principalName;
+        shell();
+        await loadLiveSchoolData();
+      };
+    })();
+  </script>
+
+  <!-- Principal Auth & School-Scoped Verification -->
+  <script>
+    (() => {
+      const client = window.saraswatiPrincipalSupabase;
+      const screen = document.getElementById('auth-screen');
+      const app = document.getElementById('app');
+      const form = document.getElementById('auth-form');
+      const message = document.getElementById('auth-message');
+      const submit = document.getElementById('auth-submit');
+      let authorized = false;
+
+      function showLogin(text = '') {
+        authorized = false;
+        app.hidden = true;
+        screen.hidden = false;
+        message.textContent = text;
+      }
+      window.showPrincipalLogin = showLogin;
+
+      async function verifyAndEnter(session) {
+        if (!session?.user) { showLogin(); return; }
+        const { data, error } = await client
+          .from('profiles')
+          .select('role, school_id, full_name')
+          .eq('id', session.user.id)
+          .single();
+
+        if (error) {
+          await client.auth.signOut();
+          showLogin('Profile verification failed: ' + error.message);
+          return;
+        }
+        if (!data || String(data.role || '').trim().toLowerCase() !== 'principal' || !data.school_id) {
+          await client.auth.signOut();
+          showLogin('Access denied: Principal account with assigned school required.');
+          return;
+        }
+
+        authorized = true;
+        screen.hidden = true;
+        app.hidden = false;
+        await window.saraswatiInitPrincipal?.({
+          userId: session.user.id,
+          schoolId: data.school_id,
+          principalName: data.full_name || 'Principal'
+        });
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        submit.textContent = 'Signing in…';
+        message.textContent = '';
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) {
+          message.textContent = error.message;
+        } else {
+          await verifyAndEnter(data.session);
+        }
+        submit.disabled = false;
+        submit.textContent = 'Sign in to School Portal';
+      });
+
+      client.auth.getSession().then(({ data, error }) => {
+        if (error) showLogin('Could not restore session. Please sign in again.');
+        else verifyAndEnter(data.session);
+      });
+
+      client.auth.onAuthStateChange((_event, session) => {
+        if (!session && authorized) showLogin('Your session has ended. Please sign in again.');
+      });
+    })();
+  </script>
+</body>
+</html>
