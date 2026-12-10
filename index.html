@@ -520,6 +520,24 @@
     .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
     .stat-icon{display:grid;place-items:center;background:var(--accent-grad);color:#fff;border-radius:14px;width:40px;height:40px;flex:none;box-shadow:0 6px 14px rgba(232,102,12,.28)}
     .content{padding-bottom:120px}
+    .cal-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+    .cal-nav{width:38px;height:38px;border:0;border-radius:12px;background:var(--card);box-shadow:var(--raise);font-size:20px;color:var(--green);cursor:pointer}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+    .cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+    .cal-cell{position:relative;height:40px;border:0;border-radius:12px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .cal-cell.empty{cursor:default}
+    .cal-cell.sun{color:var(--red)}
+    .cal-cell.sel{box-shadow:var(--inset)}
+    .cal-cell.today{background:linear-gradient(135deg,var(--green2),var(--green));color:#fff;box-shadow:0 4px 10px rgba(232,102,12,.35)}
+    .cal-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green)}
+    .cal-dot.school{background:var(--red)}
+    .cal-cell .cal-dot{position:absolute;bottom:4px}
+    .cal-cell.today .cal-dot{background:#fff}
+    .cal-legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin:8px 2px}
+    .cal-legend span{display:flex;align-items:center;gap:5px}
+    .cal-detail{margin-top:8px;padding:12px;border-radius:14px;box-shadow:var(--inset)}
+    .cal-ev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+    .cal-aaj{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--green);color:#fff;font-size:11px}
     .dock{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px;border-radius:28px;background:var(--card);box-shadow:0 10px 30px rgba(90,60,40,.2)}
     .dock button{position:relative;border:0;background:none;border-radius:20px;padding:9px 0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--muted);transition:.2s}
     .dock button.on{color:var(--green);box-shadow:var(--inset)}
@@ -1242,23 +1260,7 @@
               </div>` : '<div class="empty-state">No audit actions recorded yet.</div>'}
             </section>
 
-            <section class="panel">
-              <div class="panel-head"><div><div class="panel-title">Upcoming Holidays & Notices</div><div class="panel-sub">School calendar & announcements</div></div><button class="btn small" data-route="notices">Calendar</button></div>
-              ${(db.notices.length || db.holidays.length) ? `<div class="simple-list">
-                ${db.notices.slice(0, 2).map(n => `
-                  <div class="activity-row">
-                    <span class="activity-icon" style="color:#a57827">${ico('⚑')}</span>
-                    <span class="activity-text"><strong>${esc(n.title)}</strong><br>${esc(n.target_audience)} · ${esc(fmtDateShort(n.published_at))}</span>
-                  </div>
-                `).join('')}
-                ${db.holidays.slice(0, 2).map(h => `
-                  <div class="activity-row">
-                    <span class="activity-icon">◈</span>
-                    <span class="activity-text"><strong>Holiday: ${esc(h.title)}</strong><br>${esc(fmtDateWithDay(h.holiday_date))}</span>
-                  </div>
-                `).join('')}
-              </div>` : '<div class="empty-state">No holidays or notices added yet.</div>'}
-            </section>
+            ${calendarPanel({ withNotice: true })}
 
             <section class="panel">
               <div class="panel-head"><div><div class="panel-title">Saturday Test Schedule</div><div class="panel-sub">Weekly QR-evaluated assessments</div></div><button class="btn small" data-route="tests">All Tests</button></div>
@@ -1566,10 +1568,135 @@
         `;
       }
 
+      /* ===== School Calendar (festivals + school holidays) ===== */
+      const FEST_FIXED = [
+        [1, 26, 'Republic Day', 'National'], [4, 14, 'Dr. B.R. Ambedkar Jayanti', 'National'],
+        [5, 1, 'May Day / Labour Day', 'Optional'], [8, 15, 'Independence Day', 'National'],
+        [10, 2, 'Gandhi Jayanti', 'National'], [11, 1, 'Karnataka Rajyotsava', 'Karnataka'],
+        [12, 25, 'Christmas', 'National']
+      ];
+      /* Movable festivals: [date, name, type, approx]. Har saal agle saal ki list yahin jodein. */
+      const FEST_MOVABLE = [
+        ['2027-01-15', 'Makara Sankranti / Pongal', 'Karnataka'],
+        ['2027-03-06', 'Maha Shivaratri', 'National'],
+        ['2027-03-10', 'Eid-ul-Fitr (Ramzan)', 'National', 1],
+        ['2027-03-22', 'Holi', 'National', 1],
+        ['2027-03-26', 'Good Friday', 'National'],
+        ['2027-04-07', 'Ugadi (Kannada New Year)', 'Karnataka'],
+        ['2027-04-15', 'Sri Rama Navami', 'Optional'],
+        ['2027-04-19', 'Mahavir Jayanti', 'Optional', 1],
+        ['2027-05-09', 'Akshaya Tritiya / Basava Jayanti', 'Karnataka', 1],
+        ['2027-05-17', 'Bakrid (Eid-ul-Adha)', 'National', 1],
+        ['2027-06-16', 'Muharram', 'National', 1],
+        ['2027-08-13', 'Varamahalakshmi Vrata', 'Optional'],
+        ['2027-08-16', 'Eid-e-Milad', 'National', 1],
+        ['2027-08-17', 'Raksha Bandhan', 'Optional', 1],
+        ['2027-08-24', 'Krishna Janmashtami', 'Optional'],
+        ['2027-09-04', 'Ganesh Chaturthi', 'Karnataka'],
+        ['2027-09-29', 'Mahalaya Amavasye', 'Karnataka'],
+        ['2027-10-08', 'Ayudha Pooja', 'Karnataka', 1],
+        ['2027-10-09', 'Vijayadashami (Dasara)', 'Karnataka', 1],
+        ['2027-10-15', 'Maharshi Valmiki Jayanti', 'Karnataka'],
+        ['2027-10-28', 'Naraka Chaturdashi', 'Karnataka'],
+        ['2027-10-30', 'Deepavali', 'Karnataka'],
+        ['2027-10-31', 'Balipadyami', 'Karnataka', 1],
+        ['2027-11-15', 'Guru Nanak Jayanti', 'Optional', 1],
+        ['2027-11-16', 'Kanakadasa Jayanti', 'Karnataka']
+      ];
+      const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      let calYM = null, calSel = null, calLastToday = istToday();
+
+      function festivalsOn(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const out = [];
+        FEST_FIXED.forEach(([fm, fd, name, type]) => { if (fm === m && fd === d) out.push({ name, type, approx: false }); });
+        FEST_MOVABLE.forEach(([dt, name, type, ap]) => { if (dt === iso) out.push({ name, type, approx: !!ap }); });
+        return out;
+      }
+      function holidayOn(iso) { return db.holidays.find(h => String(h.holiday_date).slice(0, 10) === iso); }
+      function eventsOn(iso) {
+        const ev = [];
+        const h = holidayOn(iso);
+        if (h) ev.push({ name: h.title, type: 'School Holiday', school: true });
+        festivalsOn(iso).forEach(f => ev.push(f));
+        return ev;
+      }
+      function isoAdd(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+      function calendarPanel({ withNotice = false } = {}) {
+        const today = istToday();
+        if (!calYM) calYM = today.slice(0, 7);
+        if (!calSel) calSel = today;
+        const [cy, cm] = calYM.split('-').map(Number);
+        const first = new Date(Date.UTC(cy, cm - 1, 1));
+        const lead = first.getUTCDay();
+        const days = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
+        let cells = '';
+        for (let i = 0; i < lead; i++) cells += '<span class="cal-cell empty"></span>';
+        for (let d = 1; d <= days; d++) {
+          const iso = `${calYM}-${String(d).padStart(2, '0')}`;
+          const ev = eventsOn(iso);
+          const hasSchool = ev.some(e => e.school);
+          const cls = ['cal-cell', iso === today ? 'today' : '', iso === calSel ? 'sel' : '', new Date(iso + 'T00:00:00Z').getUTCDay() === 0 ? 'sun' : ''].join(' ');
+          cells += `<button type="button" class="${cls}" data-action="cal-day" data-date="${iso}"><span>${d}</span>${ev.length ? `<i class="cal-dot ${hasSchool ? 'school' : ''}"></i>` : ''}</button>`;
+        }
+        const selEv = eventsOn(calSel);
+        const selLabel = fmtDateWithDay(calSel);
+        const detail = selEv.length ? selEv.map(e => `
+          <div class="cal-ev">
+            <div><strong>${esc(e.name)}</strong><div class="school-place">${esc(e.type)}${e.approx ? ' · tarikh panchang/chaand ke hisaab se ±1 din' : ''}</div></div>
+            ${(!e.school && !holidayOn(calSel)) ? `<button type="button" class="btn small primary" data-action="cal-make-holiday" data-date="${calSel}" data-title="${esc(e.name)}" data-type="${esc(e.type)}">Is din school ki chhutti karo</button>` : ''}
+          </div>`).join('') : '<div class="school-place">Is din koi festival ya chhutti nahi.</div>';
+
+        const upcoming = [];
+        for (let i = 0; i <= 120 && upcoming.length < 5; i++) {
+          const iso = isoAdd(today, i);
+          eventsOn(iso).forEach(e => { if (upcoming.length < 5) upcoming.push({ iso, i, ...e }); });
+        }
+        const upHtml = upcoming.length ? upcoming.map(u => `
+          <div class="activity-row">
+            <span class="activity-icon">${u.school ? '◈' : ico('⚑')}</span>
+            <span class="activity-text"><strong>${u.i === 0 ? '<span class="cal-aaj">Aaj</span> ' : ''}${esc(u.name)}</strong><br>${esc(fmtDateWithDay(u.iso))} · ${esc(u.type)}</span>
+          </div>`).join('') : '<div class="empty-state">Agle 4 mahine mein koi festival nahi.</div>';
+
+        const notice = withNotice && db.notices[0] ? `
+          <div class="activity-row"><span class="activity-icon" style="color:#a57827">${ico('⚑')}</span>
+          <span class="activity-text"><strong>${esc(db.notices[0].title)}</strong><br>Latest notice · ${esc(fmtDateShort(db.notices[0].published_at))}</span></div>` : '';
+
+        return `
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Calendar</div><div class="panel-sub">Aaj: ${esc(fmtDateWithDay(today))}</div></div><button class="btn small" data-route="notices">Holidays & Notices</button></div>
+            <div class="cal-head">
+              <button type="button" class="cal-nav" data-action="cal-prev" aria-label="Previous month">‹</button>
+              <b>${MONTHS[cm - 1]} ${cy}</b>
+              <button type="button" class="cal-nav" data-action="cal-next" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-grid">
+              ${['S','M','T','W','T','F','S'].map(x => `<span class="cal-dow">${x}</span>`).join('')}
+              ${cells}
+            </div>
+            <div class="cal-legend"><span><i class="cal-dot"></i> Festival</span><span><i class="cal-dot school"></i> School holiday</span></div>
+            <div class="cal-detail"><div class="school-place" style="margin-bottom:6px">${esc(selLabel)}</div>${detail}</div>
+            <div class="section-title" style="margin:14px 0 6px">Upcoming</div>
+            <div class="simple-list">${upHtml}${notice}</div>
+          </section>`;
+      }
+
+      /* tarikh badalte hi (raat 12 baje) calendar khud refresh */
+      setInterval(() => {
+        const t = istToday();
+        if (t !== calLastToday) {
+          calLastToday = t; calYM = null; calSel = null;
+          if ((route === 'dashboard' || route === 'notices') && !document.querySelector('.modal')) shell();
+        }
+      }, 60000);
+
       function noticesPage() {
         return `
           ${banner()}
           <div class="detail-grid">
+            ${calendarPanel()}
             <section class="panel">
               <div class="panel-head"><div><div class="panel-title">Published School Notices (Live Synced to Teachers)</div><div class="panel-sub">Class-targeted notices and announcements</div></div><button class="btn small primary" data-action="notice-form">＋ New Notice</button></div>
               ${db.notices.length ? `<div class="simple-list">
@@ -1865,6 +1992,13 @@
         return ok;
       }
 
+      function nextAdmNo() {
+        const yr = new Date().getFullYear();
+        const re = new RegExp('^STU-' + yr + '-(\\d+)$');
+        const nums = db.students.map(x => (String(x.admNo).match(re) || [])[1]).filter(Boolean).map(Number);
+        return `STU-${yr}-${Math.max(100, ...nums) + 1}`;
+      }
+
       function nextRollFor(grade, section) {
         const g = String(grade || '').trim().toLowerCase(), sec = String(section || '').trim().toLowerCase();
         const rolls = db.students
@@ -1877,12 +2011,12 @@
         const tch = teacherId ? db.teachers.find(x => x.id === teacherId) : null;
         const tparts = tch ? String(tch.assignedClass || '').split('-').map(x => x.trim()) : [];
         const lockClass = !id && !!tch && !!tparts[0] && tparts[0] !== 'Unassigned';
-        const st = id ? db.students.find(x => x.id === id) : { name: '', admNo: `STU-${new Date().getFullYear()}-${String(db.students.length + 101)}`, grade: lockClass ? tparts[0] : 'Class 8', section: lockClass ? (tparts[1] || 'A') : 'A', roll: 0, parentName: '', parentPhone: '', status: 'Active' };
+        const st = id ? db.students.find(x => x.id === id) : { name: '', admNo: nextAdmNo(), grade: lockClass ? tparts[0] : 'Class 8', section: lockClass ? (tparts[1] || 'A') : 'A', roll: 0, parentName: '', parentPhone: '', status: 'Active' };
         if (!id) st.roll = nextRollFor(st.grade, st.section);
         openModal(id ? 'Edit Student' : 'Add Student', `Live student record scoped to ${db.school.name} (${db.school.school_code})`, `
           <form id="stu-form" novalidate>
             <div class="form-grid">
-              <div class="form-field"><label>Student Name <span class="required">*</span></label><input name="name" value="${esc(st.name)}" required placeholder="e.g. Aarav Sharma"><span class="form-error">Required</span></div>
+              <div class="form-field"><label>Student Name <span class="required">*</span></label><input name="name" value="${esc(st.name)}" required autocomplete="off" placeholder="e.g. Aarav Sharma"><span class="form-error">Required</span></div>
               <div class="form-field"><label>Admission Number <span class="required">*</span></label><input name="admNo" value="${esc(st.admNo)}" required><span class="form-error">Required</span></div>
               <div class="form-field"><label>Class${lockClass ? ' (teacher\'s class)' : ''}</label><input name="grade" value="${esc(st.grade)}" placeholder="e.g. Class 8" ${lockClass ? 'readonly' : ''}></div>
               <div class="form-field"><label>Section</label><input name="section" value="${esc(st.section)}" placeholder="e.g. A" ${lockClass ? 'readonly' : ''}></div>
@@ -1924,6 +2058,12 @@
             } else {
               payload.status = 'active';
               let res = await sb.from('students').insert([payload]);
+              for (let i = 0; i < 5 && res.error && /admission_number_key/.test(res.error.message || ''); i++) {
+                const m = payload.admission_number.match(/^(.*?)(\d+)$/);
+                if (!m) break;
+                payload.admission_number = m[1] + (Number(m[2]) + 1);
+                res = await sb.from('students').insert([payload]);
+              }
               if (res.error && /roll_no/i.test(res.error.message || '')) {
                 delete payload.roll_no;
                 res = await sb.from('students').insert([payload]);
@@ -1946,8 +2086,25 @@
       }
 
       /* Teacher Form with Automatic Class & Seat Capacity Generation in Class & Section Management */
+      function subjectsForClass(clsName) {
+        const m = String(clsName || '').match(/\d+/);
+        const n = m ? Number(m[0]) : 0;
+        if (n >= 1 && n <= 2) return ['Kannada', 'English', 'Mathematics'];
+        if (n >= 3 && n <= 5) return ['Kannada', 'English', 'Hindi', 'Mathematics'];
+        if (n >= 6 && n <= 10) return ['Kannada', 'English', 'Hindi', 'Mathematics', 'Science', 'Social Science'];
+        return ['Mathematics'];
+      }
+      const normCls = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      function classTeacherConflict(cls, sec, excludeId) {
+        const key = normCls(cls) + '|' + normCls(sec);
+        return db.teachers.find(t => t.id !== excludeId && t.status === 'Active' && (() => {
+          const pp = String(t.assignedClass || '').split('-');
+          return normCls(pp[0]) + '|' + normCls(pp.slice(1).join('-')) === key;
+        })());
+      }
+
       function openTeacherForm(id = '') {
-        const tc = id ? db.teachers.find(x => x.id === id) : { name: '', qualification: 'M.Sc, B.Ed', phone: '', email: '', assignedClass: 'Class 8 - A', subjects: ['Mathematics'] };
+        const tc = id ? db.teachers.find(x => x.id === id) : { name: '', qualification: 'M.Sc, B.Ed', phone: '', email: '', assignedClass: 'Class 8 - A', subjects: subjectsForClass('Class 8') };
         const parts = String(tc.assignedClass || 'Class 8 - A').split('-').map(x => x.trim());
         const defClass = parts[0] || 'Class 8';
         const defSec = parts[1] || 'A';
@@ -1993,6 +2150,12 @@
             const clsName = d.className.trim();
             const secName = d.section.trim().toUpperCase();
             const assignedLabel = `${clsName} - ${secName}`;
+            const clash = classTeacherConflict(clsName, secName, id);
+            if (clash) {
+              if (btn) { btn.disabled = false; btn.textContent = id ? 'Update Teacher & Sync Class' : 'Save Teacher & Auto-Generate Class'; }
+              notify(`${assignedLabel} pehle se exist karta hai — class teacher: ${clash.name}. Ek class ka ek hi teacher ho sakta hai.`, 'warning');
+              return;
+            }
             const capNum = Math.max(5, Number(d.capacity || 45));
 
             const payload = {
@@ -2090,7 +2253,7 @@
               <div class="form-field"><label>Teacher Full Name <span class="required">*</span></label><input name="full_name" value="${esc(tc.name)}" required><span class="form-error">Required</span></div>
               <div class="form-field"><label>Assigned Class</label><input value="${esc(tc.assignedClass)}" disabled></div>
               <div class="form-field"><label>Login Email (@gmail.com) <span class="required">*</span></label><input type="email" name="email" value="${esc(tc.email)}" required placeholder="teacher@gmail.com"><span class="form-error">Valid @gmail.com required</span></div>
-              <div class="form-field"><label>Password (6–72 chars) <span class="required">*</span></label><input type="password" name="password" minlength="6" maxlength="72" required placeholder="e.g. Ramesh@123"><span class="form-error">6–72 characters required</span></div>
+              <div class="form-field"><label>Password (8–72 chars) <span class="required">*</span></label><input type="password" name="password" minlength="8" maxlength="72" required placeholder="e.g. Ramesh@123"><span class="form-error">8–72 characters required</span></div>
             </div>
             <div class="notice-box">Teacher will use this @gmail.com ID & password to sign in to the <strong>SARASWATI Teacher App</strong> for morning attendance (8:30–11:00 AM IST) and leave management.</div>
           </form>
@@ -2463,6 +2626,11 @@
             const t = db.teachers.find(x => x.id === actEl.dataset.id);
             if (t) {
               const nextDb = t.status === 'Active' ? 'inactive' : 'active';
+              if (nextDb === 'active') {
+                const pp = String(t.assignedClass || '').split('-');
+                const clash = classTeacherConflict(pp[0], pp.slice(1).join('-'), t.id);
+                if (clash) { notify(`${t.assignedClass} ka teacher pehle se ${clash.name} hai. Pehle use badlo.`, 'warning'); return; }
+              }
               const { error } = await sb.from('teachers').update({ status: nextDb }).eq('id', t.id).eq('school_id', currentSchoolId);
               if (error) { notify('Status update failed: ' + error.message, 'warning'); return; }
               await logSchoolAudit(`Marked teacher ${nextDb}`, 'teachers', t.id, { status: t.status }, { status: nextDb }, t.name);
@@ -2645,6 +2813,28 @@
             break;
           }
 
+          case 'cal-prev':
+          case 'cal-next': {
+            const [y, m] = calYM.split('-').map(Number);
+            const nd = new Date(Date.UTC(y, m - 1 + (action === 'cal-next' ? 1 : -1), 1));
+            calYM = nd.toISOString().slice(0, 7);
+            shell();
+            break;
+          }
+          case 'cal-day': { calSel = actEl.dataset.date; calYM = calSel.slice(0, 7); shell(); break; }
+          case 'cal-make-holiday': {
+            const dt = actEl.dataset.date, ttl = actEl.dataset.title;
+            const { error } = await sb.from('school_holidays').upsert([{
+              school_id: currentSchoolId, title: ttl, holiday_date: dt,
+              category: actEl.dataset.type === 'National' ? 'Gazetted Holiday' : 'Regional Festival',
+              created_by: currentUserId
+            }], { onConflict: 'school_id,holiday_date' });
+            if (error) { notify('Holiday save failed: ' + error.message, 'warning'); break; }
+            await logSchoolAudit('Added school holiday', 'school_holidays', dt, null, { title: ttl, date: dt }, ttl);
+            notify(`${ttl}: school ki chhutti ban gayi.`);
+            await loadLiveSchoolData();
+            break;
+          }
           case 'holiday-form': {
             openModal('Add School Holiday', 'Attendance and automated WhatsApp alerts skip configured holidays', `
               <form id="hol-form" novalidate>
@@ -2677,7 +2867,9 @@
             break;
           }
           case 'delete-holiday': {
-            await sb.from('school_holidays').delete().eq('id', actEl.dataset.id).eq('school_id', currentSchoolId);
+            if (!confirm('Ye holiday hata dein?')) break;
+            const { error: hdErr } = await sb.from('school_holidays').delete().eq('id', actEl.dataset.id).eq('school_id', currentSchoolId);
+            if (hdErr) { notify('Holiday delete failed: ' + hdErr.message, 'warning'); break; }
             notify('Holiday removed.');
             await loadLiveSchoolData();
             break;
@@ -2817,7 +3009,8 @@
             `, {
               submitLabel: !t.principal_approved && t.teacher_reviewed ? 'Approve & Publish Test' : '',
               onSubmit: async () => {
-                await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id);
+                { const { error: apErr } = await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id).eq('school_id', currentSchoolId);
+                if (apErr) { notify('Approval failed: ' + apErr.message, 'warning'); return; } }
                 const tch = db.teachers.find(x => x.id === t.teacher_id);
                 if (tch?.user_id) {
                   await createUserNotification({
@@ -2843,7 +3036,8 @@
               notify('Teacher must review the question paper before Principal approval.', 'warning');
               return;
             }
-            await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id);
+            { const { error: apErr } = await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id).eq('school_id', currentSchoolId);
+                if (apErr) { notify('Approval failed: ' + apErr.message, 'warning'); return; } }
             const tch = db.teachers.find(x => x.id === t.teacher_id);
             if (tch?.user_id) {
               await createUserNotification({
@@ -2916,6 +3110,10 @@
       });
 
       document.addEventListener('input', e => {
+        if (e.target.name === 'className' && e.target.closest('#tch-form')) {
+          const subj = document.querySelector('#tch-form [name="subjects"]');
+          if (subj) subj.value = subjectsForClass(e.target.value).join(', ');
+        }
         if (e.target.id === 'table-search') {
           search = e.target.value; pageNum = 1;
           const pos = e.target.selectionStart;
@@ -2990,7 +3188,7 @@
           saveLocalRulePrefs();
           await logSchoolAudit('Updated school rules', 'schools', currentSchoolId, null, { tab: activeSettingsTab }, activeSettingsTab);
           shell();
-          notify('School rules saved.');
+          notify('Rules saved on this device only. Server rules (8:30–11:00 attendance) fixed rehte hain.');
         }
       });
 
