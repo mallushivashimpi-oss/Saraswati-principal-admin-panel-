@@ -948,7 +948,7 @@
           db.holidays = holRes.data || [];
           db.notices = ntcRes.data || [];
           db.syllabus = sylRes.data || [];
-          db.tests = tstRes.data || [];
+          db.tests = (tstRes.data || []).filter(x => !x.deleted_at);
           db.waRecords = waRes.data || [];
           db.audit = auditRes.data || [];
           db.notifications = notifRes.data || [];
@@ -2270,6 +2270,12 @@
                 notify('Teacher login email must be a valid @gmail.com address.', 'warning');
                 return;
               }
+              const myEmail = String((await freshSession())?.user?.email || '').toLowerCase();
+              if (myEmail && myEmail === cleanEmail) {
+                f.querySelector('[name="email"]')?.closest('.form-field')?.classList.add('invalid');
+                notify('This is your own Principal email. Use a different email for the teacher.', 'warning');
+                return;
+              }
               const btn = document.getElementById('modal-submit-btn');
               if (btn) { btn.disabled = true; btn.textContent = 'Creating Login…'; }
 
@@ -3024,7 +3030,7 @@
                 <div><div class="kv-label">Principal Approval</div><div class="kv-value">${esc(t.principal_approved ? 'Approved & Published' : 'Pending')}</div></div>
               </div>
               <div class="section-title">Question Paper Preview</div>
-              <div class="paper-box" style="white-space:pre-line">${esc(t.question_paper || '')}</div>
+              <div class="paper-box" style="white-space:pre-wrap">${esc(t.question_paper || '')}</div>
             `, {
               submitLabel: !t.principal_approved ? 'Approve & Publish Test' : '',
               onSubmit: async () => {
