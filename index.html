@@ -1575,7 +1575,7 @@
         [10, 2, 'Gandhi Jayanti', 'National'], [11, 1, 'Karnataka Rajyotsava', 'Karnataka'],
         [12, 25, 'Christmas', 'National']
       ];
-      /* Movable festivals: [date, name, type, approx]. Har saal agle saal ki list yahin jodein. */
+      /* Movable festivals: [date, name, type, approx]. Add next year's dates here every year. */
       const FEST_MOVABLE = [
         ['2027-01-15', 'Makara Sankranti / Pongal', 'Karnataka'],
         ['2027-03-06', 'Maha Shivaratri', 'National'],
@@ -1645,9 +1645,9 @@
         const selLabel = fmtDateWithDay(calSel);
         const detail = selEv.length ? selEv.map(e => `
           <div class="cal-ev">
-            <div><strong>${esc(e.name)}</strong><div class="school-place">${esc(e.type)}${e.approx ? ' · tarikh panchang/chaand ke hisaab se ±1 din' : ''}</div></div>
-            ${(!e.school && !holidayOn(calSel)) ? `<button type="button" class="btn small primary" data-action="cal-make-holiday" data-date="${calSel}" data-title="${esc(e.name)}" data-type="${esc(e.type)}">Is din school ki chhutti karo</button>` : ''}
-          </div>`).join('') : '<div class="school-place">Is din koi festival ya chhutti nahi.</div>';
+            <div><strong>${esc(e.name)}</strong><div class="school-place">${esc(e.type)}${e.approx ? ' · date may vary by ±1 day (moon sighting / almanac)' : ''}</div></div>
+            ${(!e.school && !holidayOn(calSel)) ? `<button type="button" class="btn small primary" data-action="cal-make-holiday" data-date="${calSel}" data-title="${esc(e.name)}" data-type="${esc(e.type)}">Make this a school holiday</button>` : ''}
+          </div>`).join('') : '<div class="school-place">No festival or holiday on this day.</div>';
 
         const upcoming = [];
         for (let i = 0; i <= 120 && upcoming.length < 5; i++) {
@@ -1657,8 +1657,8 @@
         const upHtml = upcoming.length ? upcoming.map(u => `
           <div class="activity-row">
             <span class="activity-icon">${u.school ? '◈' : ico('⚑')}</span>
-            <span class="activity-text"><strong>${u.i === 0 ? '<span class="cal-aaj">Aaj</span> ' : ''}${esc(u.name)}</strong><br>${esc(fmtDateWithDay(u.iso))} · ${esc(u.type)}</span>
-          </div>`).join('') : '<div class="empty-state">Agle 4 mahine mein koi festival nahi.</div>';
+            <span class="activity-text"><strong>${u.i === 0 ? '<span class="cal-aaj">Today</span> ' : ''}${esc(u.name)}</strong><br>${esc(fmtDateWithDay(u.iso))} · ${esc(u.type)}</span>
+          </div>`).join('') : '<div class="empty-state">No festivals in the next 4 months.</div>';
 
         const notice = withNotice && db.notices[0] ? `
           <div class="activity-row"><span class="activity-icon" style="color:#a57827">${ico('⚑')}</span>
@@ -1666,7 +1666,7 @@
 
         return `
           <section class="panel">
-            <div class="panel-head"><div><div class="panel-title">Calendar</div><div class="panel-sub">Aaj: ${esc(fmtDateWithDay(today))}</div></div><button class="btn small" data-route="notices">Holidays & Notices</button></div>
+            <div class="panel-head"><div><div class="panel-title">Calendar</div><div class="panel-sub">Today: ${esc(fmtDateWithDay(today))}</div></div><button class="btn small" data-route="notices">Holidays & Notices</button></div>
             <div class="cal-head">
               <button type="button" class="cal-nav" data-action="cal-prev" aria-label="Previous month">‹</button>
               <b>${MONTHS[cm - 1]} ${cy}</b>
@@ -1683,7 +1683,7 @@
           </section>`;
       }
 
-      /* tarikh badalte hi (raat 12 baje) calendar khud refresh */
+      /* auto-refresh the calendar when the date changes (midnight) */
       setInterval(() => {
         const t = istToday();
         if (t !== calLastToday) {
@@ -1758,22 +1758,22 @@
       function testsPage() {
         return `
           ${banner()}
-          <div class="notice-box" style="margin:0 0 14px"><strong>Workflow Rule:</strong> Generated Saturday question papers must be reviewed by the subject teacher before the Principal approves and publishes the test.</div>
+          <div class="notice-box" style="margin:0 0 14px"><strong>Workflow:</strong> If you write the question paper yourself, it is published immediately (no approval needed). If a teacher prepares and submits a paper, review it here and Approve or Reject. The teacher is notified of your decision and can print the paper only after approval.</div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Test Date</th><th>Class & Subject</th><th>Chapters & Pages</th><th>Teacher Review</th><th>Principal Approval</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Test Date</th><th>Class & Subject</th><th>Chapters & Pages</th><th>Teacher Submission</th><th>Principal Approval</th><th>Actions</th></tr></thead>
               <tbody>
                 ${db.tests.length ? db.tests.map(t => `
                   <tr>
                     <td><strong>${esc(fmtDateWithDay(t.test_date))}</strong></td>
                     <td><strong>${esc(t.class_name)} - ${esc(t.section)}</strong><div class="school-place">${esc(t.subject)} (Max: ${esc(t.max_marks)}M)</div></td>
                     <td>${esc(t.chapters_pages)}</td>
-                    <td>${statusPill(t.teacher_reviewed ? 'Reviewed by Teacher' : 'Awaiting Teacher Review')}</td>
-                    <td>${statusPill(t.principal_approved ? 'Approved & Published' : 'Pending Approval')}</td>
+                    <td>${statusPill(t.teacher_reviewed ? 'Submitted by Teacher' : (t.principal_approved ? 'Written by Principal' : 'Not Submitted'))}</td>
+                    <td>${statusPill(t.principal_approved ? 'Approved & Published' : (t.status_label === 'Rejected' ? 'Rejected' : 'Pending Approval'))}</td>
                     <td>
                       <div class="table-actions">
                         <button class="btn small" data-action="review-paper" data-id="${esc(t.id)}">Review Paper</button>
-                        ${!t.principal_approved ? `<button class="btn small primary" data-action="approve-test" data-id="${esc(t.id)}">Approve</button>` : ''}
+                        ${!t.principal_approved ? `<button class="btn small primary" data-action="approve-test" data-id="${esc(t.id)}">Approve</button><button class="btn small" data-action="reject-test" data-id="${esc(t.id)}">Reject</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -2153,7 +2153,7 @@
             const clash = classTeacherConflict(clsName, secName, id);
             if (clash) {
               if (btn) { btn.disabled = false; btn.textContent = id ? 'Update Teacher & Sync Class' : 'Save Teacher & Auto-Generate Class'; }
-              notify(`${assignedLabel} pehle se exist karta hai — class teacher: ${clash.name}. Ek class ka ek hi teacher ho sakta hai.`, 'warning');
+              notify(`${assignedLabel} already exists — class teacher: ${clash.name}. Only one teacher is allowed per class.`, 'warning');
               return;
             }
             const capNum = Math.max(5, Number(d.capacity || 45));
@@ -2274,7 +2274,7 @@
               if (btn) { btn.disabled = true; btn.textContent = 'Creating Login…'; }
 
               try {
-                const { data: { session } } = await sb.auth.getSession();
+                const session = await freshSession();
                 const res = await fetch(`${SUPABASE_URL}/functions/v1/create-teacher`, {
                   method: 'POST',
                   headers: {
@@ -2309,6 +2309,16 @@
         );
       }
 
+      /* Always use a fresh login token (installed app may keep an expired one in the background) */
+      async function freshSession() {
+        try {
+          const r = await sb.auth.refreshSession();
+          if (r?.data?.session) return r.data.session;
+        } catch (e) { /* fall through */ }
+        const { data } = await sb.auth.getSession();
+        return data?.session || null;
+      }
+
       function openResetTeacherPasswordModal(teacherId) {
         const tc = db.teachers.find(x => x.id === teacherId);
         if (!tc) return;
@@ -2318,9 +2328,9 @@
           `
           <form id="tch-reset-form" novalidate>
             <div class="form-grid">
-              <div class="form-field full"><label>New Password (8–72 chars) <span class="required">*</span></label><input type="text" name="password" minlength="8" maxlength="72" required autocomplete="off" placeholder="e.g. Ramesh@2026"><span class="form-error">8–72 characters required</span></div>
+              <div class="form-field full"><label>New Password (8–72 chars) <span class="required">*</span></label><input type="text" name="password" minlength="8" maxlength="72" required autocomplete="new-password" data-lpignore="true" value="" placeholder="e.g. Ramesh@2026"><span class="form-error">8–72 characters required</span></div>
             </div>
-            <div class="notice-box">Teacher ko ye naya password batayein. Purana password turant band ho jayega.</div>
+            <div class="notice-box">Share this new password with the teacher. The old password stops working immediately.</div>
           </form>
         `,
           {
@@ -2336,7 +2346,7 @@
               const btn = document.getElementById('modal-submit-btn');
               if (btn) { btn.disabled = true; btn.textContent = 'Resetting…'; }
               try {
-                const { data: { session } } = await sb.auth.getSession();
+                const session = await freshSession();
                 const res = await fetch(`${SUPABASE_URL}/functions/v1/reset-teacher-password`, {
                   method: 'POST',
                   headers: {
@@ -2376,17 +2386,17 @@
               <div class="form-field full"><label>Reason <span class="required">*</span></label>
                 <select name="reason" required>
                   <option value="">Select reason…</option>
-                  <option>TC liya (school chhoda)</option>
-                  <option>Dusre shehar / school mein shift</option>
-                  <option>Fees ki wajah se</option>
-                  <option>Galat admission entry</option>
+                  <option>Transfer certificate taken (left school)</option>
+                  <option>Moved to another city / school</option>
+                  <option>Due to fees</option>
+                  <option>Wrong admission entry</option>
                   <option>Other</option>
                 </select>
                 <span class="form-error">Reason required</span>
               </div>
               <div class="form-field full"><label>Note (optional)</label><input name="note" maxlength="150" placeholder="Extra detail"></div>
             </div>
-            <div class="notice-box">Student attendance aur roster se hat jayega, lekin uska purana record safe rahega. Zarurat padne par ▶ se dobara admission de sakte hain.</div>
+            <div class="notice-box">The student will be removed from attendance and the class roster, but old records stay safe. You can re-admit later with the ▶ button.</div>
           </form>
         `,
           {
@@ -2418,12 +2428,12 @@
         if (!st) return;
         openModal(
           `Delete Permanently · ${st.name}`,
-          'Ye kaam wapas nahi ho sakta.',
+          'This cannot be undone.',
           `
           <form id="del-stu-form" novalidate>
-            <div class="notice-box"><strong>Dhyan dein:</strong> Student ka record hamesha ke liye hat jayega. Agar uski attendance ya dusre records bane hain, to delete nahi hoga aur error dikhega. Aise mein Cancel Admission hi rehne dein.</div>
+            <div class="notice-box"><strong>Warning:</strong> The student record will be deleted permanently. If attendance or other records exist, deletion will fail with an error. In that case, keep Cancel Admission instead.</div>
             <div class="form-grid">
-              <div class="form-field full"><label>Confirm karne ke liye student ka poora naam likhein: <strong>${esc(st.name)}</strong> <span class="required">*</span></label><input name="confirm" required autocomplete="off" placeholder="${esc(st.name)}"><span class="form-error">Naam match nahi hua</span></div>
+              <div class="form-field full"><label>To confirm, type the student's full name: <strong>${esc(st.name)}</strong> <span class="required">*</span></label><input name="confirm" required autocomplete="off" placeholder="${esc(st.name)}"><span class="form-error">Name does not match</span></div>
             </div>
           </form>
         `,
@@ -2434,7 +2444,7 @@
               const typed = String(new FormData(f).get('confirm') || '').trim().toLowerCase();
               if (typed !== String(st.name || '').trim().toLowerCase()) {
                 f.querySelector('[name="confirm"]')?.closest('.form-field')?.classList.add('invalid');
-                notify('Student ka naam sahi likhein.', 'warning');
+                notify('Type the student name exactly.', 'warning');
                 return;
               }
               const btn = document.getElementById('modal-submit-btn');
@@ -2442,12 +2452,12 @@
               const { error } = await sb.from('students').delete().eq('id', st.id).eq('school_id', currentSchoolId).eq('status', 'inactive');
               if (error) {
                 if (btn) { btn.disabled = false; btn.textContent = 'Delete Forever'; }
-                notify('Delete nahi ho paya: ' + error.message, 'warning');
+                notify('Delete failed: ' + error.message, 'warning');
                 return;
               }
               await logSchoolAudit('Deleted student permanently', 'students', st.id, { name: st.name, admNo: st.admNo }, null, st.name);
               closeModal();
-              notify(`${st.name} permanently delete ho gaya.`);
+              notify(`${st.name} was permanently deleted.`);
               await loadLiveSchoolData();
             }
           }
@@ -2629,7 +2639,7 @@
               if (nextDb === 'active') {
                 const pp = String(t.assignedClass || '').split('-');
                 const clash = classTeacherConflict(pp[0], pp.slice(1).join('-'), t.id);
-                if (clash) { notify(`${t.assignedClass} ka teacher pehle se ${clash.name} hai. Pehle use badlo.`, 'warning'); return; }
+                if (clash) { notify(`${t.assignedClass} already has an active teacher (${clash.name}). Change that one first.`, 'warning'); return; }
               }
               const { error } = await sb.from('teachers').update({ status: nextDb }).eq('id', t.id).eq('school_id', currentSchoolId);
               if (error) { notify('Status update failed: ' + error.message, 'warning'); return; }
@@ -2831,7 +2841,7 @@
             }], { onConflict: 'school_id,holiday_date' });
             if (error) { notify('Holiday save failed: ' + error.message, 'warning'); break; }
             await logSchoolAudit('Added school holiday', 'school_holidays', dt, null, { title: ttl, date: dt }, ttl);
-            notify(`${ttl}: school ki chhutti ban gayi.`);
+            notify(`${ttl} is now a school holiday.`);
             await loadLiveSchoolData();
             break;
           }
@@ -2867,7 +2877,7 @@
             break;
           }
           case 'delete-holiday': {
-            if (!confirm('Ye holiday hata dein?')) break;
+            if (!confirm('Remove this holiday?')) break;
             const { error: hdErr } = await sb.from('school_holidays').delete().eq('id', actEl.dataset.id).eq('school_id', currentSchoolId);
             if (hdErr) { notify('Holiday delete failed: ' + hdErr.message, 'warning'); break; }
             notify('Holiday removed.');
@@ -2960,7 +2970,7 @@
 
           case 'test-form': {
             const ist = getISTDateParts();
-            openModal('Create Saturday Test', 'Generated paper requires teacher review before Principal approval.', `
+            openModal('Create Saturday Test', 'Write the paper yourself to publish now, or leave it empty for the class teacher to prepare.', `
               <form id="tst-form" novalidate>
                 <div class="form-grid">
                   <div class="form-field"><label>Test Date <span class="required">*</span></label><input type="date" name="date" value="${esc(ist.dateStr)}" required></div>
@@ -2968,6 +2978,7 @@
                   <div class="form-field"><label>Section <span class="required">*</span></label><input name="section" value="${esc(db.classes[0]?.section || 'A')}" required></div>
                   <div class="form-field"><label>Subject <span class="required">*</span></label><input name="subject" value="Mathematics" required></div>
                   <div class="form-field full"><label>Chapters & Page Numbers <span class="required">*</span></label><input name="chapters" required placeholder="e.g., Ch 11 & Ch 12 (Pages 150–182)"></div>
+                  <div class="form-field full"><label>Question Paper (optional)</label><textarea name="paper" rows="6" placeholder="Write the questions here to publish the test right away. Leave empty to let the class teacher prepare it."></textarea><span class="hint">If you write the questions here, the test is published immediately and needs no approval.</span></div>
                 </div>
               </form>
             `, {
@@ -2976,21 +2987,29 @@
                 const f = document.getElementById('tst-form');
                 if (!validateForm(f)) return;
                 const d = Object.fromEntries(new FormData(f));
-                const { error } = await sb.from('saturday_tests').insert([{
+                const paper = String(d.paper || '').trim();
+                const cn = d.className.trim(), sc = d.section.trim().toUpperCase();
+                const clsTeacher = db.teachers.find(t => t.status === 'Active' && String(t.assignedClass || '').split('-').map(x => normCls(x)).join('|') === normCls(cn) + '|' + normCls(sc));
+                const row = {
                   school_id: currentSchoolId,
                   test_date: d.date,
-                  class_name: d.className.trim(),
-                  section: d.section.trim().toUpperCase(),
+                  class_name: cn,
+                  section: sc,
                   subject: d.subject.trim(),
                   chapters_pages: d.chapters.trim(),
                   max_marks: 25,
                   teacher_reviewed: false,
-                  principal_approved: false,
-                  question_paper: `Draft Saturday test generated for ${d.chapters.trim()}.`
-                }]);
-                if (error) { notify('Test save failed: ' + error.message, 'warning'); return; }
+                  principal_approved: !!paper,
+                  status_label: paper ? 'Approved & Published' : 'Awaiting Teacher',
+                  question_paper: paper || `Draft Saturday test generated for ${d.chapters.trim()}.`
+                };
+                if (clsTeacher) row.teacher_id = clsTeacher.id;
+                let ins = await sb.from('saturday_tests').insert([row]);
+                if (ins.error && /teacher_id/i.test(ins.error.message || '')) { delete row.teacher_id; ins = await sb.from('saturday_tests').insert([row]); }
+                if (ins.error) { notify('Test save failed: ' + ins.error.message, 'warning'); return; }
+                await logSchoolAudit(paper ? 'Published Saturday test (Principal paper)' : 'Created Saturday test draft', 'saturday_tests', d.date, null, { class: cn, section: sc, subject: row.subject }, `${cn}-${sc} ${row.subject}`);
                 closeModal();
-                notify('Saturday test created; awaiting teacher review.');
+                notify(paper ? 'Saturday test published.' : 'Saturday test created; the class teacher will prepare the paper.');
                 await loadLiveSchoolData();
               }
             });
@@ -3001,13 +3020,13 @@
             if (!t) return;
             openModal(`${t.class_name} - ${t.section} · ${t.subject} Question Paper`, `${t.chapters_pages} · Max Marks: ${t.max_marks}`, `
               <div class="detail-kv">
-                <div><div class="kv-label">Teacher Review Status</div><div class="kv-value">${esc(t.teacher_reviewed ? 'Verified by Teacher' : 'Pending Teacher Review')}</div></div>
+                <div><div class="kv-label">Teacher Submission</div><div class="kv-value">${esc(t.teacher_reviewed ? 'Submitted by Teacher' : (t.principal_approved ? 'Written by Principal' : 'Not submitted'))}</div></div>
                 <div><div class="kv-label">Principal Approval</div><div class="kv-value">${esc(t.principal_approved ? 'Approved & Published' : 'Pending')}</div></div>
               </div>
               <div class="section-title">Question Paper Preview</div>
               <div class="paper-box" style="white-space:pre-line">${esc(t.question_paper || '')}</div>
             `, {
-              submitLabel: !t.principal_approved && t.teacher_reviewed ? 'Approve & Publish Test' : '',
+              submitLabel: !t.principal_approved ? 'Approve & Publish Test' : '',
               onSubmit: async () => {
                 { const { error: apErr } = await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id).eq('school_id', currentSchoolId);
                 if (apErr) { notify('Approval failed: ' + apErr.message, 'warning'); return; } }
@@ -3018,7 +3037,7 @@
                     moduleKey: 'tests',
                     eventKey: `test_app:${t.id}:${tch.user_id}`,
                     title: `Saturday Test Approved (${t.class_name}-${t.section})`,
-                    message: `Principal approved your ${t.subject} Saturday test.`
+                    message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
                   });
                 }
                 await logSchoolAudit('Approved Saturday test paper', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
@@ -3029,11 +3048,44 @@
             });
             break;
           }
+          case 'reject-test': {
+            const t = db.tests.find(x => x.id === actEl.dataset.id);
+            if (!t) return;
+            openModal(`Reject Test · ${t.class_name}-${t.section} ${t.subject}`, 'The teacher will be notified with your reason.', `
+              <form id="rej-form" novalidate>
+                <div class="form-field full"><label>Reason <span class="required">*</span></label><textarea name="reason" rows="4" required maxlength="300" placeholder="What should the teacher fix?"></textarea><span class="form-error">Required</span></div>
+              </form>
+            `, {
+              submitLabel: 'Reject & Notify Teacher',
+              onSubmit: async () => {
+                const f = document.getElementById('rej-form');
+                if (!validateForm(f)) return;
+                const reason = String(new FormData(f).get('reason') || '').trim();
+                const { error: rjErr } = await sb.from('saturday_tests').update({ principal_approved: false, teacher_reviewed: false, status_label: 'Rejected' }).eq('id', t.id).eq('school_id', currentSchoolId);
+                if (rjErr) { notify('Reject failed: ' + rjErr.message, 'warning'); return; }
+                const tch = db.teachers.find(x => x.id === t.teacher_id);
+                if (tch?.user_id) {
+                  await createUserNotification({
+                    targetUserId: tch.user_id,
+                    moduleKey: 'tests',
+                    eventKey: `test_rej:${t.id}:${Date.now()}`,
+                    title: `Saturday Test Rejected (${t.class_name}-${t.section})`,
+                    message: `Principal rejected your ${t.subject} Saturday test. Reason: ${reason}`
+                  });
+                }
+                await logSchoolAudit('Rejected Saturday test', 'saturday_tests', t.id, null, { reason }, `${t.class_name}-${t.section} ${t.subject}`);
+                closeModal();
+                notify('Test rejected.');
+                await loadLiveSchoolData();
+              }
+            });
+            break;
+          }
           case 'approve-test': {
             const t = db.tests.find(x => x.id === actEl.dataset.id);
             if (!t) return;
-            if (!t.teacher_reviewed) {
-              notify('Teacher must review the question paper before Principal approval.', 'warning');
+            if (!t.question_paper || /^Draft Saturday test generated/.test(t.question_paper)) {
+              notify('No questions have been written for this test yet.', 'warning');
               return;
             }
             { const { error: apErr } = await sb.from('saturday_tests').update({ principal_approved: true, status_label: 'Approved & Published' }).eq('id', t.id).eq('school_id', currentSchoolId);
@@ -3045,7 +3097,7 @@
                 moduleKey: 'tests',
                 eventKey: `test_app:${t.id}:${tch.user_id}`,
                 title: `Saturday Test Approved (${t.class_name}-${t.section})`,
-                message: `Principal approved your ${t.subject} Saturday test.`
+                message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
               });
             }
             await logSchoolAudit('Approved Saturday test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
@@ -3057,7 +3109,7 @@
           case 'clear-notifications':
           case 'clear-notification': {
             const one = action === 'clear-notification' ? actEl.dataset.id : null;
-            if (!one && !confirm('Saare alerts hamesha ke liye hata dein?')) break;
+            if (!one && !confirm('Delete all alerts permanently?')) break;
             let q = sb.from('user_notifications').delete().eq('user_id', currentUserId);
             if (one) q = q.eq('id', one);
             const { error: delErr } = await q;
@@ -3188,7 +3240,7 @@
           saveLocalRulePrefs();
           await logSchoolAudit('Updated school rules', 'schools', currentSchoolId, null, { tab: activeSettingsTab }, activeSettingsTab);
           shell();
-          notify('Rules saved on this device only. Server rules (8:30–11:00 attendance) fixed rehte hain.');
+          notify('Rules saved on this device only. Server rules (8:30–11:00 attendance) stay fixed.');
         }
       });
 
