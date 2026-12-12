@@ -1030,6 +1030,9 @@
               replacementUserId: rep?.user_id || null,
               replacementName: rep ? rep.name : 'Unassigned',
               replacementApproved: Boolean(l.replacement_approved),
+              replacementStatus: l.replacement_status || '',
+              replacementReason: l.replacement_reject_reason || '',
+              replacementClass: l.replacement_class_name ? `${l.replacement_class_name}${l.replacement_section ? ' - ' + l.replacement_section : ''}` : '',
               status: rawStatus === 'approved' ? 'Approved' : rawStatus === 'rejected' ? 'Rejected' : 'Pending Principal Approval'
             };
           });
@@ -1066,7 +1069,7 @@
         const win = getPrincipalWindowState();
         const starMap = {
           attendance: hasUnreadStar('attendance'),
-          leaves: hasUnreadStar('leaves') || db.teacherLeaves.some(l => l.status.includes('Pending')),
+          leaves: hasUnreadStar('leaves') || db.teacherLeaves.some(l => l.status.includes('Pending') || (l.replacementStatus === 'rejected' && l.status !== 'Rejected')),
           notices: hasUnreadStar('notices'),
           tests: hasUnreadStar('tests') || db.tests.some(t => t.teacher_reviewed && !t.principal_approved)
         };
@@ -1533,8 +1536,10 @@
       }
 
       function leavesPage() {
+        const rejectedRepl = db.teacherLeaves.filter(l => l.replacementStatus === 'rejected' && l.status !== 'Rejected');
         return `
           ${banner()}
+          ${rejectedRepl.length ? `<div class="rule-strip" style="flex-direction:column;align-items:stretch;gap:8px">${rejectedRepl.map(l => `<div class="rule-pill" style="background:#f7e0df;color:#a83832;white-space:normal;border-radius:14px"><strong>Replacement Rejected — Reassign Required.</strong> ${esc(l.replacementName)} rejected ${esc(l.teacherName)}'s leave cover (${esc(fmtDateShort(l.from))}${l.to !== l.from ? ' to ' + esc(fmtDateShort(l.to)) : ''}). Reason: ${esc(l.replacementReason || '—')}</div>`).join('')}</div>` : ''}
           <div class="rule-strip">
             <span class="rule-pill">Short Sick Leave = 1 Day</span>
             <span class="rule-pill">Casual / Personal Leave = Multi-Day Range</span>
@@ -1549,11 +1554,17 @@
                     <td><strong>${esc(lv.teacherName)}</strong><div class="school-place">${esc(lv.id)}</div></td>
                     <td><strong>${esc(lv.type)}</strong> (${esc(lv.days)}d)<div class="school-place">${esc(fmtDateWithDay(lv.from))}${lv.to && lv.to !== lv.from ? `<br>→ ${esc(fmtDateWithDay(lv.to))}` : ''}</div></td>
                     <td style="max-width:240px">${esc(lv.reason)}</td>
-                    <td>${lv.replacementName && lv.replacementName !== 'Unassigned' ? `<strong>${esc(lv.replacementName)}</strong>` : '<span class="status due">Unassigned</span>'}</td>
+                    <td>${lv.replacementName && lv.replacementName !== 'Unassigned' ? `<strong>${esc(lv.replacementName)}</strong>
+                      ${lv.replacementStatus === 'accepted' ? `<div><span class="status active">Accepted · covering${lv.replacementClass ? ' ' + esc(lv.replacementClass) : ''}</span></div>`
+                        : lv.replacementStatus === 'pending' ? '<div><span class="status due">Waiting for teacher reply</span></div>'
+                        : lv.replacementStatus === 'awaiting_principal' ? '<div><span class="status info">Proposed · goes to the teacher after you accept the leave</span></div>'
+                        : lv.replacementStatus === 'rejected' ? `<div><span class="status critical">Replacement Rejected — Reassign Required</span></div><div class="school-place" style="white-space:normal">Reason: ${esc(lv.replacementReason || '—')}</div>`
+                        : '<div class="school-place">No teacher confirmation (old assignment)</div>'}
+                      <div><button class="btn small" data-action="repl-history" data-id="${esc(lv.rawId)}">History</button></div>` : '<span class="status due">Unassigned</span>'}</td>
                     <td>${statusPill(lv.status)}</td>
                     <td>
                       <div class="table-actions">
-                        <button class="btn small" data-action="assign-replacement" data-id="${esc(lv.rawId)}">Replacement</button>
+                        <button class="btn small ${lv.replacementStatus === 'rejected' ? 'primary' : ''}" data-action="assign-replacement" data-id="${esc(lv.rawId)}">${lv.replacementStatus === 'rejected' ? 'Assign New Replacement' : 'Replacement'}</button>
                         ${lv.status.includes('Pending') ? `
                           <button class="btn small primary" data-action="leave-decision" data-decision="approved" data-id="${esc(lv.rawId)}">Accept</button>
                           <button class="btn small danger" data-action="leave-decision" data-decision="rejected" data-id="${esc(lv.rawId)}">Reject</button>
@@ -2763,11 +2774,15 @@
           case 'assign-replacement': {
             const lv = db.teacherLeaves.find(x => x.rawId === actEl.dataset.id);
             if (!lv) return;
+            const { data: cands, error: cErr } = await sb.rpc('principal_replacement_candidates', { p_leave_id: lv.rawId });
+            if (cErr) { notify('Could not load teachers: ' + cErr.message, 'warning'); return; }
             openModal('Assign Replacement Teacher', `For ${lv.teacherName} (${fmtDateWithDay(lv.from)}${lv.to !== lv.from ? ' – ' + fmtDateWithDay(lv.to) : ''})`, `
               <form id="rep-form">
+                ${lv.replacementStatus === 'rejected' ? `<div class="school-place" style="white-space:normal;color:#a83832;margin-bottom:8px">${esc(lv.replacementName)} rejected. Reason: ${esc(lv.replacementReason || '—')}</div>` : ''}
                 <div class="form-field"><label>Replacement Teacher</label>
-                  <select name="repId">${db.teachers.filter(t => t.id !== lv.teacherId && t.status === 'Active').map(t => `<option value="${esc(t.id)}" ${lv.replacementId === t.id ? 'selected' : ''}>${esc(t.name)} (${esc(t.subjects.join(', '))})</option>`).join('')}</select>
+                  <select name="repId">${(cands || []).map(t => `<option value="${esc(t.id)}" ${t.available ? '' : 'disabled'} ${lv.replacementId === t.id && t.available ? 'selected' : ''}>${esc(t.full_name)} (${esc(t.assigned_class || 'Faculty')})${t.available ? '' : ' — ' + esc(t.reason || 'Not available')}</option>`).join('')}</select>
                 </div>
+                <div class="school-place" style="white-space:normal">${lv.status === 'Approved' ? 'The teacher will be asked to accept right away.' : 'The teacher will be asked after you accept the leave.'}</div>
               </form>
             `, {
               submitLabel: 'Assign Replacement',
@@ -2775,18 +2790,24 @@
                 const repId = new FormData(document.getElementById('rep-form')).get('repId');
                 const rep = db.teachers.find(t => t.id === repId);
                 if (!rep) return;
-                const isAlreadyApproved = lv.status === 'Approved';
-                const { error } = await sb.from('teacher_leaves').update({
-                  replacement_teacher_id: rep.id,
-                  replacement_approved: isAlreadyApproved
-                }).eq('id', lv.rawId).eq('school_id', currentSchoolId);
+                const { error } = await sb.rpc('principal_assign_replacement', { p_leave_id: lv.rawId, p_teacher_id: rep.id });
                 if (error) { notify('Replacement update failed: ' + error.message, 'warning'); return; }
                 await logSchoolAudit('Assigned replacement teacher', 'teacher_leaves', lv.rawId, null, { replacement: rep.name }, `${rep.name} for ${lv.teacherName}`);
                 closeModal();
-                notify('Replacement teacher assigned!');
+                notify('Replacement assigned.');
                 await loadLiveSchoolData();
               }
             });
+            break;
+          }
+          case 'repl-history': {
+            const { data: hist, error: hErr } = await sb.from('leave_replacement_history').select('*').eq('leave_id', actEl.dataset.id).order('created_at', { ascending: true });
+            if (hErr) { notify('Could not load history: ' + hErr.message, 'warning'); return; }
+            const lbl = { proposed: 'Proposed by teacher', assigned: 'Assigned by Principal', accepted: 'Accepted', rejected: 'Rejected' };
+            openModal('Replacement History', 'Every proposal, assignment and rejection', `
+              ${(hist || []).length ? (hist || []).map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${esc(lbl[h.action] || h.action)}</strong> · ${esc(h.teacher_name || '')}
+                <div class="school-place" style="white-space:normal">${esc(new Date(h.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}${h.acted_by_name ? ' · by ' + esc(h.acted_by_name) : ''}${h.reason ? '<br>Reason: ' + esc(h.reason) : ''}</div></div>`).join('') : '<div class="empty-state">No history yet.</div>'}
+            `, { submitLabel: 'Close', onSubmit: () => closeModal() });
             break;
           }
           case 'leave-decision': {
@@ -2810,16 +2831,6 @@
                 eventKey: `leave_dec:${lv.rawId}:${dec}`,
                 title: `Leave Application ${isApproved ? 'Approved' : 'Rejected'}`,
                 message: `Your ${lv.type} (${fmtDateShort(lv.from)}) has been ${dec} by the Principal.`
-              });
-            }
-
-            if (isApproved && lv.replacementUserId) {
-              await createUserNotification({
-                targetUserId: lv.replacementUserId,
-                moduleKey: 'replacement',
-                eventKey: `rep_approved:${lv.rawId}:${lv.replacementUserId}`,
-                title: `Replacement Coverage Approved (${lv.teacherName})`,
-                message: `Principal assigned you replacement coverage for ${lv.teacherName}'s class on ${fmtDateShort(lv.from)}${lv.to !== lv.from ? ' to ' + fmtDateShort(lv.to) : ''}.`
               });
             }
 
