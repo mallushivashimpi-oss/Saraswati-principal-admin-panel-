@@ -627,7 +627,6 @@
           ['Students', 'students', '♧'],
           ['Teachers', 'teachers', '♙'],
           ['Classes & Sections', 'classes', '▤'],
-          ['Syllabus Progress', 'syllabus', '☷'],
           ['Saturday Tests', 'tests', '◈']
         ]],
         ['DAILY OPERATIONS', [
@@ -688,6 +687,7 @@
       let search = '';
       let filterA = 'All';
       let teacherDetailId = '';
+      let detailId = '';
       let pageNum = 1;
       let pageSize = 10;
       let subTab = 'class';
@@ -1077,7 +1077,6 @@
         attendance: ['Morning Attendance (8:30–11:00 AM)', 'Inspect live or historical class attendance (Monday–Sunday) and perform audited post-11:00 AM corrections.'],
         leaves: ['Teacher Leave Management', 'Review live teacher leave applications, approve replacement coverage, and finalize decisions.'],
         notices: ['Holidays & Notices', 'Manage the academic holiday calendar and publish live class-targeted school notices.'],
-        syllabus: ['Syllabus Management', 'Track class-wise and teacher-wise chapter completion synced live from Teacher App.'],
         tests: ['Saturday Test Management', 'Review teacher-submitted Saturday question papers and approve tests for QR grading.'],
         whatsapp: ['Parent WhatsApp Monitor', 'Monitor versioned, idempotent Present alerts, 11:00 AM Absent alerts, and Principal corrections.'],
         reports: ['School Reports', 'Export structured school attendance, faculty, and activity snapshots.'],
@@ -1117,7 +1116,6 @@
           attendance: `<button class="btn ${win.canPrincipalEdit ? 'primary' : ''}" data-action="attendance-correction" ${!win.canPrincipalEdit ? 'disabled title="Principal edit unlocks after 11:00 AM IST"' : ''}>✎ &nbsp;Authorized Correction</button>`,
           leaves: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="leave-form">＋ &nbsp;Log Leave Application</button>`,
           notices: `<button class="btn" data-action="holiday-form">＋ &nbsp;Add Holiday</button><button class="btn primary" data-action="notice-form">＋ &nbsp;Publish Notice</button>`,
-          syllabus: `<button class="btn primary" data-action="syllabus-form">＋ &nbsp;Add / Update Syllabus</button>`,
           tests: `<button class="btn primary" data-action="test-form">＋ &nbsp;Create Saturday Test</button>`
         }[route] || '';
 
@@ -1305,7 +1303,38 @@
         `;
       }
 
+      function studentDetailPage(s) {
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Students</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><span class="tm-av lg">${esc((s.name || '?').trim()[0] || '?').toUpperCase()}</span>
+              <div style="min-width:0"><h2>${esc(s.name)}</h2><p>${esc(s.grade)} - ${esc(s.section)} • Roll #${esc(s.roll)}</p></div>
+            </div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Admission No</div><div class="kv-value">${esc(s.admNo)}</div></div>
+              <div><div class="kv-label">Class &amp; Section</div><div class="kv-value">${esc(s.grade)} - ${esc(s.section)}</div></div>
+              <div><div class="kv-label">Parent Name &amp; WhatsApp</div><div class="kv-value">${esc(s.parentName)}<div class="school-place">${esc(s.parentPhone)}</div></div></div>
+              <div><div class="kv-label">Attendance %</div><div class="kv-value">${esc(s.attendancePct)}%</div></div>
+              <div><div class="kv-label">Selected Day</div><div class="kv-value">${statusPill(s.todayStatus)}</div></div>
+              <div><div class="kv-label">Status</div><div class="kv-value">${statusPill(s.status)}</div></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn" data-action="student-profile" data-id="${esc(s.id)}">Profile</button>
+              <button class="btn" data-action="student-form" data-id="${esc(s.id)}">Edit</button>
+              ${s.status === 'Active'
+                ? `<button class="btn full" data-action="cancel-admission" data-id="${esc(s.id)}">Cancel Admission</button>`
+                : `<button class="btn" data-action="toggle-student" data-id="${esc(s.id)}">Re-admit</button><button class="btn danger" data-action="delete-student" data-id="${esc(s.id)}">Delete</button>`}
+            </div>
+          </div>`;
+      }
+
       function studentsPage() {
+        if (detailId) {
+          const ds = db.students.find(x => x.id === detailId);
+          if (ds) return studentDetailPage(ds);
+          detailId = '';
+        }
         const classOptions = [...new Set([
           ...db.classes.map(c => `${c.grade} - ${c.section}`),
           ...db.students.map(s => `${s.grade} - ${s.section}`)
@@ -1330,33 +1359,14 @@
               <option value="Inactive" ${filterA === 'Inactive' ? 'selected' : ''}>Inactive Only</option>
             </select>
           </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Student</th><th>Admission No</th><th>Class & Section</th><th>Parent Name & WhatsApp</th><th>Selected Day</th><th>Attendance %</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${rows.length ? rows.map(s => `
-                  <tr>
-                    <td><span class="school-cell"><span class="school-avatar">${esc(initials(s.name))}</span><span><span class="school-title">${esc(s.name)}</span><span class="school-place">Roll #${esc(s.roll)}</span></span></span></td>
-                    <td>${esc(s.admNo)}</td>
-                    <td>${esc(s.grade)} - ${esc(s.section)}</td>
-                    <td><strong>${esc(s.parentName)}</strong><div class="school-place">${esc(s.parentPhone)}</div></td>
-                    <td>${statusPill(s.todayStatus)}</td>
-                    <td>${esc(s.attendancePct)}%</td>
-                    <td>${statusPill(s.status)}</td>
-                    <td>
-                      <div class="table-actions">
-                        <button class="btn small" data-action="student-profile" data-id="${esc(s.id)}">Profile</button>
-                        <button class="icon-action" title="Edit student" data-action="student-form" data-id="${esc(s.id)}">✎</button>
-                        ${s.status === 'Active'
-                          ? `<button class="btn small" title="Cancel admission" data-action="cancel-admission" data-id="${esc(s.id)}">Cancel Admission</button>`
-                          : `<button class="icon-action" title="Re-admit student" data-action="toggle-student" data-id="${esc(s.id)}">▶</button>
-                             <button class="icon-action" title="Delete permanently" data-action="delete-student" data-id="${esc(s.id)}">🗑</button>`}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('') : `<tr><td colspan="8"><div class="empty-state">${db.students.length === 0 ? 'No student records for this school yet. Click "＋ Add Student" above.' : 'No students match your filter.'}</div></td></tr>`}
-              </tbody>
-            </table>
+          <div class="tm-list">
+            ${rows.length ? rows.map(s => `
+              <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(s.id)}">
+                <span class="tm-av">${esc((s.name || '?').trim()[0] || '?').toUpperCase()}</span>
+                <span class="tm-main"><span class="tm-name">${esc(s.name)}</span><span class="tm-sub">${esc(s.grade)} - ${esc(s.section)} • Roll #${esc(s.roll)}</span></span>
+                ${statusPill(s.status)}
+                <span class="tm-chev" aria-hidden="true">›</span>
+              </button>`).join('') : `<div class="empty-state">${db.students.length === 0 ? 'No student records for this school yet. Click "＋ Add Student" above.' : 'No students match your filter.'}</div>`}
           </div>
           ${pagination(total)}
         `;
@@ -1422,36 +1432,46 @@
         `;
       }
 
+      function classDetailPage(c) {
+        const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
+        const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
+        const pct = Math.min(100, Math.round((enrolled / Math.max(1, c.capacity)) * 100));
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Classes</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><div style="min-width:0"><h2>${esc(c.grade)} - Section ${esc(c.section)}</h2><p>${esc(c.academicYear)}</p></div></div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Class Teacher</div><div class="kv-value">${esc(ct)}</div></div>
+              <div><div class="kv-label">Enrolled / Capacity</div><div class="kv-value">${esc(enrolled)} / ${esc(c.capacity)} students</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Strength Meter</div><div class="usage-meter"><span style="width:${Math.max(4, pct)}%"></span></div><span class="school-place">${esc(pct)}% filled</span></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn" data-action="class-students" data-id="${esc(c.id)}">Student List</button>
+              <button class="btn" data-action="class-form" data-id="${esc(c.id)}">Manage</button>
+            </div>
+          </div>`;
+      }
+
       function classesPage() {
+        if (detailId) {
+          const dc = db.classes.find(x => x.id === detailId);
+          if (dc) return classDetailPage(dc);
+          detailId = '';
+        }
         return `
           ${banner()}
           <div class="notice-box" style="margin:0 0 14px"><strong>Auto-Sync Active:</strong> Adding or editing a teacher with Class, Section, and Seat Capacity automatically syncs this section here.</div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Class & Section</th><th>Academic Year</th><th>Class Teacher</th><th>Enrolled / Capacity</th><th>Strength Meter</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${db.classes.length ? db.classes.map(c => {
-                  const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
-                  const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
-                  const pct = Math.min(100, Math.round((enrolled / Math.max(1, c.capacity)) * 100));
-                  return `
-                    <tr>
-                      <td><strong>${esc(c.grade)} - Section ${esc(c.section)}</strong></td>
-                      <td>${esc(c.academicYear)}</td>
-                      <td>${esc(ct)}</td>
-                      <td><strong>${esc(enrolled)}</strong> / ${esc(c.capacity)} students</td>
-                      <td style="min-width:120px"><div class="usage-meter"><span style="width:${Math.max(4, pct)}%"></span></div><span class="school-place">${esc(pct)}% filled</span></td>
-                      <td>
-                        <div class="table-actions">
-                          <button class="btn small" data-action="class-students" data-id="${esc(c.id)}">Student List</button>
-                          <button class="btn small" data-action="class-form" data-id="${esc(c.id)}">Manage</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join('') : '<tr><td colspan="6"><div class="empty-state">No class sections configured yet. Add a teacher or click "＋ Add Class / Section".</div></td></tr>'}
-              </tbody>
-            </table>
+          <div class="tm-list">
+            ${db.classes.length ? db.classes.map(c => {
+              const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
+              const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
+              return `
+              <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(c.id)}">
+                <span class="tm-main"><span class="tm-name">${esc(c.grade)} - Section ${esc(c.section)}</span><span class="tm-sub">${esc(ct)} • ${esc(enrolled)} / ${esc(c.capacity)} students</span></span>
+                <span class="tm-chev" aria-hidden="true">›</span>
+              </button>`;
+            }).join('') : '<div class="empty-state">No class sections configured yet. Add a teacher or click "＋ Add Class / Section".</div>'}
           </div>
         `;
       }
@@ -1566,46 +1586,56 @@
         `;
       }
 
+      function leaveDetailPage(lv) {
+        const repl = lv.replacementName && lv.replacementName !== 'Unassigned' ? `<strong>${esc(lv.replacementName)}</strong>
+          ${lv.replacementStatus === 'accepted' ? `<div><span class="status active">Accepted · covering${lv.replacementClass ? ' ' + esc(lv.replacementClass) : ''}</span></div>`
+            : lv.replacementStatus === 'pending' ? '<div><span class="status due">Waiting for teacher reply</span></div>'
+            : lv.replacementStatus === 'awaiting_principal' ? '<div><span class="status info">Proposed · goes to the teacher after you accept the leave</span></div>'
+            : lv.replacementStatus === 'rejected' ? `<div><span class="status critical">Replacement Rejected — Reassign Required</span></div><div class="school-place" style="white-space:normal">Reason: ${esc(lv.replacementReason || '—')}</div>`
+            : '<div class="school-place">No teacher confirmation (old assignment)</div>'}
+          <div style="margin-top:6px"><button class="btn small" data-action="repl-history" data-id="${esc(lv.rawId)}">History</button></div>` : '<span class="status due">Unassigned</span>';
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Leaves</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><span class="tm-av lg">${esc((lv.teacherName || '?').trim()[0] || '?').toUpperCase()}</span>
+              <div style="min-width:0"><h2>${esc(lv.teacherName)}</h2><p>${esc(lv.type)} (${esc(lv.days)}d)</p></div>
+            </div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Dates</div><div class="kv-value">${esc(fmtDateWithDay(lv.from))}${lv.to && lv.to !== lv.from ? `<div class="school-place">→ ${esc(fmtDateWithDay(lv.to))}</div>` : ''}</div></div>
+              <div><div class="kv-label">Status</div><div class="kv-value">${statusPill(lv.status)}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Reason</div><div class="kv-value" style="white-space:normal;overflow-wrap:anywhere">${esc(lv.reason)}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Replacement Teacher</div><div class="kv-value">${repl}</div></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn ${lv.replacementStatus === 'rejected' ? 'primary' : ''} full" data-action="assign-replacement" data-id="${esc(lv.rawId)}">${lv.replacementStatus === 'rejected' ? 'Assign New Replacement' : 'Replacement'}</button>
+              ${lv.status.includes('Pending') ? `
+                <button class="btn primary" data-action="leave-decision" data-decision="approved" data-id="${esc(lv.rawId)}">Accept</button>
+                <button class="btn danger" data-action="leave-decision" data-decision="rejected" data-id="${esc(lv.rawId)}">Reject</button>
+              ` : '<span class="panel-utility full" style="text-align:center">Finalized</span>'}
+            </div>
+          </div>`;
+      }
+
       function leavesPage() {
+        if (detailId) {
+          const dl = db.teacherLeaves.find(x => String(x.rawId) === String(detailId));
+          if (dl) return leaveDetailPage(dl);
+          detailId = '';
+        }
         const rejectedRepl = db.teacherLeaves.filter(l => l.replacementStatus === 'rejected' && l.status !== 'Rejected');
         return `
           ${banner()}
           ${rejectedRepl.length ? `<div class="rule-strip" style="flex-direction:column;align-items:stretch;gap:8px">${rejectedRepl.map(l => `<div class="rule-pill" style="background:#f7e0df;color:#a83832;white-space:normal;border-radius:14px"><strong>Replacement Rejected — Reassign Required.</strong> ${esc(l.replacementName)} rejected ${esc(l.teacherName)}'s leave cover (${esc(fmtDateShort(l.from))}${l.to !== l.from ? ' to ' + esc(fmtDateShort(l.to)) : ''}). Reason: ${esc(l.replacementReason || '—')}</div>`).join('')}</div>` : ''}
-          <div class="rule-strip">
-            <span class="rule-pill">Short Sick Leave = 1 Day</span>
-            <span class="rule-pill">Casual / Personal Leave = Multi-Day Range</span>
-            <span class="rule-pill">Replacement Access Auto-Expires After Leave Date</span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Teacher</th><th>Leave Type & Dates</th><th>Reason</th><th>Replacement Teacher</th><th>Status</th><th>Principal Decision</th></tr></thead>
-              <tbody>
-                ${db.teacherLeaves.length ? db.teacherLeaves.map(lv => `
-                  <tr>
-                    <td><strong>${esc(lv.teacherName)}</strong><div class="school-place">${esc(lv.id)}</div></td>
-                    <td><strong>${esc(lv.type)}</strong> (${esc(lv.days)}d)<div class="school-place">${esc(fmtDateWithDay(lv.from))}${lv.to && lv.to !== lv.from ? `<br>→ ${esc(fmtDateWithDay(lv.to))}` : ''}</div></td>
-                    <td style="max-width:240px">${esc(lv.reason)}</td>
-                    <td>${lv.replacementName && lv.replacementName !== 'Unassigned' ? `<strong>${esc(lv.replacementName)}</strong>
-                      ${lv.replacementStatus === 'accepted' ? `<div><span class="status active">Accepted · covering${lv.replacementClass ? ' ' + esc(lv.replacementClass) : ''}</span></div>`
-                        : lv.replacementStatus === 'pending' ? '<div><span class="status due">Waiting for teacher reply</span></div>'
-                        : lv.replacementStatus === 'awaiting_principal' ? '<div><span class="status info">Proposed · goes to the teacher after you accept the leave</span></div>'
-                        : lv.replacementStatus === 'rejected' ? `<div><span class="status critical">Replacement Rejected — Reassign Required</span></div><div class="school-place" style="white-space:normal">Reason: ${esc(lv.replacementReason || '—')}</div>`
-                        : '<div class="school-place">No teacher confirmation (old assignment)</div>'}
-                      <div><button class="btn small" data-action="repl-history" data-id="${esc(lv.rawId)}">History</button></div>` : '<span class="status due">Unassigned</span>'}</td>
-                    <td>${statusPill(lv.status)}</td>
-                    <td>
-                      <div class="table-actions">
-                        <button class="btn small ${lv.replacementStatus === 'rejected' ? 'primary' : ''}" data-action="assign-replacement" data-id="${esc(lv.rawId)}">${lv.replacementStatus === 'rejected' ? 'Assign New Replacement' : 'Replacement'}</button>
-                        ${lv.status.includes('Pending') ? `
-                          <button class="btn small primary" data-action="leave-decision" data-decision="approved" data-id="${esc(lv.rawId)}">Accept</button>
-                          <button class="btn small danger" data-action="leave-decision" data-decision="rejected" data-id="${esc(lv.rawId)}">Reject</button>
-                        ` : '<span class="panel-utility">Finalized</span>'}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('') : '<tr><td colspan="6"><div class="empty-state">No teacher leave requests recorded yet.</div></td></tr>'}
-              </tbody>
-            </table>
+          <div class="school-place" style="white-space:normal;margin:0 0 12px">Short sick leave = 1 day · Casual leave = multi-day · Replacement access ends after the leave date</div>
+          <div class="tm-list">
+            ${db.teacherLeaves.length ? db.teacherLeaves.map(lv => `
+              <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(lv.rawId)}">
+                <span class="tm-av">${esc((lv.teacherName || '?').trim()[0] || '?').toUpperCase()}</span>
+                <span class="tm-main"><span class="tm-name">${esc(lv.teacherName)}</span><span class="tm-sub">${esc(lv.type)} • ${esc(lv.days)}d</span></span>
+                ${statusPill(lv.status)}
+                <span class="tm-chev" aria-hidden="true">›</span>
+              </button>`).join('') : '<div class="empty-state">No teacher leave requests recorded yet.</div>'}
           </div>
         `;
       }
@@ -1771,32 +1801,6 @@
         `;
       }
 
-      function syllabusPage() {
-        return `
-          ${banner()}
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Class & Section</th><th>Subject</th><th>Chapter</th><th>Page Range</th><th>Progress</th><th>Status</th></tr></thead>
-              <tbody>
-                ${db.syllabus.length ? db.syllabus.map(sy => {
-                  const pct = Math.round((sy.completed_chapters / Math.max(1, sy.total_chapters)) * 100);
-                  return `
-                    <tr>
-                      <td><strong>${esc(sy.class_name)} - ${esc(sy.section)}</strong></td>
-                      <td>${esc(sy.subject)}</td>
-                      <td>${esc(sy.chapter_title)}</td>
-                      <td>${esc(sy.page_range || '—')}</td>
-                      <td style="min-width:110px"><div class="usage-meter"><span style="width:${pct}%"></span></div><span class="school-place">${esc(sy.completed_chapters)}/${esc(sy.total_chapters)} (${esc(pct)}%)</span></td>
-                      <td>${statusPill(sy.is_completed ? 'Completed' : sy.status_label)}</td>
-                    </tr>
-                  `;
-                }).join('') : '<tr><td colspan="6"><div class="empty-state">No syllabus progress entries yet. Add one above or via Teacher App.</div></td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
-
       function testsPage() {
         return `
           ${banner()}
@@ -1867,7 +1871,7 @@
           { title: 'Class-wise Attendance Report', desc: 'Section-by-section comparison including replacement teacher submissions.', metric: `${db.classes.length} Sections Configured` },
           { title: 'Student Performance & Saturday Test Report', desc: 'Weekly QR-graded test records and approval workflow.', metric: `${db.tests.length} Saturday Tests` },
           { title: 'Teacher Leave & Replacement Report', desc: 'Short sick leaves vs longer leaves and replacement coverage logs.', metric: `${db.teacherLeaves.length} Live Leave Records` },
-          { title: 'Monthly School Activity Summary', desc: 'Combined summary of notices published, syllabus progress, and live roster.', metric: `${db.school.name}` }
+          { title: 'Monthly School Activity Summary', desc: 'Combined summary of notices published and live roster.', metric: `${db.school.name}` }
         ];
         return `
           ${banner()}
@@ -1993,7 +1997,6 @@
           case 'attendance': return attendancePage();
           case 'leaves': return leavesPage();
           case 'notices': return noticesPage();
-          case 'syllabus': return syllabusPage();
           case 'tests': return testsPage();
           case 'whatsapp': return whatsappPage();
           case 'reports': return reportsPage();
@@ -2630,7 +2633,7 @@
         if (rBtn) {
           e.preventDefault();
           route = rBtn.dataset.route;
-          search = ''; filterA = 'All'; pageNum = 1; teacherDetailId = '';
+          search = ''; filterA = 'All'; pageNum = 1; teacherDetailId = ''; detailId = '';
           document.body.classList.remove('mobile-open');
 
           const routeToModule = {
@@ -2709,6 +2712,8 @@
           }
 
           case 'teacher-open': teacherDetailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break;
+          case 'detail-open': detailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break;
+          case 'detail-back': detailId = ''; shell(); window.scrollTo({ top: 0 }); break;
           case 'teacher-back': teacherDetailId = ''; shell(); window.scrollTo({ top: 0 }); break;
           case 'teacher-form': openTeacherForm(actEl.dataset.id || ''); break;
           case 'create-teacher-login': openCreateTeacherLoginModal(actEl.dataset.id); break;
@@ -3020,43 +3025,6 @@
                 await logSchoolAudit('Published school notice', 'school_notices', ntcRow.id, null, d, `${d.title} (${d.target})`);
                 closeModal();
                 notify('Notice published live to all teachers!');
-                await loadLiveSchoolData();
-              }
-            });
-            break;
-          }
-
-          case 'syllabus-form': {
-            openModal('Add / Update Syllabus Progress', 'Synced across Principal & Teacher portals', `
-              <form id="syl-form" novalidate>
-                <div class="form-grid">
-                  <div class="form-field"><label>Class <span class="required">*</span></label><input name="grade" value="Class 8" required></div>
-                  <div class="form-field"><label>Section <span class="required">*</span></label><input name="section" value="A" required></div>
-                  <div class="form-field"><label>Subject <span class="required">*</span></label><input name="subject" value="Mathematics" required></div>
-                  <div class="form-field"><label>Chapter Title <span class="required">*</span></label><input name="currentChapter" value="Ch 10: Mensuration" required></div>
-                  <div class="form-field"><label>Total Chapters</label><input type="number" name="totalChapters" min="1" max="50" value="14"></div>
-                  <div class="form-field"><label>Completed Chapters</label><input type="number" name="completedChapters" min="0" max="50" value="10"></div>
-                </div>
-              </form>
-            `, {
-              submitLabel: 'Save Progress',
-              onSubmit: async () => {
-                const f = document.getElementById('syl-form');
-                if (!validateForm(f)) return;
-                const d = Object.fromEntries(new FormData(f));
-                const { error } = await sb.from('syllabus_progress').insert([{
-                  school_id: currentSchoolId,
-                  class_name: d.grade.trim(),
-                  section: d.section.trim().toUpperCase(),
-                  subject: d.subject.trim(),
-                  chapter_title: d.currentChapter.trim(),
-                  total_chapters: Number(d.totalChapters || 14),
-                  completed_chapters: Math.min(Number(d.totalChapters || 14), Number(d.completedChapters || 0)),
-                  status_label: 'On Track'
-                }]);
-                if (error) { notify('Syllabus save failed: ' + error.message, 'warning'); return; }
-                closeModal();
-                notify('Syllabus progress saved.');
                 await loadLiveSchoolData();
               }
             });
