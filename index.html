@@ -561,6 +561,25 @@
       [data-action="toggle-teacher"]::after{content:"On / Off"}
       .t-add-student{grid-column:1/-1}
     }
+    /* ---------- Teacher Management: list -> detail ---------- */
+    .tm-list { display: flex; flex-direction: column; gap: 12px; }
+    .tm-card { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: left; background: var(--card); border-radius: 20px; padding: 11px 14px; box-shadow: var(--raise-sm); color: var(--ink); }
+    .tm-card:active { box-shadow: var(--inset); }
+    .tm-av { width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; background: var(--pale); color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: 17px; box-shadow: var(--inset); }
+    .tm-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tm-av.lg { width: 76px; height: 76px; font-size: 28px; }
+    .tm-main { min-width: 0; flex: 1; display: block; }
+    .tm-name { display: block; font-weight: 800; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tm-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tm-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; }
+    .tm-detail { background: var(--card); border-radius: 24px; padding: 18px; box-shadow: var(--raise-sm); display: flex; flex-direction: column; gap: 16px; }
+    .tm-head { display: flex; align-items: center; gap: 14px; }
+    .tm-head h2 { margin: 0; font-size: 20px; }
+    .tm-head p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .tm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tm-actions .btn { width: 100%; height: 44px; justify-content: center; }
+    .tm-actions .full { grid-column: 1 / -1; }
+    .photo-field { display: flex; align-items: center; gap: 12px; }
   </style>
 </head>
 <body>
@@ -668,6 +687,7 @@
       let route = 'dashboard';
       let search = '';
       let filterA = 'All';
+      let teacherDetailId = '';
       let pageNum = 1;
       let pageSize = 10;
       let subTab = 'class';
@@ -724,7 +744,7 @@
 
       const statusClass = s => {
         const v = String(s || '').toLowerCase();
-        if (/active|present|approved|locked|published|delivered|on track|ahead|accepted|audited|online|linked|sent|submitted/.test(v)) return 'active';
+        if (!/inactive/.test(v) && /active|present|approved|locked|published|delivered|on track|ahead|accepted|audited|online|linked|sent|submitted/.test(v)) return 'active';
         if (/inactive|absent|rejected|behind|failed|cancelled/.test(v)) return 'paused';
         if (/pending|awaiting|unassigned|review|acknowledged|replacement|queued|no login|hold|correction|progress/.test(v)) return 'due';
         return 'info';
@@ -988,6 +1008,7 @@
               name: row.full_name || 'Teacher',
               phone: row.phone || '—',
               email: row.email || '',
+              photo: row.photo_url || '',
               qualification: row.qualification || 'B.Ed',
               assignedClass: row.assigned_class || 'Unassigned',
               subjects: subArr.length ? subArr : ['General'],
@@ -1341,7 +1362,39 @@
         `;
       }
 
+      const teacherAvatar = (t, big) => `<span class="tm-av ${big ? 'lg' : ''}">${t.photo ? `<img src="${esc(t.photo)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${esc((t.name || '?').trim()[0] || '?').toUpperCase()}'">` : esc((t.name || '?').trim()[0] || '?').toUpperCase()}</span>`;
+
+      function teacherDetailPage(t) {
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="teacher-back">← Back to Teachers</button></div>
+          <div class="tm-detail">
+            <div class="tm-head">${teacherAvatar(t, true)}
+              <div style="min-width:0"><h2>${esc(t.name)}</h2><p>${esc(t.qualification)} • ${esc(t.assignedClass)}</p></div>
+            </div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Contact</div><div class="kv-value">${esc(t.phone)}<div class="school-place" style="white-space:normal;overflow-wrap:anywhere">${esc(t.email || '—')}</div></div></div>
+              <div><div class="kv-label">Assigned Class</div><div class="kv-value">${esc(t.assignedClass)}</div></div>
+              <div><div class="kv-label">Subjects</div><div class="kv-value">${esc(t.subjects.join(', '))}</div></div>
+              <div><div class="kv-label">Account Status</div><div class="kv-value">${statusPill(t.status)}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Teacher App Login</div><div class="kv-value">${t.user_id ? statusPill('Login Active') : `<button class="btn small primary" data-action="create-teacher-login" data-id="${esc(t.id)}">＋ Create Login</button>`}</div></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn" data-action="teacher-profile" data-id="${esc(t.id)}">Profile</button>
+              ${t.status === 'Active' ? `<button class="btn primary" data-action="student-form" data-teacher="${esc(t.id)}">＋ Add Student</button>` : '<span></span>'}
+              <button class="btn" data-action="teacher-form" data-id="${esc(t.id)}">Edit</button>
+              ${t.user_id ? `<button class="btn" data-action="reset-teacher-password" data-id="${esc(t.id)}"></button>` : '<span></span>'}
+              <button class="btn full" data-action="toggle-teacher" data-id="${esc(t.id)}">On / Off</button>
+            </div>
+          </div>`;
+      }
+
       function teachersPage() {
+        if (teacherDetailId) {
+          const dt = db.teachers.find(x => x.id === teacherDetailId);
+          if (dt) return teacherDetailPage(dt);
+          teacherDetailId = '';
+        }
         let rows = db.teachers.filter(t => {
           const matchSearch = !search || [t.name, t.assignedClass, t.subjects.join(','), t.phone, t.email].join(' ').toLowerCase().includes(search.toLowerCase());
           const matchFilter = filterA === 'All' || t.status === filterA;
@@ -1357,36 +1410,14 @@
               <option value="Inactive" ${filterA === 'Inactive' ? 'selected' : ''}>Inactive</option>
             </select>
           </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Teacher</th><th>Contact</th><th>Assigned Class</th><th>Subjects</th><th>Teacher App Login</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${rows.length ? rows.map(t => `
-                  <tr>
-                    <td><span class="school-cell"><span class="school-avatar">${esc(initials(t.name))}</span><span><span class="school-title">${esc(t.name)}</span><span class="school-place">${esc(t.qualification)}</span></span></span></td>
-                    <td>${esc(t.phone)}<div class="school-place">${esc(t.email || '—')}</div></td>
-                    <td><strong>${esc(t.assignedClass)}</strong></td>
-                    <td>${esc(t.subjects.join(', '))}</td>
-                    <td>
-                      ${t.user_id
-                        ? statusPill('Login Active')
-                        : `<button class="btn small primary" data-action="create-teacher-login" data-id="${esc(t.id)}">＋ Create Login</button>`
-                      }
-                    </td>
-                    <td>${statusPill(t.status)}</td>
-                    <td>
-                      <div class="table-actions">
-                        <button class="btn small" data-action="teacher-profile" data-id="${esc(t.id)}">Profile</button>
-                        ${t.status === 'Active' ? `<button class="btn small primary t-add-student" data-action="student-form" data-teacher="${esc(t.id)}">＋ Add Student</button>` : ''}
-                        <button class="icon-action" title="Edit teacher" data-action="teacher-form" data-id="${esc(t.id)}">✎</button>
-                        ${t.user_id ? `<button class="icon-action" title="Reset password" data-action="reset-teacher-password" data-id="${esc(t.id)}">🔑</button>` : ''}
-                        <button class="icon-action" title="Activate/Deactivate" data-action="toggle-teacher" data-id="${esc(t.id)}">${t.status === 'Active' ? 'Ⅱ' : '▶'}</button>
-                      </div>
-                    </td>
-                  </tr>
-                `).join('') : `<tr><td colspan="7"><div class="empty-state">${db.teachers.length === 0 ? 'No teacher records for this school yet. Click "＋ Add Teacher" above.' : 'No teachers found.'}</div></td></tr>`}
-              </tbody>
-            </table>
+          <div class="tm-list">
+            ${rows.length ? rows.map(t => `
+              <button type="button" class="tm-card" data-action="teacher-open" data-id="${esc(t.id)}">
+                ${teacherAvatar(t, false)}
+                <span class="tm-main"><span class="tm-name">${esc(t.name)}</span><span class="tm-sub">${esc(t.qualification)} • ${esc(t.assignedClass)}</span></span>
+                ${statusPill(t.status)}
+                <span class="tm-chev" aria-hidden="true">›</span>
+              </button>`).join('') : `<div class="empty-state">${db.teachers.length === 0 ? 'No teacher records for this school yet. Click "＋ Add Teacher" above.' : 'No teachers found.'}</div>`}
           </div>
         `;
       }
@@ -2130,6 +2161,17 @@
               <div class="form-field"><label>Mobile Number (10 Digits) <span class="required">*</span></label><input name="phone" value="${esc(digitsOnly(tc.phone))}" inputmode="numeric" maxlength="10" pattern="\\d{10}" required placeholder="9845022101"><span class="form-error">Enter exact 10 digits</span></div>
               <div class="form-field"><label>Email (@gmail.com) <span class="required">*</span></label><input type="email" name="email" value="${esc(tc.email)}" required placeholder="teacher@gmail.com"><span class="form-error">Valid @gmail.com required</span></div>
               <div class="form-field full"><label>Subjects (comma separated) <span class="required">*</span></label><input name="subjects" value="${esc(tc.subjects.join(', '))}" required></div>
+              <div class="form-field full"><label>Profile Photo (optional)</label>
+                <div class="photo-field">
+                  <span class="tm-av" id="tch-photo-prev">${tc.photo ? `<img src="${esc(tc.photo)}" alt="">` : esc((tc.name || '?').trim()[0] || '?').toUpperCase()}</span>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+                    <input type="file" id="tch-photo-file" accept="image/*">
+                    <input name="photo" id="tch-photo-url" value="${esc(tc.photo && !String(tc.photo).startsWith('data:') ? tc.photo : '')}" placeholder="or paste an https:// photo link">
+                  </div>
+                </div>
+                <input type="hidden" name="photoData" id="tch-photo-data" value="${esc(tc.photo && String(tc.photo).startsWith('data:') ? tc.photo : '')}">
+                <span class="hint">Leave empty to show the first letter of the name. A chosen photo is resized to a small square automatically.</span>
+              </div>
 
               <div class="form-field full"><div class="section-title" style="margin:6px 0 0">Class & Seat Capacity Assignment (Auto-Generates in Class Management)</div></div>
               <div class="form-field"><label>Assigned Class Name <span class="required">*</span></label><input name="className" value="${esc(defClass)}" required placeholder="e.g. Class 6"></div>
@@ -2178,13 +2220,21 @@
               assigned_class: assignedLabel,
               subjects: d.subjects.trim()
             };
+            // Optional photo: uploaded (resized data) wins over a pasted link; empty = initial-letter avatar
+            const photoUrl = String(d.photo || '').trim();
+            const photoVal = String(d.photoData || '').startsWith('data:image/') ? d.photoData : photoUrl;
+            if (photoVal && !/^(https:\/\/|data:image\/)/i.test(photoVal)) {
+              if (btn) { btn.disabled = false; btn.textContent = id ? 'Update Teacher & Sync Class' : 'Save Teacher & Auto-Generate Class'; }
+              notify('Photo link must start with https://', 'warning'); return;
+            }
+            if (photoVal || (id && (tc.photo || ''))) payload.photo_url = photoVal || null;
 
             let savedTeacherId = id;
             if (id) {
               const res = await sb.from('teachers').update(payload).eq('id', id).eq('school_id', currentSchoolId).select().single();
               if (res.error) {
                 if (btn) { btn.disabled = false; btn.textContent = 'Update Teacher & Sync Class'; }
-                notify('Teacher save failed: ' + res.error.message, 'warning');
+                notify(/photo_url/.test(res.error.message) ? 'Photo column missing. Run the photo SQL in Supabase first.' : 'Teacher save failed: ' + res.error.message, 'warning');
                 return;
               }
             } else {
@@ -2192,7 +2242,7 @@
               const res = await sb.from('teachers').insert([payload]).select().single();
               if (res.error) {
                 if (btn) { btn.disabled = false; btn.textContent = 'Save Teacher & Auto-Generate Class'; }
-                notify('Teacher save failed: ' + res.error.message, 'warning');
+                notify(/photo_url/.test(res.error.message) ? 'Photo column missing. Run the photo SQL in Supabase first.' : 'Teacher save failed: ' + res.error.message, 'warning');
                 return;
               }
               savedTeacherId = res.data?.id;
@@ -2549,12 +2599,38 @@
         });
       }
 
+      /* Teacher photo picker: resize to a 192px square JPEG (small enough to store in the teacher row) */
+      document.addEventListener('change', e => {
+        if (e.target.id !== 'tch-photo-file' || !e.target.files[0]) return;
+        const file = e.target.files[0];
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = c.height = 192;
+          const g = c.getContext('2d'), m = Math.min(img.width, img.height);
+          g.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 192, 192);
+          const data = c.toDataURL('image/jpeg', 0.82);
+          document.getElementById('tch-photo-data').value = data;
+          document.getElementById('tch-photo-url').value = '';
+          document.getElementById('tch-photo-prev').innerHTML = `<img src="${data}" alt="">`;
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = () => { notify('That file is not a valid image.', 'warning'); URL.revokeObjectURL(url); };
+        img.src = url;
+      });
+
+      document.addEventListener('input', e => {
+        if (e.target.id !== 'tch-photo-url') return;
+        document.getElementById('tch-photo-data').value = '';
+        const v = e.target.value.trim(), pv = document.getElementById('tch-photo-prev');
+        if (/^https:\/\//i.test(v)) pv.innerHTML = `<img src="${v.replace(/"/g, '')}" alt="">`;
+      });
+
       document.addEventListener('click', async e => {
         const rBtn = e.target.closest('[data-route]');
         if (rBtn) {
           e.preventDefault();
           route = rBtn.dataset.route;
-          search = ''; filterA = 'All'; pageNum = 1;
+          search = ''; filterA = 'All'; pageNum = 1; teacherDetailId = '';
           document.body.classList.remove('mobile-open');
 
           const routeToModule = {
@@ -2632,6 +2708,8 @@
             break;
           }
 
+          case 'teacher-open': teacherDetailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break;
+          case 'teacher-back': teacherDetailId = ''; shell(); window.scrollTo({ top: 0 }); break;
           case 'teacher-form': openTeacherForm(actEl.dataset.id || ''); break;
           case 'create-teacher-login': openCreateTeacherLoginModal(actEl.dataset.id); break;
           case 'reset-teacher-password': openResetTeacherPasswordModal(actEl.dataset.id); break;
