@@ -1,0 +1,3155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SARASWATI · Teacher Portal</title>
+  <meta name="theme-color" content="#f4f2f1" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #2d2622;
+      --muted: #958d87;
+      --line: #ebe5e1;
+      --canvas: #f4f2f1;
+      --card: #f8f6f5;
+      --accent: #ff8a2b;
+      --accent2: #e8660c;
+      --accent-soft: #ffd0ab;
+      --accent-pale: #ffeadb;
+      --green: #e8660c;
+      --pale: #ffeadb;
+      --mint: #ffd0ab;
+      --ok: #2f8a5b;
+      --red: #c24b44;
+      --amber: #a57827;
+      --sh-dark: rgba(185, 170, 160, .55);
+      --sh-light: rgba(255, 255, 255, .95);
+      --raise: 7px 7px 16px var(--sh-dark), -6px -6px 14px var(--sh-light);
+      --raise-sm: 4px 4px 10px var(--sh-dark), -3px -3px 9px var(--sh-light);
+      --inset: inset 3px 3px 7px var(--sh-dark), inset -3px -3px 7px var(--sh-light);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { background: var(--canvas); }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    [hidden] { display: none !important; }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid #ffb877;
+      outline-offset: 2px;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    svg.ic { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* ---------- SIGN-IN ---------- */
+    .auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: var(--canvas);
+    }
+
+    .auth-card {
+      width: min(100%, 420px);
+      background: var(--card);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: var(--raise);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+
+    .auth-mark {
+      width: 50px; height: 50px; border-radius: 16px;
+      background: linear-gradient(145deg, #ff9a3d, #e8660c);
+      color: #fff; display: grid; place-items: center;
+      font: 800 22px Manrope, sans-serif; flex: none;
+      box-shadow: 4px 4px 10px var(--sh-dark), -3px -3px 8px var(--sh-light);
+    }
+
+    .auth-brand h1 { margin: 0; color: var(--ink); font: 800 18px Manrope, sans-serif; letter-spacing: .01em; }
+    .auth-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+
+    .auth-helper {
+      margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #6b625c;
+      background: var(--card); border-radius: 14px; padding: 11px 13px; box-shadow: var(--inset);
+    }
+
+    .auth-error {
+      background: #f7e4e4; border: 1px solid #efc3c0; color: #a83832;
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.45;
+    }
+
+    .auth-label { font-size: 12px; font-weight: 700; color: #4a413b; margin-top: 2px; }
+
+    .auth-input {
+      width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 14px;
+      background: var(--card); color: var(--ink); font-size: 14px; box-shadow: var(--inset);
+    }
+
+    .auth-input:focus { outline: none; box-shadow: var(--inset), 0 0 0 3px rgba(255, 138, 43, .35); }
+
+    .pwd-wrap { position: relative; display: flex; align-items: center; }
+    .pwd-wrap .auth-input { padding-right: 70px; }
+
+    .pwd-toggle {
+      position: absolute; right: 8px; border: 0; background: var(--card); color: var(--accent2);
+      border-radius: 10px; padding: 6px 11px; font-size: 11px; font-weight: 700; box-shadow: var(--raise-sm);
+    }
+
+    .auth-submit {
+      margin-top: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 16px;
+      background: linear-gradient(145deg, #ff9a3d, #e8660c); color: #fff;
+      font-size: 14px; font-weight: 700; box-shadow: var(--raise-sm);
+    }
+
+    .auth-submit:active:not(:disabled) { box-shadow: var(--inset); }
+    .auth-submit:disabled { opacity: .6; cursor: not-allowed; }
+
+    .forgot-link-btn {
+      margin-top: 4px; border: 0; background: transparent; color: var(--accent2);
+      font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+      padding: 6px 4px; align-self: center;
+    }
+
+    /* ---------- PORTAL SHELL ---------- */
+    .portal-shell { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 110px; }
+
+    .topbar { padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 4px; }
+
+    .topbar-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+    .school-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .mini-mark {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(145deg, #ff9a3d, #e8660c); color: #fff;
+      display: grid; place-items: center; font: 800 16px Manrope, sans-serif; flex: none;
+      box-shadow: var(--raise-sm);
+    }
+
+    .school-title-line {
+      font-size: 13px; font-weight: 800; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw;
+    }
+
+    .teacher-meta-line {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px;
+      font-size: 11px; color: var(--muted);
+    }
+
+    .class-pill {
+      display: inline-flex; align-items: center; background: var(--accent-pale); color: var(--accent2);
+      border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 700;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    .icon-btn {
+      width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--card); color: var(--accent2);
+      display: grid; place-items: center; box-shadow: var(--raise-sm);
+    }
+
+    .icon-btn:active { box-shadow: var(--inset); }
+
+    .greet { padding: 4px 2px 0; }
+    .greet-line { font-size: 15px; color: #6b625c; }
+    .greet-name { margin: 2px 0 0; font: 800 30px Manrope, sans-serif; color: var(--ink); line-height: 1.1; }
+    .greet-sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+    .ist-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--card); border-radius: 16px; padding: 9px 14px; font-size: 11px; box-shadow: var(--inset);
+    }
+
+    .ist-clock { font-weight: 800; color: var(--accent2); display: inline-flex; align-items: center; gap: 7px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #35b273; display: inline-block; box-shadow: 0 0 0 3px rgba(53,178,115,.2); }
+
+    .window-badge { border-radius: 999px; padding: 4px 10px; font-size: 10px; font-weight: 700; }
+    .window-badge.open { background: #dcf1e5; color: #1f6d46; }
+    .window-badge.correction { background: #fbefd5; color: #966819; }
+    .window-badge.locked { background: #f7e0df; color: #a83832; }
+
+    /* ---------- CONTENT ---------- */
+    .container {
+      width: 100%; max-width: 1120px; margin: 0 auto; padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .btn {
+      border: 0; background: var(--card); color: #4a413b; border-radius: 14px; padding: 9px 14px; min-height: 40px;
+      font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; text-decoration: none; box-shadow: var(--raise-sm); transition: box-shadow .12s;
+    }
+
+    .btn:active:not(:disabled) { box-shadow: var(--inset); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .btn.primary { background: linear-gradient(145deg, #ff9a3d, #e8660c); color: #fff; }
+    .btn.subtle { background: var(--accent-pale); color: var(--accent2); }
+    .btn.small { min-height: 36px; padding: 7px 12px; font-size: 11px; border-radius: 12px; }
+
+    .today-card {
+      width: 100%; border: 0; text-align: left; display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(145deg, #ffeadb, #ffd0ab); border-radius: 22px; padding: 16px 18px;
+      box-shadow: var(--raise); color: var(--ink);
+    }
+
+    .today-ic {
+      width: 46px; height: 46px; border-radius: 14px; background: #ffb877; color: #8a3a05;
+      display: grid; place-items: center; box-shadow: inset 2px 2px 5px rgba(90,70,160,.35), inset -2px -2px 5px rgba(255,255,255,.4);
+      flex: none;
+    }
+
+    .today-title { font-weight: 800; font-size: 16px; }
+    .today-sub { font-size: 12px; color: #7a5238; margin-top: 3px; }
+    .today-chev { margin-left: auto; color: #7a5238; }
+
+    .quick-title { font: 700 14px Manrope, sans-serif; margin: 0 0 12px 2px; color: var(--ink); }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    .quick-item { display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: transparent; color: #6b625c; font-size: 11px; font-weight: 600; padding: 0; }
+
+    .quick-item .q-ic {
+      position: relative; width: 62px; height: 62px; border-radius: 20px; background: var(--card); color: var(--accent2);
+      display: grid; place-items: center; box-shadow: var(--raise-sm);
+    }
+
+    .quick-item:active .q-ic { box-shadow: var(--inset); }
+    .quick-item .q-ic svg { width: 24px; height: 24px; }
+
+    .notice-banner {
+      border-radius: 16px; padding: 13px 15px; font-size: 12px; line-height: 1.55;
+      background: var(--card); color: #4a413b; box-shadow: var(--inset);
+    }
+
+    .notice-banner.warn { background: #f6ecd8; color: #7c5412; }
+    .notice-banner.lock { background: #f4e2e1; color: #99312b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    .kpi-card { background: var(--card); border-radius: 18px; padding: 13px 14px; box-shadow: var(--raise-sm); }
+    .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .kpi-val { margin-top: 4px; font: 800 22px Manrope, sans-serif; color: var(--ink); }
+    .kpi-sub { margin-top: 2px; font-size: 10px; color: var(--muted); }
+
+    .panel { background: var(--card); border-radius: 24px; padding: 18px; box-shadow: var(--raise); }
+
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .panel-title { margin: 0; font: 700 16px Manrope, sans-serif; color: var(--ink); }
+    .panel-sub { margin: 3px 0 0; font-size: 11px; color: var(--muted); }
+
+    .roster-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .roster-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      border-radius: 18px; padding: 11px 13px; background: var(--card); box-shadow: var(--raise-sm);
+    }
+
+    .roster-student { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 190px; }
+
+    .roll-chip {
+      min-width: 38px; height: 38px; padding: 0 8px; border-radius: 12px; background: var(--accent-pale); color: var(--accent2);
+      font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none; box-shadow: var(--inset);
+    }
+
+    .stu-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .stu-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .att-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .att-btn {
+      min-height: 38px; padding: 6px 13px; border-radius: 12px; border: 0; background: var(--card);
+      color: #6b625c; font-size: 12px; font-weight: 700; box-shadow: var(--raise-sm);
+    }
+
+    .att-btn:disabled { opacity: .5; }
+    .att-btn.active-present { background: #2f8a5b; color: #fff; box-shadow: inset 2px 2px 6px rgba(0,0,0,.25); }
+    .att-btn.active-absent { background: #c24b44; color: #fff; box-shadow: inset 2px 2px 6px rgba(0,0,0,.25); }
+    .att-btn.active-late { background: #b88a2e; color: #fff; box-shadow: inset 2px 2px 6px rgba(0,0,0,.25); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 11px; font-weight: 700; color: #4a413b; }
+
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 44px; padding: 9px 13px; border: 0; border-radius: 14px;
+      background: var(--card); color: var(--ink); font-size: 13px; box-shadow: var(--inset);
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; box-shadow: var(--inset), 0 0 0 3px rgba(255,138,43,.35); }
+    .field textarea { min-height: 80px; resize: vertical; }
+
+    .item-stack { display: flex; flex-direction: column; gap: 12px; }
+
+    .item-card {
+      border-radius: 18px; padding: 13px 15px; background: var(--card); box-shadow: var(--raise-sm);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+
+    .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .badge.ok { background: #dcf1e5; color: #1f6d46; }
+    .badge.warn { background: #fbefd5; color: #966819; }
+    .badge.bad { background: #f7e0df; color: #a83832; }
+
+    .empty-box { border-radius: 16px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.55; box-shadow: var(--inset); }
+
+    /* ---------- FLOATING NAV ---------- */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px)); pointer-events: none;
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+      background: var(--card); border-radius: 28px; padding: 8px; box-shadow: 8px 8px 22px var(--sh-dark), -6px -6px 16px var(--sh-light);
+      pointer-events: auto;
+    }
+
+    .tab-btn {
+      position: relative; border: 0; background: transparent; color: #958d87; border-radius: 20px; padding: 8px 4px; min-height: 54px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 10px; font-weight: 700;
+    }
+
+    .tab-btn.active { color: var(--accent2); box-shadow: var(--inset); }
+
+    /* ---------- MODAL & TOAST ---------- */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(60, 40, 30, .5); display: grid; place-items: center; padding: 16px; }
+
+    .modal-card {
+      width: min(100%, 440px); background: var(--card); border-radius: 26px; padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* ---------- REPLACEMENT / COVERAGE ---------- */
+    .dot-badge { position: absolute; top: 2px; right: 50%; margin-right: -22px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
+    .dot-badge[hidden] { display: none; }
+    .q-ic .dot-badge { top: -4px; right: -4px; margin: 0; }
+    .cover-switch { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .cover-switch[hidden], .cover-banner[hidden] { display: none; }
+    .cs-btn { border: 0; border-radius: 999px; padding: 5px 11px; font-size: 10px; font-weight: 700; background: var(--card); color: #6b625c; box-shadow: var(--raise-sm); text-align: left; max-width: 100%; }
+    .cs-btn.on { background: linear-gradient(145deg, #ff9a3d, #e8660c); color: #fff; box-shadow: var(--inset); }
+    .cs-btn:disabled { opacity: .5; }
+    .cover-banner { margin-top: 8px; border-radius: 14px; padding: 9px 12px; font-size: 11px; line-height: 1.5; background: #fbefd5; color: #7a5410; font-weight: 600; }
+    .repl-card { border-radius: 18px; padding: 13px 15px; background: var(--card); box-shadow: var(--raise-sm); display: flex; flex-direction: column; gap: 8px; }
+    .repl-flag { border: 2px solid #e9b4b1; }
+    /* ---------- SATURDAY TESTS MODULE ---------- */
+    .tx-ov { position: fixed; inset: 0; z-index: 70; background: var(--canvas); overflow: auto; display: flex; flex-direction: column; }
+    .tx-ov[hidden], #tx-dlg[hidden] { display: none; }
+    .tx-bar { position: sticky; top: 0; z-index: 3; background: var(--canvas); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tx-bar h2 { margin: 0; font: 800 15px Manrope, sans-serif; min-width: 0; }
+    .tx-body { padding: 4px 14px 120px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
+    .tx-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--canvas); padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .tx-card { background: var(--card); border-radius: 18px; padding: 14px; box-shadow: var(--raise-sm); display: flex; flex-direction: column; gap: 10px; }
+    .tx-card h3 { margin: 0; font-size: 13px; font-weight: 800; }
+    .tx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tx-q { border-radius: 14px; padding: 10px; box-shadow: var(--inset); display: flex; flex-direction: column; gap: 8px; }
+    .tx-q textarea, .tx-q input, .tx-ins input, .tx-card input, .tx-card select { width: 100%; border: 0; border-radius: 12px; padding: 9px 11px; background: var(--card); color: var(--ink); font-size: 13px; box-shadow: var(--inset); min-height: 40px; font-family: inherit; }
+    .tx-q textarea { min-height: 60px; resize: vertical; }
+    .tx-row { display: flex; gap: 8px; align-items: center; }
+    .tx-row > * { min-width: 0; }
+    .tx-tabs { display: flex; gap: 8px; }
+    .tx-tabs .btn.on { background: linear-gradient(145deg, #ff9a3d, #e8660c); color: #fff; }
+    .tx-prev img { width: 100%; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18); margin-bottom: 12px; background: #fff; }
+    .tx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .tx-kpi { background: var(--card); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: var(--raise-sm); }
+    .tx-kpi b { display: block; font-size: 20px; }
+    .tx-kpi span { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .tx-err { color: var(--red); font-size: 11px; font-weight: 700; min-height: 14px; }
+    .tx-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .tx-table th, .tx-table td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+    .tx-table th { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .tx-tag { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 800; }
+    .tx-tag.good { background: #dcf1e5; color: #1f6d46; } .tx-tag.bad { background: #f7e0df; color: #a83832; }
+    .tx-video { width: 100%; max-height: 260px; border-radius: 14px; background: #000; object-fit: cover; }
+    .btn.danger { color: var(--red); }
+    #tx-dlg { z-index: 95; }
+    #tx-dlg .modal-card { max-height: 90vh; overflow: auto; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-title { margin: 0; font: 700 16px Manrope, sans-serif; }
+
+    .toast-stack {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 80; width: min(92%, 440px);
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+
+    .toast-msg { background: #3a2a22; color: #fff; border-radius: 14px; padding: 11px 15px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); pointer-events: auto; }
+    .toast-msg.error { background: #9e2f29; }
+    .toast-msg.warn { background: #8c5e14; }
+
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. TEACHER SIGN-IN VIEW (NO SUPABASE CONFIG / NO DEMO BUTTONS)        -->
+  <!-- ===================================================================== -->
+  <section id="login-view" class="auth-screen">
+    <form id="teacher-login-form" class="auth-card" novalidate>
+      <div class="auth-brand">
+        <div class="auth-mark">S</div>
+        <div>
+          <h1>SARASWATI Teacher Portal</h1>
+          <p class="auth-subtitle">Class Teacher &amp; Academic Workspace</p>
+        </div>
+      </div>
+
+      <p class="auth-helper">
+        Sign in with your registered <strong>10-digit Mobile Number</strong> or <strong>@gmail.com</strong> address assigned by your Principal.
+      </p>
+
+      <div id="login-error" class="auth-error" hidden></div>
+
+      <label class="auth-label" for="login-identifier">10-Digit Mobile Number or @gmail.com</label>
+      <input
+        id="login-identifier"
+        class="auth-input"
+        type="text"
+        inputmode="email"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        maxlength="120"
+        required
+        placeholder="9876543210 or teacher@gmail.com"
+      />
+
+      <label class="auth-label" for="login-password">Password (Max 72 Characters)</label>
+      <div class="pwd-wrap">
+        <input
+          id="login-password"
+          class="auth-input"
+          type="password"
+          autocomplete="current-password"
+          maxlength="72"
+          required
+          placeholder="Enter your password"
+        />
+        <button id="toggle-pwd-btn" type="button" class="pwd-toggle">Show</button>
+      </div>
+
+      <button id="login-submit-btn" type="submit" class="auth-submit">Sign in to Teacher Portal</button>
+
+      <button id="open-forgot-btn" type="button" class="forgot-link-btn">
+        Forgot Mobile ID or Password?
+      </button>
+    </form>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. AUTHENTICATED TEACHER PORTAL VIEW                                  -->
+  <!-- ===================================================================== -->
+  <div id="portal-view" class="portal-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-row">
+          <div class="school-identity">
+            <div id="school-mark" class="mini-mark">S</div>
+            <div style="min-width:0">
+              <div id="school-name-display" class="school-title-line">Loading School...</div>
+              <div class="teacher-meta-line">
+                <span id="teacher-class-pill" class="class-pill">Class —</span>
+              </div>
+              <div id="cover-switch" class="cover-switch" hidden></div>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button id="refresh-btn" type="button" class="icon-btn" aria-label="Refresh">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+            </button>
+            <button id="pin-btn" type="button" class="icon-btn" aria-label="App PIN lock" data-pin-settings>
+              <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            </button>
+            <button id="signout-btn" type="button" class="icon-btn" aria-label="Sign out">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="greet">
+          <div id="greeting-line" class="greet-line">Good morning,</div>
+          <h2 id="teacher-name-display" class="greet-name">Teacher</h2>
+          <p id="greeting-sub" class="greet-sub">Your class is waiting.</p>
+          <div id="cover-banner" class="cover-banner" hidden></div>
+        </div>
+
+        <div class="ist-strip">
+          <span class="ist-clock tabular-nums">
+            <span class="live-dot"></span>
+            <span id="ist-clock-text">--:--:-- IST</span>
+          </span>
+          <span id="ist-window-pill" class="window-badge locked">08:30 AM – 11:00 AM IST Window</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: DASHBOARD & MORNING ATTENDANCE -->
+      <section id="tab-attendance" class="tab-panel" style="display:flex;flex-direction:column;gap:14px">
+        <button id="today-card" type="button" class="today-card">
+          <span class="today-ic">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          </span>
+          <span>
+            <div class="today-title">Today</div>
+            <div id="today-sub" class="today-sub">Morning attendance</div>
+          </span>
+          <svg class="ic today-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <div>
+          <h3 class="quick-title">Quick actions</h3>
+          <div class="quick-grid">
+            <button type="button" class="quick-item" data-quick="markall">
+              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>All Present
+            </button>
+            <button type="button" class="quick-item" data-quick="leave">
+              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="leave-quick-badge" class="dot-badge" hidden></span></span>Leave
+            </button>
+            <button type="button" class="quick-item" data-quick="academics">
+              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></span>Syllabus
+            </button>
+            <button type="button" class="quick-item" data-quick="notices">
+              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>Notices
+            </button>
+          </div>
+        </div>
+
+        <div id="window-banner" class="notice-banner">
+          Checking IST morning attendance window (08:30 AM – 11:00 AM IST)...
+        </div>
+
+        <div class="kpi-grid tabular-nums">
+          <div class="kpi-card">
+            <div class="kpi-label">Active Class Students</div>
+            <div id="kpi-total" class="kpi-val">0</div>
+            <div id="kpi-class-sub" class="kpi-sub">Isolated section</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Present</div>
+            <div id="kpi-present" class="kpi-val" style="color:#1f6d46">0</div>
+            <div class="kpi-sub">Marked present</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Absent</div>
+            <div id="kpi-absent" class="kpi-val" style="color:#b83b35">0</div>
+            <div class="kpi-sub">Marked absent</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Late</div>
+            <div id="kpi-late" class="kpi-val" style="color:#a57827">0</div>
+            <div class="kpi-sub">Marked late</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Morning Roll Call &amp; Attendance</h2>
+              <p id="attendance-date-caption" class="panel-sub">Date (IST): —</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="mark-all-present-btn" type="button" class="btn small subtle">Mark All Present</button>
+              <button id="submit-attendance-btn" type="button" class="btn small primary">Submit Attendance</button>
+            </div>
+          </div>
+
+          <div id="attendance-roster-container" class="roster-list">
+            <div class="empty-box">Loading active students for your class...</div>
+          </div>
+        </div>
+
+        <!-- Read-Only Student Roster with Parent WhatsApp Links -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Class Student Roster (Read-Only)</h2>
+              <p class="panel-sub">Parent WhatsApp links open directly in WhatsApp (wa.me/91...)</p>
+            </div>
+            <input
+              id="roster-search-input"
+              type="search"
+              placeholder="Search roll #, name, admission ID..."
+              style="min-height:34px;padding:6px 10px;border:1px solid #dce3da;border-radius:8px;font-size:12px;max-width:260px;width:100%"
+            />
+          </div>
+          <div id="readonly-roster-container" class="item-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEAVE & REPLACEMENT -->
+      <section id="tab-leave" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
+        <div id="incoming-repl-panel" class="panel" hidden>
+          <div class="panel-head"><div>
+            <h2 class="panel-title">Incoming Replacement Requests</h2>
+            <p class="panel-sub">The Principal has approved these leaves. Accepting starts coverage on the leave dates.</p>
+          </div></div>
+          <div id="incoming-repl-list" class="item-stack"></div>
+        </div>
+
+        <form id="leave-request-form" class="panel" novalidate>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Submit Leave / Replacement Request</h2>
+              <p class="panel-sub">Your leave goes to the Principal first. Your proposed colleague is asked only after the Principal accepts. Later changes to the replacement are made by the Principal only.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="leave-from-date">From Date *</label>
+              <input id="leave-from-date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="leave-to-date">To Date *</label>
+              <input id="leave-to-date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="leave-type">Leave Type *</label>
+              <select id="leave-type">
+                <option value="Short Sick Leave">Short Sick Leave</option>
+                <option value="Casual Leave">Casual Leave</option>
+                <option value="Emergency Leave">Emergency Leave</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="replacement-teacher-select">Proposed Replacement Teacher</label>
+              <select id="replacement-teacher-select">
+                <option value="">Select colleague (optional)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="leave-reason">Reason *</label>
+              <textarea id="leave-reason" maxlength="300" required placeholder="Enter leave reason..."></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;justify-content:flex-end">
+            <button id="submit-leave-btn" type="submit" class="btn primary">Submit Leave Request</button>
+          </div>
+        </form>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">My Leave Requests &amp; Coverage Status</h2>
+              <p class="panel-sub">Live status synced from Principal Admin Panel</p>
+            </div>
+          </div>
+          <div id="my-leaves-container" class="item-stack">
+            <div class="empty-box">No leave requests found.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SYLLABUS & SATURDAY TESTS -->
+      <section id="tab-academics" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
+        <div class="panel">
+          <div class="panel-head"><div>
+            <h2 class="panel-title">Syllabus Progress</h2>
+            <p class="panel-sub">Upcoming. This feature is coming soon.</p>
+          </div></div>
+          <div class="empty-box">Syllabus tracking is not available yet. It will be added in a future update.</div>
+        </div>
+        <form id="syllabus-update-form" class="panel" novalidate style="display:none">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Update Syllabus Progress</h2>
+              <p class="panel-sub">Log completed chapter progress for your assigned class &amp; section.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="syl-subject">Subject *</label>
+              <input id="syl-subject" type="text" maxlength="80" required placeholder="e.g. Mathematics" />
+            </div>
+            <div class="field">
+              <label for="syl-chapter">Current / Completed Chapter *</label>
+              <input id="syl-chapter" type="text" maxlength="120" required placeholder="e.g. Ch 6: Fractions" />
+            </div>
+            <div class="field">
+              <label for="syl-completed">Completed Chapters *</label>
+              <input id="syl-completed" type="number" min="0" max="100" value="1" required />
+            </div>
+            <div class="field">
+              <label for="syl-total">Total Chapters *</label>
+              <input id="syl-total" type="number" min="1" max="100" value="12" required />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;justify-content:flex-end">
+            <button id="save-syllabus-btn" type="submit" class="btn primary">Save Syllabus Progress</button>
+          </div>
+        </form>
+
+        <div class="panel" style="display:none">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Syllabus Tracker</h2>
+              <p class="panel-sub">Class-scoped chapter completion records</p>
+            </div>
+          </div>
+          <div id="syllabus-list-container" class="item-stack">
+            <div class="empty-box">No syllabus entries recorded yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SATURDAY TESTS -->
+      <section id="tab-tests" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
+        <div id="tests-tab-host" style="display:flex;flex-direction:column;gap:14px"></div>
+      </section>
+
+      <!-- TAB 4: NOTICES & NOTIFICATIONS -->
+      <section id="tab-notices" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">School Notices &amp; Circulars</h2>
+              <p class="panel-sub">Published by Principal for your school</p>
+            </div>
+          </div>
+          <div id="notices-list-container" class="item-stack">
+            <div class="empty-box">No school notices published yet.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">My Alerts &amp; Notifications</h2>
+              <p class="panel-sub">Leave approvals, replacement alerts, and circulars</p>
+            </div>
+          </div>
+          <div id="notifications-list-container" class="item-stack">
+            <div class="empty-box">No notifications yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Teacher Portal Navigation">
+      <div class="bottom-nav-inner">
+        <button type="button" class="tab-btn active" data-tab="attendance">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="leave">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Leave</span>
+          <span id="leave-nav-badge" class="dot-badge" hidden></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="academics">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>
+          <span>Academics</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="tests">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>
+          <span>Tests</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="notices">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+          <span>Notices</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. FORGOT MOBILE ID OR PASSWORD MODAL (LOGS REQUEST FOR PRINCIPAL)    -->
+  <!-- ===================================================================== -->
+  <div id="forgot-modal" class="modal-backdrop" hidden>
+    <form id="forgot-request-form" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h2 class="modal-title">Forgot Mobile ID or Password?</h2>
+        <button id="close-forgot-btn" type="button" class="btn small">✕</button>
+      </div>
+
+      <p style="margin:0;font-size:12px;color:#555e55;line-height:1.5">
+        Enter your registered 10-digit Mobile Number or @gmail.com address to log a reset request for your Principal.
+      </p>
+
+      <div id="forgot-feedback" class="auth-error" hidden></div>
+
+      <div class="field">
+        <label for="forgot-identifier">10-Digit Mobile Number or @gmail.com *</label>
+        <input
+          id="forgot-identifier"
+          type="text"
+          inputmode="email"
+          maxlength="120"
+          required
+          placeholder="9876543210 or teacher@gmail.com"
+        />
+      </div>
+
+      <div class="field">
+        <label for="forgot-note">Note for Principal (Optional)</label>
+        <textarea
+          id="forgot-note"
+          maxlength="200"
+          placeholder="e.g. Need password reset for morning attendance login"
+        ></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button id="cancel-forgot-btn" type="button" class="btn">Close</button>
+        <button id="submit-forgot-btn" type="submit" class="btn primary">Log Reset Request</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- SARASWATI App PIN Lock (shared module, identical in Teacher and Principal apps) -->
+<style>
+  #sp-overlay{position:fixed;inset:0;z-index:100000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#fff4e8 0%,#ffe2c4 100%);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#3a2a1a;overflow:auto}
+  #sp-overlay.on{display:flex}
+  .sp-box{width:100%;max-width:320px;text-align:center}
+  .sp-lock{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;background:#ff8a2b;color:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 8px 20px rgba(255,138,43,.35)}
+  .sp-title{font-size:20px;font-weight:700;margin:0 0 4px}
+  .sp-sub{font-size:13px;color:#7a5a3a;margin:0 0 18px;min-height:18px}
+  .sp-err{color:#c2410c;font-weight:600}
+  .sp-dots{display:flex;justify-content:center;gap:14px;margin:0 0 22px}
+  .sp-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #ff8a2b;background:transparent;transition:background .1s}
+  .sp-dots i.f{background:#ff8a2b}
+  .sp-dots.shake{animation:sp-shake .35s}
+  @keyframes sp-shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .sp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;justify-items:center}
+  .sp-pad button{width:72px;height:72px;border-radius:50%;border:0;background:#fff;color:#3a2a1a;font-size:26px;font-weight:600;box-shadow:0 3px 10px rgba(120,70,20,.15);cursor:pointer;font-family:inherit}
+  .sp-pad button:active{background:#ffd9b3}
+  .sp-pad .sp-x{background:transparent;box-shadow:none;font-size:20px}
+  .sp-link{background:none;border:0;color:#c2410c;font-size:14px;font-weight:600;margin-top:18px;padding:8px;cursor:pointer;font-family:inherit}
+  .sp-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(120,70,20,.15);text-align:left}
+  .sp-card p{font-size:14px;line-height:1.5;margin:0 0 14px;color:#5a4128}
+  .sp-btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#ff8a2b;color:#fff;font-size:15px;font-weight:700;margin-top:10px;cursor:pointer;font-family:inherit}
+  .sp-btn.alt{background:#fff1e3;color:#c2410c}
+  .sp-btn.danger{background:#fee2e2;color:#b91c1c}
+  .sp-state{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#dcfce7;color:#166534;margin-bottom:10px}
+  .sp-state.off{background:#f1e9e0;color:#7a5a3a}
+  #sp-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100001;background:#3a2a1a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%;text-align:center;font-family:system-ui,sans-serif}
+</style>
+<script>
+(() => {
+  'use strict';
+  const PFX = 'saraswati_pin_';
+  const MAX_TRIES = 5;
+  const LOCK_AFTER_MS = 60000;
+  const enc = new TextEncoder();
+  const hasCrypto = !!(window.crypto && crypto.subtle);
+  let cfg = null, userId = null, locked = false, hiddenAt = 0, readyRes;
+  const ready = new Promise(r => { readyRes = r; });
+
+  // ---- storage (per user, this phone only) ----
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const anyPin = () => { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).startsWith(PFX)) return true; } catch (e) {} return false; };
+  const load = id => { try { return id ? JSON.parse(lsGet(PFX + id)) : null; } catch (e) { return null; } };
+  const save = (id, rec) => lsSet(PFX + id, JSON.stringify(rec));
+  const drop = id => lsDel(PFX + id);
+
+  // ---- hashing ----
+  const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+  async function hashPin(pin, salt) {
+    const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+    return b64(bits);
+  }
+  const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+  async function makeRec(pin) { const salt = newSalt(); return { salt, hash: await hashPin(pin, salt), tries: 0 }; }
+  async function matches(pin, rec) { return (await hashPin(pin, rec.salt)) === rec.hash; }
+
+  // ---- DOM ----
+  let ov, toastEl;
+  function mount() {
+    if (ov) return;
+    ov = document.createElement('div'); ov.id = 'sp-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    document.body.appendChild(ov);
+    toastEl = document.createElement('div'); toastEl.id = 'sp-toast'; document.body.appendChild(toastEl);
+  }
+  function toast(msg) { mount(); toastEl.textContent = msg; toastEl.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl.style.display = 'none'; }, 4000); }
+  function show(html) { mount(); ov.innerHTML = html; ov.classList.add('on'); }
+  function hide() { if (ov) { ov.classList.remove('on'); ov.innerHTML = ''; } }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // Keypad prompt: resolves with the 4-digit string, '__forgot__', or null (cancelled)
+  function promptPin(o) {
+    return new Promise(resolve => {
+      let val = '';
+      show(
+        '<div class="sp-box"><div class="sp-lock">&#128274;</div>' +
+        '<h2 class="sp-title">' + esc(o.title) + '</h2>' +
+        '<p class="sp-sub">' + (o.error ? '<span class="sp-err">' + esc(o.error) + '</span>' : esc(o.sub || '')) + '</p>' +
+        '<div class="sp-dots" id="sp-dots"><i></i><i></i><i></i><i></i></div>' +
+        '<div class="sp-pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') +
+        '<span></span><button type="button" data-k="0">0</button><button type="button" class="sp-x" data-k="back" aria-label="Delete">&#9003;</button></div>' +
+        (o.forgot ? '<button type="button" class="sp-link" data-k="forgot">Forgot PIN? Sign in with password</button>' : '') +
+        (o.cancel ? '<button type="button" class="sp-link" data-k="cancel">Cancel</button>' : '') +
+        '</div>'
+      );
+      const dots = ov.querySelectorAll('#sp-dots i');
+      const paint = () => dots.forEach((d, i) => d.classList.toggle('f', i < val.length));
+      if (o.error) { const d = ov.querySelector('#sp-dots'); d.classList.add('shake'); }
+      let finished = false;
+      const finish = v => { if (finished) return; finished = true; document.removeEventListener('keydown', onKey, true); resolve(v); };
+      const press = k => {
+        if (finished) return;
+        if (k === 'back') { val = val.slice(0, -1); paint(); return; }
+        if (k === 'forgot') return finish('__forgot__');
+        if (k === 'cancel') return finish(null);
+        if (/^\d$/.test(k) && val.length < 4) { val += k; paint(); if (val.length === 4) setTimeout(() => finish(val), 120); }
+      };
+      const onKey = e => {
+        if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
+        else if (e.key === 'Backspace') { press('back'); e.preventDefault(); }
+      };
+      document.addEventListener('keydown', onKey, true);
+      ov.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => press(b.dataset.k)));
+    });
+  }
+
+  async function doSignOut(msg) {
+    hide(); locked = false;
+    try { await cfg.signOut(msg); } catch (e) {}
+    toast(msg);
+  }
+
+  // ---- lock screen ----
+  async function lockNow() {
+    if (locked || !cfg) return;
+    await ready;
+    if (!userId || !load(userId) || !hasCrypto) { hide(); return; }
+    locked = true;
+    let err = '';
+    for (;;) {
+      const rec = load(userId);
+      if (!rec) break;
+      const pin = await promptPin({ title: 'Enter PIN', sub: cfg.label, error: err, forgot: true });
+      if (pin === '__forgot__') { drop(userId); await doSignOut('PIN removed. Please sign in with your password.'); return; }
+      if (await matches(pin, rec)) { rec.tries = 0; save(userId, rec); break; }
+      rec.tries = (rec.tries || 0) + 1; save(userId, rec);
+      if (rec.tries >= MAX_TRIES) { drop(userId); await doSignOut('Too many wrong PINs. Please sign in with your password.'); return; }
+      err = 'Wrong PIN. ' + (MAX_TRIES - rec.tries) + (MAX_TRIES - rec.tries === 1 ? ' try' : ' tries') + ' left.';
+    }
+    locked = false; hide();
+  }
+
+  // ---- settings (set / change / turn off) ----
+  async function askNewPin() {
+    const a = await promptPin({ title: 'Choose a PIN', sub: 'Enter a 4-digit PIN', cancel: true });
+    if (!a || a === '__forgot__') return null;
+    let err = '';
+    for (;;) {
+      const b = await promptPin({ title: 'Confirm PIN', sub: 'Enter the same PIN again', error: err, cancel: true });
+      if (!b || b === '__forgot__') return null;
+      if (b === a) return a;
+      err = 'PINs do not match. Try again.';
+    }
+  }
+  async function askCurrentPin(rec, title) {
+    let err = '';
+    for (;;) {
+      const p = await promptPin({ title, sub: 'Enter your current PIN', error: err, cancel: true });
+      if (!p || p === '__forgot__') return false;
+      if (await matches(p, rec)) return true;
+      rec.tries = (rec.tries || 0) + 1; save(userId, rec);
+      if (rec.tries >= MAX_TRIES) { drop(userId); await doSignOut('Too many wrong PINs. Please sign in with your password.'); return false; }
+      err = 'Wrong PIN. ' + (MAX_TRIES - rec.tries) + ' left.';
+    }
+  }
+  async function openSettings() {
+    await ready;
+    if (!userId) { toast('Please sign in first.'); return; }
+    if (!hasCrypto) { toast('PIN lock needs a secure (https) connection.'); return; }
+    for (;;) {
+      const rec = load(userId);
+      show(
+        '<div class="sp-box"><div class="sp-lock">&#128274;</div><h2 class="sp-title">App PIN lock</h2>' +
+        '<div class="sp-card"><span class="sp-state' + (rec ? '' : ' off') + '">' + (rec ? 'ON for this phone' : 'OFF') + '</span>' +
+        '<p>' + (rec
+          ? 'The app asks for your 4-digit PIN every time it is opened, and after it stays in the background for a minute. After 5 wrong tries it signs out.'
+          : 'Add a 4-digit PIN so nobody else can open this app on your phone, even if the phone is unlocked. The PIN stays on this phone only.') + '</p>' +
+        (rec
+          ? '<button class="sp-btn" data-k="change">Change PIN</button><button class="sp-btn danger" data-k="off">Turn off PIN</button>'
+          : '<button class="sp-btn" data-k="set">Set a PIN</button>') +
+        '<button class="sp-btn alt" data-k="close">Close</button></div></div>'
+      );
+      const act = await new Promise(res => ov.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => res(b.dataset.k))));
+      if (act === 'close') { hide(); return; }
+      if (act === 'set') {
+        const pin = await askNewPin();
+        if (pin) { save(userId, await makeRec(pin)); toast('PIN lock is ON.'); }
+      } else if (act === 'change') {
+        if (!(await askCurrentPin(rec, 'Current PIN'))) { if (!load(userId)) return; continue; }
+        const pin = await askNewPin();
+        if (pin) { save(userId, await makeRec(pin)); toast('PIN changed.'); }
+      } else if (act === 'off') {
+        if (!(await askCurrentPin(rec, 'Turn off PIN'))) { if (!load(userId)) return; continue; }
+        drop(userId); toast('PIN lock is OFF.');
+      }
+    }
+  }
+
+  // ---- wiring ----
+  function init(c) {
+    cfg = c;
+    c.client.auth.getSession().then(({ data }) => {
+      userId = data && data.session && data.session.user ? data.session.user.id : null;
+      readyRes();
+      if (userId && load(userId) && hasCrypto) lockNow(); else if (!locked) hide();
+    }, () => { readyRes(); hide(); });
+    c.client.auth.onAuthStateChange((ev, session) => {
+      if (ev === 'SIGNED_OUT') { userId = null; locked = false; hide(); }
+      else if (session && session.user && !userId) userId = session.user.id;
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (userId && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && load(userId)) lockNow();
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-pin-settings]');
+    if (t) { e.preventDefault(); openSettings(); }
+  });
+
+  // Cover the app straight away if a PIN exists on this phone (avoids a flash of app content)
+  function early() { if (hasCrypto && anyPin()) { mount(); show('<div class="sp-box"><div class="sp-lock">&#128274;</div><h2 class="sp-title">Locked</h2></div>'); } }
+  if (document.body) early(); else document.addEventListener('DOMContentLoaded', early);
+
+  window.SaraswatiPin = { init, openSettings, lockNow };
+})();
+</script>
+
+<script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // LIVE SUPABASE CLIENT (STRICT PROJECT URL & PUBLISHABLE KEY)
+      // =====================================================================
+      const SUPABASE_URL = 'https://mfywdmtdrnlkflsqctxo.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zl3gmN63TvvZZUUeU8Xt5w_WkDUtBWh';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      window.SaraswatiPin?.init({ client: sb, label: 'Teacher Portal', signOut: async () => { document.getElementById('signout-btn')?.click(); } });
+
+      // =====================================================================
+      // SECURITY & VALIDATION HELPERS
+      // =====================================================================
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      // DPDP: parent WhatsApp is allowed only after verified parent consent; phone numbers are shown masked.
+      function consentOk(stu) { return !!(stu && stu.consent_verified && stu.parent_phone_verified); }
+      function maskPhone(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 4 ? '+91 ******' + d.slice(-4) : '—'; }
+      function digitsOnly(value) {
+        return String(value || '').replace(/\D/g, '');
+      }
+
+      function isValidTenDigitPhone(value) {
+        return /^\d{10}$/.test(digitsOnly(value));
+      }
+
+      function isValidGmail(value) {
+        return /^[a-z0-9._%+-]+@gmail\.com$/i.test(String(value || '').trim());
+      }
+
+      function showToast(message, tone = 'info') {
+        const stack = document.getElementById('toast-stack');
+        if (!stack) return;
+        const el = document.createElement('div');
+        el.className = `toast-msg ${tone === 'error' ? 'error' : tone === 'warn' ? 'warn' : ''}`;
+        el.textContent = message;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 3600);
+      }
+
+      // Common login now lives in index.html: go there (message is carried over)
+      function goLogin(message) {
+        try { if (message) sessionStorage.setItem('sw_login_msg', message); } catch (e) {}
+        location.replace('index.html');
+      }
+      function setLoginError(message) {
+        if (message) { goLogin(message); return; }
+        const box = document.getElementById('login-error');
+        if (!box) return;
+        if (!message) {
+          box.textContent = '';
+          box.hidden = true;
+        } else {
+          box.textContent = message;
+          box.hidden = false;
+        }
+      }
+
+      // =====================================================================
+      // IST TIME & 08:30 AM – 11:00 AM ATTENDANCE WINDOW ENGINE
+      // =====================================================================
+      function getISTNow() {
+        const now = new Date();
+        const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
+        const d = new Date(istString);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        const sec = String(d.getSeconds()).padStart(2, '0');
+        return {
+          dateStr: `${yyyy}-${mm}-${dd}`,
+          timeStr: `${hh}:${min}:${sec} IST`,
+          minutes: d.getHours() * 60 + d.getMinutes()
+        };
+      }
+
+      function getAttendanceWindowState() {
+        const ist = getISTNow();
+        const startMins = 8 * 60 + 30;      // 08:30 AM IST
+        const corrMins = 10 * 60 + 30;      // 10:30 AM IST
+        const lockMins = 11 * 60;           // 11:00 AM IST
+
+        if (ist.minutes >= startMins && ist.minutes < corrMins) {
+          return {
+            canSubmit: true,
+            statusKind: 'open',
+            pillText: 'Open · 08:30–11:00 AM IST',
+            bannerKind: '',
+            bannerHtml: '<strong>Morning Attendance Open (08:30 AM – 10:30 AM IST):</strong> Mark Present, Absent, or Late for each active student in your assigned class &amp; section, then submit before 11:00 AM IST.'
+          };
+        }
+
+        if (ist.minutes >= corrMins && ist.minutes <= lockMins) {
+          return {
+            canSubmit: true,
+            statusKind: 'correction',
+            pillText: 'Correction Till 11:00 AM IST',
+            bannerKind: 'warn',
+            bannerHtml: '<strong>Late Correction Window (10:30 AM – 11:00 AM IST):</strong> Teacher attendance updates close permanently at 11:00 AM IST.'
+          };
+        }
+
+        return {
+          canSubmit: false,
+          statusKind: 'locked',
+          pillText: 'Locked · Outside 08:30–11:00 AM IST',
+          bannerKind: 'lock',
+          bannerHtml: '<strong>Attendance Window Locked:</strong> Teachers can submit or update morning attendance strictly between <strong>08:30 AM and 11:00 AM IST</strong>.'
+        };
+      }
+
+      // =====================================================================
+      // PORTAL STATE (STRICTLY POPULATED FROM LIVE SUPABASE QUERIES)
+      // =====================================================================
+      let sessionUser = null;
+      let teacherRow = null;
+      let schoolRow = null;
+      let assignedClassName = '';
+      let assignedSection = '';
+      let ownClassName = '';
+      let ownSection = '';
+      let incomingRepl = [];      // pending + accepted requests addressed to me
+      let viewKey = 'own';        // 'own' or a leave id I am covering
+      let candidateList = null;   // colleagues with availability, null = not loaded
+      let replTimer = null;
+      let activeStudents = [];
+      let colleagueTeachers = [];
+      let attendanceByStudent = {}; // student_id -> { id, status }
+      let leaveList = [];
+      let syllabusList = [];
+      let testList = [];
+      let noticeList = [];
+      let notifList = [];
+      let clockTimer = null;
+
+      function parseAssignedClassSection(rawAssigned) {
+        const cleaned = String(rawAssigned || '').trim();
+        if (!cleaned || cleaned.toLowerCase() === 'unassigned') {
+          return { className: '', section: '' };
+        }
+        const parts = cleaned.split('-').map(p => p.trim()).filter(Boolean);
+        return {
+          className: parts[0] || '',
+          section: (parts[1] || '').toUpperCase()
+        };
+      }
+
+      // =====================================================================
+      // SIGN-IN & TEACHER PROFILE VERIFICATION
+      // =====================================================================
+      document.getElementById('toggle-pwd-btn').addEventListener('click', () => {
+        const pwdInput = document.getElementById('login-password');
+        const btn = document.getElementById('toggle-pwd-btn');
+        const showing = pwdInput.type === 'text';
+        pwdInput.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? 'Show' : 'Hide';
+      });
+
+      document.getElementById('teacher-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setLoginError('');
+
+        const rawId = document.getElementById('login-identifier').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        const digits = digitsOnly(rawId);
+        const isTenDigitMobile = rawId === digits && isValidTenDigitPhone(digits);
+        const isGmail = isValidGmail(rawId);
+
+        if (!isTenDigitMobile && !isGmail) {
+          setLoginError('Enter a valid 10-digit Mobile Number or a @gmail.com email address.');
+          return;
+        }
+
+        if (!password || password.length > 72) {
+          setLoginError('Password is required and must be at most 72 characters.');
+          return;
+        }
+
+        const submitBtn = document.getElementById('login-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+          let authRes = null;
+
+          if (isGmail) {
+            authRes = await sb.auth.signInWithPassword({
+              email: rawId.toLowerCase(),
+              password
+            });
+          } else {
+            // Try matching teacher record email by 10-digit mobile if accessible, then fallback email conventions
+            const candidateEmails = [];
+            try {
+              const { data: foundEmail } = await sb.rpc('get_teacher_login_email', { p_phone: digits });
+              if (foundEmail) candidateEmails.push(String(foundEmail).trim().toLowerCase());
+            } catch (_) {}
+
+            candidateEmails.push(`${digits}@saraswati.local`);
+            candidateEmails.push(`${digits}@saraswati.school`);
+            const uniqueEmails = [...new Set(candidateEmails.filter(Boolean))];
+
+            let lastErr = null;
+            for (const candidateEmail of uniqueEmails) {
+              const attempt = await sb.auth.signInWithPassword({
+                email: candidateEmail,
+                password
+              });
+              if (!attempt.error && attempt.data?.user) {
+                authRes = attempt;
+                break;
+              }
+              lastErr = attempt.error;
+            }
+
+            if (!authRes) {
+              throw new Error(lastErr?.message || 'Invalid mobile number or password.');
+            }
+          }
+
+          if (authRes.error || !authRes.data?.user) {
+            throw new Error(authRes.error?.message || 'Sign in failed. Check your credentials.');
+          }
+
+          await enterTeacherPortal(authRes.data.user, rawId);
+        } catch (err) {
+          if (/invalid|credential|password/i.test(String(err.message || ''))) sb.rpc('log_failed_login', { p_email: String(rawId || '').toLowerCase() }).then(() => {}, () => {});
+          setLoginError(err.message || 'Unable to sign in.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign in to Teacher Portal';
+        }
+      });
+
+      async function enterTeacherPortal(user, rawIdentifier = '') {
+        sessionUser = user;
+
+        // 0. Block everything if the school is paused (database rules also block the data)
+        try {
+          const pz = await sb.rpc('my_school_is_paused');
+          if (pz && pz.data === true) {
+            await sb.auth.signOut();
+            setLoginError('This school is paused. Please contact SARASWATI support.');
+            return;
+          }
+        } catch (e) { /* function not installed yet: continue */ }
+
+        // 1. Lookup teacher record by auth user_id
+        let { data: tData, error: tErr } = await sb
+          .from('teachers')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        // 2. Fallback match by email or 10-digit phone within same school context if unlinked
+        if (!tData && !tErr) {
+          const authEmail = String(user.email || '').trim().toLowerCase();
+          const mobileCandidate = isValidTenDigitPhone(rawIdentifier)
+            ? digitsOnly(rawIdentifier)
+            : (authEmail.match(/^(\d{10})@/)?.[1] || '');
+
+          if (authEmail && isValidGmail(authEmail)) {
+            const byEmail = await sb.from('teachers').select('*').ilike('email', authEmail).maybeSingle();
+            tData = byEmail.data;
+            tErr = byEmail.error;
+          } else if (mobileCandidate) {
+            const byPhone = await sb.from('teachers').select('*').eq('phone', mobileCandidate).maybeSingle();
+            tData = byPhone.data;
+            tErr = byPhone.error;
+          }
+        }
+
+        if (tErr) {
+          await sb.auth.signOut();
+          setLoginError(`Teacher verification error: ${tErr.message}`);
+          return;
+        }
+
+        if (!tData || !tData.school_id) {
+          await sb.auth.signOut();
+          setLoginError('Access denied: No active teacher profile linked to a school.');
+          return;
+        }
+
+        if (String(tData.status || 'active').toLowerCase() === 'inactive') {
+          await sb.auth.signOut();
+          setLoginError('Access denied: Your teacher account is inactive. Contact your Principal.');
+          return;
+        }
+
+        teacherRow = tData;
+
+        // Fetch strictly scoped school info
+        const { data: sData } = await sb
+          .from('schools')
+          .select('*')
+          .eq('id', teacherRow.school_id)
+          .maybeSingle();
+
+        schoolRow = sData || {
+          id: teacherRow.school_id,
+          name: 'SARASWATI School',
+          school_code: '—'
+        };
+
+        // Determine single assigned class & section
+        let parsed = parseAssignedClassSection(teacherRow.assigned_class);
+        if (!parsed.className) {
+          const { data: clsRows } = await sb
+            .from('classes')
+            .select('class_name, section')
+            .eq('school_id', teacherRow.school_id)
+            .eq('class_teacher_id', teacherRow.id)
+            .limit(1);
+          if (clsRows && clsRows.length) {
+            parsed = {
+              className: String(clsRows[0].class_name || '').trim(),
+              section: String(clsRows[0].section || '').trim().toUpperCase()
+            };
+          }
+        }
+
+        assignedClassName = parsed.className;
+        assignedSection = parsed.section;
+        ownClassName = parsed.className;
+        ownSection = parsed.section;
+        viewKey = 'own';
+
+        document.getElementById('login-view').hidden = true;
+        document.getElementById('portal-view').hidden = false;
+
+        const todayStr = getISTNow().dateStr;
+        document.getElementById('leave-from-date').value = todayStr;
+        document.getElementById('leave-to-date').value = todayStr;
+
+        renderHeader();
+        startClock();
+        await syncTeacherPortalData();
+        loadCandidates();
+      }
+
+      function renderHeader() {
+        const schoolName = schoolRow?.name || 'SARASWATI School';
+        const schoolCode = schoolRow?.school_code ? ` (${schoolRow.school_code})` : '';
+        const teacherName = teacherRow?.full_name || 'Teacher';
+        const lbl = (c, sc) => c ? `${c}${sc ? ' - ' + sc : ''}` : 'No Class Assigned';
+        const classLabel = lbl(assignedClassName, assignedSection);
+        const cov = currentCover();
+
+        document.getElementById('school-mark').textContent = (schoolName.trim()[0] || 'S').toUpperCase();
+        document.getElementById('school-name-display').textContent = `${schoolName}${schoolCode}`;
+        document.getElementById('teacher-name-display').textContent = teacherName;
+        document.getElementById('greeting-sub').textContent = cov
+          ? `Covering ${classLabel} for ${cov.requester_name || 'a colleague'}.`
+          : (assignedClassName ? `Your class ${classLabel} is waiting.` : 'No class assigned yet.');
+        document.getElementById('teacher-class-pill').textContent = classLabel;
+        document.getElementById('kpi-class-sub').textContent = classLabel;
+
+        // Class switcher (only when I have an accepted, unexpired coverage)
+        const sw = document.getElementById('cover-switch'), pill = document.getElementById('teacher-class-pill');
+        const covs = coverageList(), today = getISTNow().dateStr;
+        if (!covs.length) { sw.hidden = true; sw.innerHTML = ''; pill.hidden = false; }
+        else {
+          pill.hidden = true; sw.hidden = false;
+          sw.innerHTML = `<button type="button" class="cs-btn ${viewKey === 'own' ? 'on' : ''}" data-view="own">My Class · ${escapeHtml(lbl(ownClassName, ownSection))}</button>` +
+            covs.map(c => {
+              const live = c.from_date <= today;
+              return `<button type="button" class="cs-btn ${viewKey === c.leave_id ? 'on' : ''}" data-view="${escapeHtml(c.leave_id)}" ${live ? '' : 'disabled'}>Coverage: ${escapeHtml(lbl(c.class_name, c.section))} · ${escapeHtml(c.requester_name || '')}${live ? '' : ' (from ' + escapeHtml(c.from_date) + ')'}</button>`;
+            }).join('');
+        }
+        const bn = document.getElementById('cover-banner');
+        if (cov) {
+          bn.hidden = false;
+          bn.textContent = `Replacement class: you are acting for ${cov.requester_name || 'your colleague'} until ${cov.to_date}. ` +
+            (cov.includes_saturday ? 'Duty: daily class + Saturday Test.' : 'Duty: daily class only (no Saturday Test).');
+        } else { bn.hidden = true; bn.textContent = ''; }
+      }
+
+      // ---- Replacement coverage state ----
+      function coverageList() { return incomingRepl.filter(r => r.replacement_status === 'accepted'); }
+      function currentCover() { return viewKey === 'own' ? null : (coverageList().find(r => r.leave_id === viewKey) || null); }
+      function pendingReplCount() { return incomingRepl.filter(r => r.replacement_status === 'pending').length; }
+      function renderReplBadges() {
+        const n = pendingReplCount();
+        ['leave-nav-badge', 'leave-quick-badge'].forEach(id => { const el = document.getElementById(id); if (el) { el.hidden = n === 0; el.textContent = n > 9 ? '9+' : String(n); } });
+      }
+      /** Loads incoming requests and decides which class is being viewed. Returns true if the viewed class changed. */
+      async function loadCoverageState(quiet) {
+        const before = viewKey;
+        const { data, error } = await sb.rpc('my_incoming_replacements');
+        if (error) { incomingRepl = []; if (!quiet) console.warn('replacement lookup failed', error.message); }
+        else incomingRepl = data || [];
+        const today = getISTNow().dateStr;
+        incomingRepl = incomingRepl.filter(r => r.to_date >= today);
+        if (viewKey !== 'own') {
+          const c = currentCover();
+          if (!c || c.from_date > today) { viewKey = 'own'; if (!quiet) showToast('Coverage ended. Back to your own class.', 'warn'); }
+        }
+        const cov = currentCover();
+        assignedClassName = cov ? cov.class_name : ownClassName;
+        assignedSection = cov ? String(cov.section || '').toUpperCase() : ownSection;
+        renderReplBadges();
+        return before !== viewKey;
+      }
+
+      // =====================================================================
+      // LIVE DATA SYNC (STRICT SCHOOL_ID + CLASS + SECTION ISOLATION)
+      // =====================================================================
+      async function syncTeacherPortalData() {
+        if (!teacherRow?.school_id) return;
+        const schoolId = teacherRow.school_id;
+        const ist = getISTNow();
+        document.getElementById('attendance-date-caption').textContent = `Morning Attendance Date (IST): ${ist.dateStr}`;
+
+        try {
+          await loadCoverageState();
+          renderHeader();
+          // 1. Fetch active students strictly in this teacher's school_id, class_name, and section
+          let stuQuery = sb
+            .from('students')
+            .select('*')
+            .eq('school_id', schoolId)
+            .neq('status', 'inactive');
+
+          if (assignedClassName) {
+            stuQuery = stuQuery.ilike('class_name', assignedClassName);
+          }
+          if (assignedSection) {
+            stuQuery = stuQuery.ilike('section', assignedSection);
+          }
+
+          const [stuRes, tchRes, lvRes, sylRes, tstRes, ntcRes, notifRes] = await Promise.all([
+            stuQuery.order('roll_no', { ascending: true }),
+            sb.from('teachers').select('id, full_name, assigned_class, status').eq('school_id', schoolId).neq('id', teacherRow.id),
+            sb.from('teacher_leaves').select('*').eq('school_id', schoolId).eq('teacher_id', teacherRow.id).order('created_at', { ascending: false }),
+            sb.from('syllabus_progress').select('*').eq('school_id', schoolId).order('updated_at', { ascending: false }),
+            sb.from('saturday_tests').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
+            sb.from('school_notices').select('*').eq('school_id', schoolId).order('published_at', { ascending: false }).limit(25),
+            sb.from('user_notifications').select('*').eq('user_id', sessionUser.id).order('created_at', { ascending: false }).limit(25)
+          ]);
+
+          activeStudents = (stuRes.data || [])
+            .filter(s => String(s.status || 'active').toLowerCase() === 'active')
+            .sort((a, b) => (Number(a.roll_no) || 0) - (Number(b.roll_no) || 0));
+
+          colleagueTeachers = (tchRes.data || []).filter(t => String(t.status || 'active').toLowerCase() === 'active');
+          leaveList = lvRes.data || [];
+
+          syllabusList = (sylRes.data || []).filter(item => {
+            if (!assignedClassName) return true;
+            const clsOk = String(item.class_name || '').toLowerCase() === assignedClassName.toLowerCase();
+            const secOk = !assignedSection || String(item.section || '').toUpperCase() === assignedSection;
+            return clsOk && secOk;
+          });
+
+          testList = (tstRes.data || []).filter(item => {
+            if (!assignedClassName) return true;
+            const clsOk = String(item.class_name || '').toLowerCase() === assignedClassName.toLowerCase();
+            const secOk = !assignedSection || String(item.section || '').toUpperCase() === assignedSection;
+            return clsOk && secOk;
+          });
+
+          noticeList = ntcRes.data || [];
+          notifList = notifRes.data || [];
+
+          // 2. Fetch today's attendance records for active students in this section
+          attendanceByStudent = {};
+          if (activeStudents.length > 0) {
+            const studentIds = activeStudents.map(s => s.id);
+            const { data: attRows } = await sb
+              .from('student_attendance')
+              .select('id, student_id, status')
+              .eq('school_id', schoolId)
+              .eq('attendance_date', ist.dateStr)
+              .in('student_id', studentIds);
+
+            (attRows || []).forEach(rec => {
+              const rawSt = String(rec.status || '').toLowerCase();
+              const norm = rawSt === 'absent' ? 'absent' : rawSt === 'late' ? 'late' : 'present';
+              attendanceByStudent[rec.student_id] = { id: rec.id, status: norm };
+            });
+          }
+
+          renderAttendanceView();
+          renderReadOnlyRoster();
+          renderLeaveView();
+          renderAcademicsView();
+          renderNoticesView();
+        } catch (err) {
+          showToast(`Sync failed: ${err.message}`, 'error');
+        }
+      }
+
+      // =====================================================================
+      // RENDER ATTENDANCE & ROSTER
+      // =====================================================================
+      function updateAttendanceKpis() {
+        let present = 0;
+        let absent = 0;
+        let late = 0;
+
+        activeStudents.forEach(stu => {
+          const st = attendanceByStudent[stu.id]?.status;
+          if (st === 'present') present++;
+          else if (st === 'absent') absent++;
+          else if (st === 'late') late++;
+        });
+
+        document.getElementById('kpi-total').textContent = activeStudents.length;
+        const todaySub = document.getElementById('today-sub');
+        if (todaySub) todaySub.textContent = activeStudents.length ? `${present + absent + late} of ${activeStudents.length} marked` : 'Morning attendance';
+        document.getElementById('kpi-present').textContent = present;
+        document.getElementById('kpi-absent').textContent = absent;
+        document.getElementById('kpi-late').textContent = late;
+      }
+
+      function renderAttendanceView() {
+        const win = getAttendanceWindowState();
+        const banner = document.getElementById('window-banner');
+        banner.className = `notice-banner ${win.bannerKind}`;
+        banner.innerHTML = win.bannerHtml;
+
+        const markAllBtn = document.getElementById('mark-all-present-btn');
+        const submitBtn = document.getElementById('submit-attendance-btn');
+        markAllBtn.disabled = !win.canSubmit || activeStudents.length === 0;
+        submitBtn.disabled = !win.canSubmit || activeStudents.length === 0;
+
+        updateAttendanceKpis();
+
+        const container = document.getElementById('attendance-roster-container');
+        if (!assignedClassName) {
+          container.innerHTML = `
+            <div class="empty-box">
+              No class or section is assigned to your teacher profile yet.<br />
+              Ask your Principal to assign your class &amp; section in the Principal Admin Panel.
+            </div>
+          `;
+          return;
+        }
+
+        if (activeStudents.length === 0) {
+          container.innerHTML = `
+            <div class="empty-box">
+              No active students enrolled in <strong>${escapeHtml(assignedClassName)}${assignedSection ? ' - ' + escapeHtml(assignedSection) : ''}</strong> yet.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = activeStudents.map((stu, index) => {
+          const currentStatus = attendanceByStudent[stu.id]?.status || '';
+          const rollDisplay = stu.roll_no ?? (index + 1);
+          const admDisplay = stu.admission_number || '';
+
+          return `
+            <div class="roster-row">
+              <div class="roster-student">
+                <div class="roll-chip tabular-nums">#${escapeHtml(rollDisplay)}</div>
+                <div style="min-width:0">
+                  <div class="stu-name">${escapeHtml(stu.full_name || 'Student')}</div>
+                  <div class="stu-meta">${admDisplay ? `Adm: ${escapeHtml(admDisplay)}` : 'Active Student'}</div>
+                </div>
+              </div>
+
+              <div class="att-btns">
+                <button
+                  type="button"
+                  class="att-btn ${currentStatus === 'present' ? 'active-present' : ''}"
+                  data-att-id="${escapeHtml(stu.id)}"
+                  data-att-val="present"
+                  ${!win.canSubmit ? 'disabled' : ''}
+                >Present</button>
+                <button
+                  type="button"
+                  class="att-btn ${currentStatus === 'absent' ? 'active-absent' : ''}"
+                  data-att-id="${escapeHtml(stu.id)}"
+                  data-att-val="absent"
+                  ${!win.canSubmit ? 'disabled' : ''}
+                >Absent</button>
+                <button
+                  type="button"
+                  class="att-btn ${currentStatus === 'late' ? 'active-late' : ''}"
+                  data-att-id="${escapeHtml(stu.id)}"
+                  data-att-val="late"
+                  ${!win.canSubmit ? 'disabled' : ''}
+                >Late</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.att-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const winNow = getAttendanceWindowState();
+            if (!winNow.canSubmit) {
+              showToast('Attendance window is locked outside 08:30 AM – 11:00 AM IST.', 'warn');
+              return;
+            }
+            const stuId = btn.dataset.attId;
+            const val = btn.dataset.attVal;
+            const prevId = attendanceByStudent[stuId]?.id || null;
+            attendanceByStudent[stuId] = { id: prevId, status: val };
+            renderAttendanceView();
+          });
+        });
+      }
+
+      document.getElementById('mark-all-present-btn').addEventListener('click', () => {
+        const win = getAttendanceWindowState();
+        if (!win.canSubmit) {
+          showToast('Attendance window is locked outside 08:30 AM – 11:00 AM IST.', 'warn');
+          return;
+        }
+        activeStudents.forEach(stu => {
+          const prevId = attendanceByStudent[stu.id]?.id || null;
+          attendanceByStudent[stu.id] = { id: prevId, status: 'present' };
+        });
+        renderAttendanceView();
+        showToast('Marked all active students Present. Click Submit Attendance to save.');
+      });
+
+      document.getElementById('submit-attendance-btn').addEventListener('click', async () => {
+        const win = getAttendanceWindowState();
+        if (!win.canSubmit) {
+          showToast('Blocked: Morning attendance is only open between 08:30 AM and 11:00 AM IST.', 'error');
+          return;
+        }
+
+        const unmarked = activeStudents.filter(s => !attendanceByStudent[s.id]?.status);
+        if (unmarked.length > 0) {
+          showToast(`Please mark all ${unmarked.length} unmarked student(s) before submitting.`, 'warn');
+          return;
+        }
+
+        const submitBtn = document.getElementById('submit-attendance-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+
+        try {
+          const ist = getISTNow();
+          const schoolId = teacherRow.school_id;
+
+          const rowsToInsert = [];
+          const rowsToUpdate = [];
+
+          activeStudents.forEach(stu => {
+            const entry = attendanceByStudent[stu.id];
+            if (entry?.id) {
+              rowsToUpdate.push({ id: entry.id, status: entry.status });
+            } else {
+              rowsToInsert.push({
+                school_id: schoolId,
+                student_id: stu.id,
+                teacher_id: teacherRow.id,
+                class_name: stu.class_name || assignedClassName,
+                section: stu.section || assignedSection,
+                attendance_date: ist.dateStr,
+                status: entry.status,
+                marked_at: new Date().toISOString()
+              });
+            }
+          });
+
+          if (rowsToInsert.length > 0) {
+            const { error: insErr } = await sb.from('student_attendance').insert(rowsToInsert);
+            if (insErr) throw insErr;
+          }
+
+          for (const upd of rowsToUpdate) {
+            const { error: updErr } = await sb
+              .from('student_attendance')
+              .update({
+                status: upd.status,
+                teacher_id: teacherRow.id,
+                marked_at: new Date().toISOString()
+              })
+              .eq('id', upd.id)
+              .eq('school_id', schoolId);
+            if (updErr) throw updErr;
+          }
+
+          const presentCount = activeStudents.filter(s => attendanceByStudent[s.id]?.status === 'present').length;
+          const absentCount = activeStudents.filter(s => attendanceByStudent[s.id]?.status === 'absent').length;
+          const lateCount = activeStudents.filter(s => attendanceByStudent[s.id]?.status === 'late').length;
+
+          // Update or insert attendance session summary for Principal portal
+          const { error: sessErr } = await sb.from('attendance_sessions').upsert([{
+            school_id: schoolId,
+            class_name: assignedClassName || 'Class',
+            section: assignedSection || 'A',
+            attendance_date: ist.dateStr,
+            total_active_students: activeStudents.length,
+            marked_count: activeStudents.length,
+            submission_status: 'submitted',
+            submitted_at: new Date().toISOString()
+          }], { onConflict: 'school_id,class_name,section,attendance_date' });
+          if (sessErr) {
+            console.warn('attendance_sessions sync failed', sessErr);
+            showToast(`Attendance saved, but class summary sync failed: ${sessErr.message}`, 'warn');
+          }
+
+          try { await sb.from('audit_logs').insert([{
+            school_id: schoolId,
+            actor_user_id: sessionUser.id,
+            actor_role: 'teacher',
+            actor_name: teacherRow.full_name || 'Teacher',
+            action: currentCover() ? 'Submitted morning attendance (replacement coverage)' : 'Submitted morning attendance',
+            target_table: 'student_attendance',
+            target_id: `${assignedClassName}-${assignedSection}-${ist.dateStr}`,
+            new_value: { present: presentCount, absent: absentCount, late: lateCount, acting_teacher_id: teacherRow.id, covering_for_teacher_id: currentCover()?.requester_id || null, leave_id: currentCover()?.leave_id || null },
+            reason: `${assignedClassName}-${assignedSection} on ${ist.dateStr}` + (currentCover() ? ` (covering ${currentCover().requester_name || 'colleague'})` : '')
+          }]); } catch (_) {}
+
+          showToast(`Attendance saved (${presentCount} Present, ${absentCount} Absent, ${lateCount} Late).`);
+          await syncTeacherPortalData();
+        } catch (err) {
+          showToast(`Attendance save failed: ${err.message}`, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Attendance';
+        }
+      });
+
+      // =====================================================================
+      // READ-ONLY STUDENT ROSTER + DIRECT WHATSAPP (wa.me/91...)
+      // =====================================================================
+      document.getElementById('roster-search-input').addEventListener('input', renderReadOnlyRoster);
+
+      function renderReadOnlyRoster() {
+        const query = (document.getElementById('roster-search-input').value || '').trim().toLowerCase();
+        const container = document.getElementById('readonly-roster-container');
+
+        const filtered = activeStudents.filter(s => {
+          if (!query) return true;
+          const text = `${s.roll_no || ''} ${s.full_name || ''} ${s.admission_number || ''} ${s.parent_name || ''} ${s.parent_phone || ''}`.toLowerCase();
+          return text.includes(query);
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty-box">No active students match your search in this section.</div>`;
+          return;
+        }
+
+        const schoolLabel = schoolRow?.name || 'SARASWATI School';
+        const secLabel = `${assignedClassName}${assignedSection ? '-' + assignedSection : ''}`;
+
+        container.innerHTML = filtered.map((stu, idx) => {
+          const roll = stu.roll_no ?? (idx + 1);
+          const phoneDigits = digitsOnly(stu.parent_phone).slice(-10);
+          const hasValidPhone = isValidTenDigitPhone(phoneDigits);
+          const msg = `Namaste ${stu.parent_name || 'Parent'}, update from ${schoolLabel} (${secLabel}) for ${stu.full_name || 'Student'} (Roll #${roll}).`;
+          const waHref = hasValidPhone
+            ? `https://wa.me/91${phoneDigits}?text=${encodeURIComponent(msg)}`
+            : '#';
+
+          return `
+            <div class="item-card">
+              <div style="min-width:0">
+                <div class="stu-name tabular-nums">#${escapeHtml(roll)} · ${escapeHtml(stu.full_name || 'Student')}</div>
+                <div class="stu-meta">Adm: ${escapeHtml(stu.admission_number || '—')} · Parent: ${escapeHtml(stu.parent_name || '—')} · ${escapeHtml(maskPhone(phoneDigits))}</div>
+              </div>
+              ${!hasValidPhone
+                ? `<span class="badge warn">No 10-digit #</span>`
+                : !consentOk(stu)
+                  ? `<span class="badge warn">Parent consent pending</span>`
+                  : `<a class="btn small primary" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      // =====================================================================
+      // LEAVE & REPLACEMENT REQUESTS
+      // =====================================================================
+      document.getElementById('leave-request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fromDate = document.getElementById('leave-from-date').value;
+        const toDate = document.getElementById('leave-to-date').value;
+        const leaveType = document.getElementById('leave-type').value;
+        const replacementId = document.getElementById('replacement-teacher-select').value || null;
+        const reason = document.getElementById('leave-reason').value.trim();
+
+        if (!fromDate || !toDate || !reason) {
+          showToast('Please select dates and enter a leave reason.', 'warn');
+          return;
+        }
+        if (toDate < fromDate) { showToast('To Date cannot be before From Date.', 'warn'); return; }
+
+        const btn = document.getElementById('submit-leave-btn');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        try {
+          const days = Math.max(1, Math.round((new Date(toDate) - new Date(fromDate)) / 86400000) + 1);
+          const { error } = await sb.from('teacher_leaves').insert([{
+            school_id: teacherRow.school_id,
+            teacher_id: teacherRow.id,
+            teacher_name: teacherRow.full_name || 'Teacher',
+            leave_type: leaveType,
+            leave_date: fromDate,
+            to_date: toDate,
+            total_days: days,
+            reason,
+            replacement_teacher_id: replacementId,
+            status: 'pending'
+          }]);
+
+          if (error) throw error;
+
+          document.getElementById('leave-reason').value = '';
+          showToast(replacementId ? 'Leave sent to Principal. Your colleague has been asked to cover.' : 'Leave request submitted to Principal.');
+          await syncTeacherPortalData();
+        } catch (err) {
+          showToast(`Leave submit failed: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Leave Request';
+        }
+      });
+
+      // ---- availability-aware colleague list ----
+      async function loadCandidates() {
+        const from = document.getElementById('leave-from-date').value, to = document.getElementById('leave-to-date').value || from;
+        if (!from || to < from) { candidateList = null; return renderReplacementSelect(); }
+        const { data, error } = await sb.rpc('replacement_candidates', { p_from: from, p_to: to });
+        candidateList = error ? null : (data || []);
+        renderReplacementSelect();
+      }
+      function renderReplacementSelect() {
+        const selectEl = document.getElementById('replacement-teacher-select');
+        const cur = selectEl.value;
+        const list = candidateList || colleagueTeachers.map(t => ({ id: t.id, full_name: t.full_name, assigned_class: t.assigned_class, available: true }));
+        selectEl.innerHTML = `<option value="">Select colleague (optional)</option>` + list.map(t =>
+          `<option value="${escapeHtml(t.id)}" ${t.available === false ? 'disabled' : ''} ${t.id === cur && t.available !== false ? 'selected' : ''}>${escapeHtml(t.full_name)} (${escapeHtml(t.assigned_class || 'Faculty')})${t.available === false ? ' — ' + escapeHtml(t.reason || 'Not available') : ''}</option>`).join('');
+      }
+      ['leave-from-date', 'leave-to-date'].forEach(id => document.getElementById(id).addEventListener('change', loadCandidates));
+
+      function renderIncomingRepl() {
+        const panel = document.getElementById('incoming-repl-panel'), host = document.getElementById('incoming-repl-list');
+        if (!incomingRepl.length) { panel.hidden = true; host.innerHTML = ''; return; }
+        panel.hidden = false;
+        const today = getISTNow().dateStr;
+        const lbl = r => `${r.class_name || ''}${r.section ? ' - ' + r.section : ''}`;
+        host.innerHTML = incomingRepl.map(r => {
+          const range = `${escapeHtml(r.from_date)}${r.to_date !== r.from_date ? ' → ' + escapeHtml(r.to_date) : ''}`;
+          const duty = r.includes_saturday ? 'Includes Saturday: daily class + Saturday Test duty.' : 'Weekdays only: daily class (attendance, academics), no Saturday Test.';
+          const head = `<div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="stu-name">${escapeHtml(r.requester_name || 'Teacher')} · ${escapeHtml(lbl(r))}</div>
+            <div class="stu-meta">${range} · ${escapeHtml(r.leave_type || 'Leave')}</div><div class="stu-meta">${escapeHtml(duty)}</div></div>`;
+          if (r.replacement_status === 'pending') return `<div class="repl-card">${head}<span class="badge warn">New</span></div>
+            <div style="display:flex;gap:8px"><button type="button" class="btn primary" style="flex:1" data-repl="accept" data-id="${escapeHtml(r.leave_id)}">Accept</button><button type="button" class="btn danger" style="flex:1" data-repl="reject" data-id="${escapeHtml(r.leave_id)}">Reject</button></div></div>`;
+          const live = r.from_date <= today;
+          return `<div class="repl-card">${head}<span class="badge ok">Accepted</span></div>
+            ${live ? `<button type="button" class="btn small" data-repl="switch" data-id="${escapeHtml(r.leave_id)}">${viewKey === r.leave_id ? 'Viewing this class' : 'Switch to this class'}</button>` : `<div class="stu-meta">Coverage starts on ${escapeHtml(r.from_date)}.</div>`}</div>`;
+        }).join('');
+      }
+
+      function renderLeaveView() {
+        renderReplacementSelect();
+        renderIncomingRepl();
+
+        const container = document.getElementById('my-leaves-container');
+        if (!leaveList.length) {
+          container.innerHTML = `<div class="empty-box">No leave requests submitted yet.</div>`;
+          return;
+        }
+
+        container.innerHTML = leaveList.map(lv => {
+          const rawSt = String(lv.status || 'pending').toLowerCase();
+          const badgeCls = rawSt === 'approved' ? 'ok' : rawSt === 'rejected' ? 'bad' : 'warn';
+          const labelSt = rawSt === 'approved' ? 'Approved' : rawSt === 'rejected' ? 'Rejected' : 'Pending';
+          const repName = lv.replacement_teacher_name || colleagueTeachers.find(c => c.id === lv.replacement_teacher_id)?.full_name;
+          const rs = lv.replacement_status;
+          const rsHtml = !lv.replacement_teacher_id ? '' : rs === 'accepted'
+            ? `<div class="stu-meta"><span class="badge ok">Accepted</span> ${escapeHtml(repName || 'Colleague')} will cover your class.</div>`
+            : rs === 'rejected'
+              ? `<div class="stu-meta"><span class="badge bad">Rejected</span> Replacement ${escapeHtml(repName || 'colleague')} rejected${lv.replacement_reject_reason ? ' (Reason: ' + escapeHtml(lv.replacement_reject_reason) + ')' : ''}. Waiting for Principal to assign a new replacement.</div>`
+              : rs === 'pending' ? `<div class="stu-meta"><span class="badge warn">Waiting</span> Leave approved. Waiting for ${escapeHtml(repName || 'colleague')} to respond.</div>`
+              : rs === 'awaiting_principal' ? `<div class="stu-meta"><span class="badge warn">Proposed</span> ${escapeHtml(repName || 'Colleague')} will be asked after the Principal accepts your leave.</div>`
+              : `<div class="stu-meta">Replacement: <strong>${escapeHtml(repName || '')}</strong></div>`;
+          return `
+            <div class="item-card ${rs === 'rejected' ? 'repl-flag' : ''}" style="flex-wrap:wrap">
+              <div style="min-width:0;flex:1">
+                <div class="stu-name">${escapeHtml(lv.leave_type || 'Leave')} · ${escapeHtml(lv.leave_date)}${lv.to_date && lv.to_date !== lv.leave_date ? ` → ${escapeHtml(lv.to_date)}` : ''}</div>
+                <div class="stu-meta">${escapeHtml(lv.reason || '')}</div>
+                ${rsHtml}
+              </div>
+              <span class="badge ${badgeCls}">${escapeHtml(labelSt)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ---- Accept / Reject / Switch / Choose another ----
+      document.addEventListener('click', async e => {
+        const b = e.target.closest('[data-repl]'); if (!b) return;
+        const act = b.dataset.repl, id = b.dataset.id;
+        if (act === 'switch') { viewKey = id; await syncTeacherPortalData(); return; }
+        if (act === 'reject') {
+          const r = incomingRepl.find(x => x.leave_id === id); if (!r) return;
+          txDialog(`<div class="modal-head"><h2 class="modal-title">Reject replacement request</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
+            <div class="stu-meta">${escapeHtml(r.requester_name || 'Teacher')} · ${escapeHtml(r.class_name || '')}${r.section ? ' - ' + escapeHtml(r.section) : ''} · ${escapeHtml(r.from_date)}${r.to_date !== r.from_date ? ' → ' + escapeHtml(r.to_date) : ''}</div>
+            <div class="field"><label>Reason for rejecting *</label><textarea id="rj-reason" maxlength="300" placeholder="Write why you cannot cover this class"></textarea></div>
+            <div class="stu-meta">The reason goes to the Principal and the requesting teacher. Only the Principal can assign a new replacement.</div>
+            <div class="tx-err" id="rj-err"></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Cancel</button><button id="rj-ok" type="button" class="btn primary">Submit rejection</button></div>`);
+          document.getElementById('rj-ok').onclick = async () => {
+            const why = document.getElementById('rj-reason').value.trim();
+            if (why.length < 3) { document.getElementById('rj-err').textContent = 'Please write the reason.'; return; }
+            document.getElementById('rj-ok').disabled = true;
+            const { error } = await sb.rpc('respond_replacement', { p_leave_id: id, p_accept: false, p_reason: why });
+            if (error) { document.getElementById('rj-ok').disabled = false; document.getElementById('rj-err').textContent = error.message; return; }
+            txDlgClose(); showToast('Rejected. The Principal and the requesting teacher have been informed.'); await syncTeacherPortalData();
+          };
+          return;
+        }
+        if (act === 'accept') {
+          document.querySelectorAll('[data-repl]').forEach(x => x.disabled = true);
+          const { error } = await sb.rpc('respond_replacement', { p_leave_id: id, p_accept: true, p_reason: null });
+          if (error) { showToast(error.message, 'error'); await syncTeacherPortalData(); return; }
+          if (act === 'accept') {
+            await loadCoverageState(true);
+            const c = coverageList().find(r => r.leave_id === id);
+            if (c && c.from_date <= getISTNow().dateStr) viewKey = id;   // coverage is live today: open it at once
+            showToast(c && c.from_date > getISTNow().dateStr ? `Accepted. Coverage starts on ${c.from_date}.` : 'Accepted. You can now switch to the replacement class from the top bar.');
+          } else showToast('Request rejected. The teacher has been informed.');
+          await syncTeacherPortalData(); return;
+        }
+      });
+      // Class switcher in the header
+      document.addEventListener('click', async e => {
+        const b = e.target.closest('[data-view]'); if (!b || b.disabled) return;
+        if (b.dataset.view === viewKey) return;
+        viewKey = b.dataset.view; await syncTeacherPortalData();
+        showToast(viewKey === 'own' ? 'Showing your own class.' : 'Showing the replacement class.');
+      });
+
+      // =====================================================================
+      // SYLLABUS PROGRESS & SATURDAY TESTS
+      // =====================================================================
+      document.getElementById('syllabus-update-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const subject = document.getElementById('syl-subject').value.trim();
+        const chapter = document.getElementById('syl-chapter').value.trim();
+        const total = Math.max(1, Number(document.getElementById('syl-total').value || 1));
+        const completed = Math.max(0, Math.min(total, Number(document.getElementById('syl-completed').value || 0)));
+
+        if (!subject || !chapter) {
+          showToast('Subject and chapter title are required.', 'warn');
+          return;
+        }
+
+        const btn = document.getElementById('save-syllabus-btn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        try {
+          const { error } = await sb.from('syllabus_progress').insert([{
+            school_id: teacherRow.school_id,
+            class_name: assignedClassName || 'Class',
+            section: assignedSection || 'A',
+            subject,
+            chapter_title: chapter,
+            completed_chapters: completed,
+            total_chapters: total,
+            is_completed: completed >= total,
+            status_label: completed >= total ? 'Completed' : 'In Progress'
+          }]);
+
+          if (error) throw error;
+
+          document.getElementById('syl-chapter').value = '';
+          showToast('Syllabus progress saved.');
+          await syncTeacherPortalData();
+        } catch (err) {
+          showToast(`Syllabus save failed: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save Syllabus Progress';
+        }
+      });
+
+      function renderAcademicsView() {
+        const sylContainer = document.getElementById('syllabus-list-container');
+        if (!syllabusList.length) {
+          sylContainer.innerHTML = `<div class="empty-box">No syllabus entries recorded for your class yet.</div>`;
+        } else {
+          sylContainer.innerHTML = syllabusList.map(item => {
+            const pct = Math.round(((Number(item.completed_chapters) || 0) / Math.max(1, Number(item.total_chapters) || 1)) * 100);
+            return `
+              <div class="item-card">
+                <div style="min-width:0">
+                  <div class="stu-name">${escapeHtml(item.subject)} — ${escapeHtml(item.chapter_title)}</div>
+                  <div class="stu-meta tabular-nums">${escapeHtml(item.class_name)} - ${escapeHtml(item.section)} · ${escapeHtml(item.completed_chapters)}/${escapeHtml(item.total_chapters)} chapters (${escapeHtml(pct)}%)</div>
+                </div>
+                <span class="badge ${pct >= 100 ? 'ok' : 'warn'}">${escapeHtml(pct >= 100 ? 'Completed' : (item.status_label || 'In Progress'))}</span>
+              </div>
+            `;
+          }).join('');
+        }
+        renderTestsTab();
+      }
+
+      /* ===== Tiny offline QR encoder (byte mode, error-correction level M, versions 1-10) ===== */
+      const QR = (() => {
+        const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+        const NUM_BLOCKS    = [0,  1,  1,  1,  2,  2,  4,  4,  4,  5,  5];
+        const gfMul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+        const rsDivisor = degree => {
+          const r = new Array(degree - 1).fill(0); r.push(1);
+          let root = 1;
+          for (let i = 0; i < degree; i++) {
+            for (let j = 0; j < r.length; j++) { r[j] = gfMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+            root = gfMul(root, 0x02);
+          }
+          return r;
+        };
+        const rsRemainder = (data, div) => {
+          const r = div.map(() => 0);
+          for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= gfMul(c, f); }); }
+          return r;
+        };
+        const rawModules = v => {
+          let r = (16 * v + 128) * v + 64;
+          if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+          return r;
+        };
+        const dataCodewords = v => Math.floor(rawModules(v) / 8) - ECC_PER_BLOCK[v] * NUM_BLOCKS[v];
+        const alignPos = v => {
+          if (v === 1) return [];
+          const n = Math.floor(v / 7) + 2, size = v * 4 + 17;
+          const step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2;
+          const res = [6];
+          for (let pos = size - 7; res.length < n; pos -= step) res.splice(1, 0, pos);
+          return res;
+        };
+        const bit = (x, i) => ((x >>> i) & 1) !== 0;
+
+        function encode(text) {
+          const bytes = Array.from(new TextEncoder().encode(String(text)));
+          let ver = 1;
+          for (; ver <= 10; ver++) {
+            const cc = ver < 10 ? 8 : 16;
+            if (4 + cc + bytes.length * 8 <= dataCodewords(ver) * 8) break;
+          }
+          if (ver > 10) throw new Error('QR data too long');
+          const cap = dataCodewords(ver);
+          const bits = [];
+          const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+          put(0x4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+          put(0, Math.min(4, cap * 8 - bits.length));
+          while (bits.length % 8) bits.push(0);
+          for (let pad = 0xEC; bits.length < cap * 8; pad ^= 0xEC ^ 0x11) put(pad, 8);
+          const data = [];
+          for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+
+          // blocks + error correction + interleave
+          const nb = NUM_BLOCKS[ver], eccLen = ECC_PER_BLOCK[ver];
+          const rawCw = Math.floor(rawModules(ver) / 8);
+          const shortCount = nb - (rawCw % nb), shortLen = Math.floor(rawCw / nb);
+          const blocks = [], div = rsDivisor(eccLen);
+          for (let i = 0, k = 0; i < nb; i++) {
+            const dat = data.slice(k, k + shortLen - eccLen + (i < shortCount ? 0 : 1));
+            k += dat.length;
+            const ecc = rsRemainder(dat, div);
+            if (i < shortCount) dat.push(0);
+            blocks.push(dat.concat(ecc));
+          }
+          const all = [];
+          for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - eccLen || j >= shortCount) all.push(b[i]); });
+
+          // matrix
+          const size = ver * 4 + 17;
+          const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+          const fn  = Array.from({ length: size }, () => new Array(size).fill(false));
+          const setFn = (x, y, d) => { mod[y][x] = d; fn[y][x] = true; };
+          for (let i = 0; i < size; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+          const finder = (cx, cy) => {
+            for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+              const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+              if (x >= 0 && x < size && y >= 0 && y < size) setFn(x, y, d !== 2 && d !== 4);
+            }
+          };
+          finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+          const ap = alignPos(ver);
+          ap.forEach((ay, i) => ap.forEach((ax, j) => {
+            if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) return;
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setFn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+          }));
+          const drawFormat = mask => {
+            const d = (0 << 3) | mask; let rem = d;
+            for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+            const b = ((d << 10) | rem) ^ 0x5412;
+            for (let i = 0; i <= 5; i++) setFn(8, i, bit(b, i));
+            setFn(8, 7, bit(b, 6)); setFn(8, 8, bit(b, 7)); setFn(7, 8, bit(b, 8));
+            for (let i = 9; i < 15; i++) setFn(14 - i, 8, bit(b, i));
+            for (let i = 0; i < 8; i++) setFn(size - 1 - i, 8, bit(b, i));
+            for (let i = 8; i < 15; i++) setFn(8, size - 15 + i, bit(b, i));
+            setFn(8, size - 8, true);
+          };
+          drawFormat(0);
+          if (ver >= 7) {
+            let rem = ver;
+            for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+            const b = (ver << 12) | rem;
+            for (let i = 0; i < 18; i++) { const c = bit(b, i), a = size - 11 + (i % 3), k = Math.floor(i / 3); setFn(a, k, c); setFn(k, a, c); }
+          }
+          // data placement
+          let bi = 0;
+          for (let right = size - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+              const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+              if (!fn[y][x] && bi < all.length * 8) { mod[y][x] = bit(all[bi >>> 3], 7 - (bi & 7)); bi++; }
+            }
+          }
+          const applyMask = m => {
+            for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+              if (fn[y][x]) continue;
+              const inv = [(x + y) % 2 === 0, y % 2 === 0, x % 3 === 0, (x + y) % 3 === 0,
+                (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x * y) % 2 + (x * y) % 3 === 0,
+                ((x * y) % 2 + (x * y) % 3) % 2 === 0, ((x + y) % 2 + (x * y) % 3) % 2 === 0][m];
+              if (inv) mod[y][x] = !mod[y][x];
+            }
+          };
+          const penalty = () => {
+            let p = 0;
+            const line = get => {
+              let run = 1;
+              for (let i = 1; i < size; i++) { if (get(i) === get(i - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+              const s = Array.from({ length: size }, (_, i) => (get(i) ? 1 : 0)).join('');
+              const pats = ['10111010000', '00001011101'];
+              pats.forEach(pt => { let k = s.indexOf(pt); while (k !== -1) { p += 40; k = s.indexOf(pt, k + 1); } });
+            };
+            for (let y = 0; y < size; y++) line(i => mod[y][i]);
+            for (let x = 0; x < size; x++) line(i => mod[i][x]);
+            for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) {
+              const c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3;
+            }
+            let dark = 0; mod.forEach(r => r.forEach(c => { if (c) dark++; }));
+            p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+            return p;
+          };
+          let best = 0, bestP = Infinity;
+          for (let m = 0; m < 8; m++) { applyMask(m); drawFormat(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } applyMask(m); }
+          applyMask(best); drawFormat(best);
+          return mod;
+        }
+        return { encode };
+      })();
+
+
+      /* ===== Saturday Test paper model, A4 renderer (canvas) and PDF writer ===== */
+      const PAGE_W = 1240, PAGE_H = 1754, PAGE_M = 90;           // A4 at 150 dpi
+      const PAPER_FONT = '"Times New Roman","Noto Serif","Liberation Serif","Noto Serif Kannada",serif';
+      const fmtMark = n => (Math.round(Number(n) * 100) / 100).toString();
+
+      function defaultPaper(test, schoolName) {
+        const blank = n => Array.from({ length: n }, () => ({ q: '' }));
+        return {
+          v: 1,
+          schoolName: schoolName || 'SCHOOL NAME',
+          subLine: '',
+          examTitle: 'SATURDAY TEST',
+          className: test.class_name || '',
+          section: test.section || '',
+          subject: test.subject || '',
+          time: '1 HOUR',
+          date: test.test_date || '',
+          instructions: ['All questions are compulsory.', 'Marks are indicated against each section.'],
+          sections: [
+            { key: 'A', title: 'FILL IN THE BLANKS', marks: 1, mcq: false, items: blank(5) },
+            { key: 'B', title: 'MULTIPLE CHOICE QUESTIONS', marks: 1, mcq: true, items: Array.from({ length: 5 }, () => ({ q: '', opts: ['', '', '', ''] })) },
+            { key: 'C', title: 'SHORT ANSWER QUESTIONS', marks: 2, mcq: false, items: blank(5) },
+            { key: 'D', title: 'WORD PROBLEM', marks: 5, mcq: false, items: blank(1) }
+          ]
+        };
+      }
+      const paperTotal = p => p.sections.reduce((t, s) => t + (Number(s.marks) || 0) * s.items.length, 0);
+      const sectionHeading = s => {
+        const n = s.items.length, m = Number(s.marks) || 0;
+        return `SECTION ${s.key} — ${String(s.title || '').toUpperCase()} (${n} × ${fmtMark(m)} = ${fmtMark(n * m)} Marks)`;
+      };
+
+      /** Plain-text version (what the Principal reads when reviewing). */
+      function paperToText(p) {
+        const out = [`${String(p.schoolName).toUpperCase()}`];
+        if (p.subLine) out.push(p.subLine);
+        out.push(`${p.examTitle} | CLASS: ${p.className} - ${p.section} | SUBJECT: ${p.subject}`);
+        out.push(`TIME: ${p.time} | MAXIMUM MARKS: ${fmtMark(paperTotal(p))}`, '', 'GENERAL INSTRUCTIONS:');
+        p.instructions.filter(Boolean).forEach((t, i) => out.push(`${i + 1}. ${t}`));
+        let n = 0;
+        p.sections.forEach(s => {
+          out.push('', sectionHeading(s));
+          s.items.forEach(it => {
+            n++; out.push(`${n}. ${it.q}`);
+            if (s.mcq) out.push('   ' + ['a', 'b', 'c', 'd'].map((l, i) => `(${l}) ${it.opts[i] || ''}`).join('    '));
+          });
+        });
+        return out.join('\n');
+      }
+
+      function wrapLines(ctx, text, maxW) {
+        const lines = [];
+        String(text || '').split('\n').forEach(par => {
+          const words = par.split(/\s+/).filter(Boolean);
+          if (!words.length) { lines.push(''); return; }
+          let cur = '';
+          words.forEach(w => {
+            const t = cur ? cur + ' ' + w : w;
+            if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+          });
+          lines.push(cur);
+        });
+        return lines;
+      }
+      function drawQr(ctx, matrix, x, y, size) {
+        const quiet = 2, n = matrix.length, cell = size / (n + quiet * 2);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x, y, size, size); ctx.fillStyle = '#000';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (matrix[r][c]) ctx.fillRect(x + (c + quiet) * cell, y + (r + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+
+      /** Common page helper */
+      function pageKit() {
+        const pages = [];
+        const k = { pages, c: null, ctx: null, y: 0 };
+        k.newPage = () => {
+          const c = document.createElement('canvas'); c.width = PAGE_W; c.height = PAGE_H;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PAGE_W, PAGE_H); ctx.fillStyle = '#000';
+          k.c = c; k.ctx = ctx; k.y = PAGE_M; pages.push(c);
+        };
+        k.ensure = h => { if (k.y + h > PAGE_H - PAGE_M - 20) k.newPage(); };
+        k.font = (px, bold) => { k.ctx.font = `${bold ? 'bold ' : ''}${px}px ${PAPER_FONT}`; };
+        k.footer = label => {
+          pages.forEach((c, i) => {
+            const g = c.getContext('2d'); g.fillStyle = '#555'; g.font = `20px ${PAPER_FONT}`; g.textAlign = 'center';
+            g.fillText(`${label ? label + '  ·  ' : ''}Page ${i + 1} of ${pages.length}`, PAGE_W / 2, PAGE_H - 40); g.textAlign = 'left'; g.fillStyle = '#000';
+          });
+        };
+        k.newPage();
+        return k;
+      }
+
+      /** Structured paper -> canvases. o = { student:{name,roll}, qr: matrix|null, paperId } */
+      function paperPages(p, o = {}) {
+        const k = pageKit();
+        let ctx = k.ctx;
+        const W = PAGE_W - PAGE_M * 2;
+        // --- header (QR box top-right) ---
+        const boxW = 250, boxX = PAGE_W - PAGE_M - boxW, boxY = PAGE_M - 20;
+        const hx0 = PAGE_M, hx1 = boxX - 20, hcx = (hx0 + hx1) / 2, hw = hx1 - hx0;
+        ctx.textAlign = 'center';
+        let fs = 54; k.font(fs, true);
+        const sname = String(p.schoolName || '').toUpperCase();
+        while (ctx.measureText(sname).width > hw && fs > 28) { fs -= 2; k.font(fs, true); }
+        let y = PAGE_M + 40; ctx.fillText(sname, hcx, y);
+        const centerLine = (txt, px, bold, gap) => {
+          if (!txt) return; k.font(px, bold);
+          wrapLines(ctx, txt, hw).forEach(l => { y += gap; ctx.fillText(l, hcx, y); });
+        };
+        centerLine(p.subLine, 28, false, 38);
+        centerLine(String(p.examTitle || '').toUpperCase(), 32, true, 44);
+        centerLine(`CLASS: ${String(p.className).replace(/^class\s*/i, '').toUpperCase()}${p.section ? ' - ' + p.section : ''} | SUBJECT: ${String(p.subject).toUpperCase()}`, 28, true, 42);
+        centerLine(`TIME: ${String(p.time).toUpperCase()} | MAXIMUM MARKS: ${fmtMark(paperTotal(p))}`, 28, true, 42);
+        ctx.textAlign = 'left';
+        // QR box
+        ctx.strokeStyle = '#888'; ctx.lineWidth = 2; ctx.strokeRect(boxX, boxY, boxW, 300);
+        if (o.qr) drawQr(ctx, o.qr, boxX + 10, boxY + 10, boxW - 20); else { k.font(20, false); ctx.fillText('QR', boxX + 100, boxY + 120); }
+        ctx.textAlign = 'center'; k.font(18, false);
+        ctx.fillText('SCAN FOR VALUATION', boxX + boxW / 2, boxY + 268);
+        ctx.fillText(`PAPER ID: ${o.paperId || '—'}`, boxX + boxW / 2, boxY + 290);
+        ctx.textAlign = 'left';
+        y = Math.max(y, boxY + 300) + 50; k.y = y;
+        // --- student row ---
+        k.font(26, false);
+        const cols = [['Name:', 0.40, (o.student && o.student.name) || ''], ['Roll No.:', 0.20, (o.student && o.student.roll) || ''], ['Date:', 0.22, p.date || ''], ['Section:', 0.12, p.section || '']];
+        let x = PAGE_M; const gap = (W - W * cols.reduce((a, c) => a + c[1], 0)) / (cols.length - 1);
+        cols.forEach(([lab, frac, val]) => {
+          const w = W * frac; k.font(26, false); ctx.fillText(lab, x, k.y);
+          const lw = ctx.measureText(lab).width + 8;
+          ctx.beginPath(); ctx.moveTo(x + lw, k.y + 4); ctx.lineTo(x + w, k.y + 4); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
+          if (val) { k.font(24, false); ctx.fillText(String(val), x + lw + 8, k.y - 2); }
+          x += w + gap;
+        });
+        k.y += 28;
+        [0, 6].forEach(d => { ctx.beginPath(); ctx.moveTo(PAGE_M, k.y + d); ctx.lineTo(PAGE_W - PAGE_M, k.y + d); ctx.lineWidth = 2; ctx.strokeStyle = '#777'; ctx.stroke(); });
+        k.y += 44;
+        // --- instructions ---
+        const ins = (p.instructions || []).filter(Boolean);
+        if (ins.length) {
+          k.ensure(60); k.ctx = k.ctx; ctx = k.ctx; k.font(28, true); ctx.fillText('GENERAL INSTRUCTIONS:', PAGE_M, k.y); k.y += 38;
+          k.font(26, false);
+          ins.forEach((t, i) => wrapLines(ctx, `${i + 1}. ${t}`, W).forEach(l => { k.ensure(36); ctx = k.ctx; k.font(26, false); ctx.fillText(l, PAGE_M, k.y); k.y += 34; }));
+          k.y += 6; ctx.beginPath(); ctx.moveTo(PAGE_M, k.y); ctx.lineTo(PAGE_W - PAGE_M, k.y); ctx.lineWidth = 2; ctx.strokeStyle = '#777'; ctx.stroke(); k.y += 46;
+        }
+        // --- sections ---
+        let n = 0;
+        p.sections.forEach(s => {
+          k.ensure(110); ctx = k.ctx; k.font(28, true);
+          wrapLines(ctx, sectionHeading(s), W).forEach(l => { ctx.fillText(l, PAGE_M, k.y); k.y += 38; });
+          k.y += 4;
+          s.items.forEach(it => {
+            n++;
+            k.font(26, false); ctx = k.ctx;
+            const qLines = wrapLines(ctx, it.q, W - 80);
+            const optRows = [];
+            if (s.mcq) {
+              const opts = ['a', 'b', 'c', 'd'].map((l, i) => `(${l}) ${it.opts[i] || ''}`);
+              const mx = Math.max(...opts.map(t => ctx.measureText(t).width));
+              if (mx * 4 + 60 <= W - 80) optRows.push({ cols: 4, opts });
+              else if (mx * 2 + 40 <= W - 80) { optRows.push({ cols: 2, opts: opts.slice(0, 2) }, { cols: 2, opts: opts.slice(2) }); }
+              else opts.forEach(t => optRows.push({ cols: 1, opts: [t] }));
+            }
+            k.ensure(qLines.length * 36 + optRows.length * 34 + 20); ctx = k.ctx; k.font(26, false);
+            ctx.fillText(`${n}.`, PAGE_M + 16, k.y);
+            qLines.forEach(l => { ctx.fillText(l, PAGE_M + 80, k.y); k.y += 36; });
+            optRows.forEach(r => { const cw = (W - 80) / r.cols; r.opts.forEach((t, i) => ctx.fillText(t, PAGE_M + 80 + i * cw, k.y)); k.y += 34; });
+            k.y += 8;
+          });
+          k.y += 14;
+        });
+        k.ensure(60); ctx = k.ctx; k.font(28, true); ctx.textAlign = 'center';
+        ctx.fillText('--- END OF QUESTION PAPER ---', PAGE_W / 2, k.y + 10); ctx.textAlign = 'left';
+        k.footer(o.footer || '');
+        return k.pages;
+      }
+
+      /** Principal-written (plain text) paper -> canvases. */
+      function textPaperPages(t, schoolName, text, o = {}) {
+        const k = pageKit(); let ctx = k.ctx; const W = PAGE_W - PAGE_M * 2;
+        const boxW = 250, boxX = PAGE_W - PAGE_M - boxW, boxY = PAGE_M - 20, hw = boxX - 20 - PAGE_M, hcx = PAGE_M + hw / 2;
+        ctx.textAlign = 'center'; let fs = 54; k.font(fs, true);
+        const sname = String(schoolName || '').toUpperCase();
+        while (ctx.measureText(sname).width > hw && fs > 28) { fs -= 2; k.font(fs, true); }
+        ctx.fillText(sname, hcx, PAGE_M + 40);
+        k.font(32, true); ctx.fillText('SATURDAY TEST', hcx, PAGE_M + 90);
+        k.font(28, true); ctx.fillText(`CLASS: ${String(t.class_name).replace(/^class\s*/i, '').toUpperCase()} - ${t.section} | SUBJECT: ${String(t.subject).toUpperCase()}`, hcx, PAGE_M + 134);
+        ctx.fillText(`MAXIMUM MARKS: ${fmtMark(t.max_marks || 0)}`, hcx, PAGE_M + 176); ctx.textAlign = 'left';
+        ctx.strokeStyle = '#888'; ctx.lineWidth = 2; ctx.strokeRect(boxX, boxY, boxW, 300);
+        if (o.qr) drawQr(ctx, o.qr, boxX + 10, boxY + 10, boxW - 20);
+        ctx.textAlign = 'center'; k.font(18, false); ctx.fillText('SCAN FOR VALUATION', boxX + boxW / 2, boxY + 268); ctx.fillText(`PAPER ID: ${o.paperId || '—'}`, boxX + boxW / 2, boxY + 290); ctx.textAlign = 'left';
+        k.y = boxY + 340; k.font(26, false);
+        ctx.fillText('Name: ____________________________', PAGE_M, k.y); ctx.fillText('Roll No.: ________', PAGE_M + 560, k.y); ctx.fillText(`Date: ${t.test_date || '__________'}`, PAGE_M + 840, k.y);
+        if (o.student) { k.font(24, false); ctx.fillText(o.student.name || '', PAGE_M + 90, k.y - 4); ctx.fillText(String(o.student.roll || ''), PAGE_M + 690, k.y - 4); }
+        k.y += 50; k.font(26, false);
+        wrapLines(ctx, text, W).forEach(l => { k.ensure(36); ctx = k.ctx; k.font(26, false); ctx.fillText(l, PAGE_M, k.y); k.y += 36; });
+        k.footer(o.footer || '');
+        return k.pages;
+      }
+
+      /** Valuation report table -> canvases. rep = { school, title, className, section, subject, date, paperName, total, rows:[{roll,name,obtained,pct,tag}] } */
+      function reportPages(rep) {
+        const k = pageKit(); let ctx = k.ctx; const W = PAGE_W - PAGE_M * 2;
+        ctx.textAlign = 'center'; k.font(46, true); ctx.fillText(String(rep.school || '').toUpperCase(), PAGE_W / 2, k.y + 30);
+        k.font(30, true); ctx.fillText('SATURDAY TEST — VALUATION REPORT', PAGE_W / 2, k.y + 78);
+        k.font(26, false); ctx.fillText(`${rep.className}${rep.section ? ' - ' + rep.section : ''}  |  ${rep.subject}  |  Test date: ${rep.date}`, PAGE_W / 2, k.y + 118);
+        ctx.textAlign = 'left'; k.y += 170;
+        const cols = [['Roll', 90], ['Student', 330], ['Question Paper', 280], ['Total', 100], ['Obtained', 130], ['%', 90], ['Status', 130]];
+        const sum = cols.reduce((a, c) => a + c[1], 0), sc = W / sum; const xs = []; let acc = PAGE_M;
+        cols.forEach(c => { xs.push(acc); acc += c[1] * sc; });
+        const head = () => {
+          ctx = k.ctx; k.font(24, true); ctx.fillStyle = '#eee'; ctx.fillRect(PAGE_M, k.y - 30, W, 44); ctx.fillStyle = '#000';
+          cols.forEach((c, i) => ctx.fillText(c[0], xs[i] + 8, k.y));
+          k.y += 14; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(PAGE_M, k.y - 44, W, 44); k.y += 38;
+        };
+        head();
+        rep.rows.forEach(r => {
+          if (k.y + 40 > PAGE_H - PAGE_M - 30) { k.newPage(); k.y = PAGE_M + 40; head(); }
+          ctx = k.ctx; k.font(24, false);
+          const clip = (t, w) => { let s = String(t); while (ctx.measureText(s).width > w - 14 && s.length > 1) s = s.slice(0, -1); return s; };
+          const cells = [r.roll, r.name, rep.paperName, fmtMark(rep.total), fmtMark(r.obtained), Math.round(r.pct * 10) / 10 + '%', r.tag];
+          cells.forEach((c, i) => { if (i === 6) k.font(24, true); ctx.fillText(clip(c, cols[i][1] * sc), xs[i] + 8, k.y); });
+          ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(PAGE_M, k.y + 14); ctx.lineTo(PAGE_W - PAGE_M, k.y + 14); ctx.stroke(); k.y += 44;
+        });
+        k.footer(`Report · ${rep.paperName}`);
+        return k.pages;
+      }
+
+      /** Canvases -> PDF Blob (A4, one JPEG image per page). */
+      function toJpeg(c, q) {
+        const bin = atob(c.toDataURL('image/jpeg', q || 0.9).split(',')[1]), jpg = new Uint8Array(bin.length);
+        for (let j = 0; j < bin.length; j++) jpg[j] = bin.charCodeAt(j);
+        return { jpg, width: c.width, height: c.height, isJpeg: true };
+      }
+      function canvasesToPdf(canvases, q) {
+        const enc = new TextEncoder(), chunks = []; let len = 0; const offsets = [];
+        const push = d => { const u = typeof d === 'string' ? enc.encode(d) : d; chunks.push(u); len += u.length; };
+        const obj = (id, fn) => { offsets[id] = len; push(`${id} 0 obj\n`); fn(); push('\nendobj\n'); };
+        const n = canvases.length;
+        push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+        obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+        obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${canvases.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`));
+        canvases.forEach((c, i) => {
+          const pg = 3 + i * 3, ct = pg + 1, im = pg + 2;
+          const jp = c.jpg ? c : toJpeg(c, q), jpg = jp.jpg;
+          obj(pg, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+          const content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+          obj(ct, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+          obj(im, () => { push(`<< /Type /XObject /Subtype /Image /Width ${jp.width} /Height ${jp.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream'); });
+        });
+        const xref = len, total = 3 + n * 3;
+        push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+        for (let i = 1; i < total; i++) push(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+
+      // =====================================================================
+      // SATURDAY TESTS MODULE  (tests tab, paper setter, PDF, valuation, archive, delete)
+      // =====================================================================
+      const $x = id => document.getElementById(id);
+      const TX = { P: null, test: null, ro: false, V: null, tab: 'edit' };
+      const txLive = () => {
+        const cov = currentCover();
+        return testList.filter(t => !t.deleted_at && (!cov || (cov.includes_saturday && t.test_date >= cov.from_date && t.test_date <= cov.to_date)));
+      };
+      const txIsReal = t => !!(t.question_paper && !/^Draft Saturday test generated/.test(t.question_paper));
+      const txPid = t => String(t.id).replace(/-/g, '').slice(0, 8).toUpperCase();
+      const txTotal = t => Number((t.paper_json && t.paper_json.totalMarks) || t.max_marks || 0);
+      const txFile = (t, what) => `${what}-${String(t.subject).replace(/[^A-Za-z0-9]+/g, '-')}-${String(t.class_name).replace(/[^A-Za-z0-9]+/g, '')}${t.section}-${t.test_date || 'nodate'}`;
+      function txPhone() {
+        let d = String(schoolRow?.phone || '').replace(/\D/g, '');
+        if (!d) { try { d = localStorage.getItem('sat_pr_phone') || ''; } catch (e) { } }
+        if (d.length === 10) d = '91' + d;
+        return d;
+      }
+      function txOv(id, html) {
+        let el = $x(id);
+        if (!el) { el = document.createElement('div'); el.id = id; el.className = 'tx-ov'; document.body.appendChild(el); }
+        el.innerHTML = html; el.hidden = false; return el;
+      }
+      function txClose(id) { const el = $x(id); if (el) { el.hidden = true; el.innerHTML = ''; } }
+      function txDialog(html) {
+        let el = $x('tx-dlg');
+        if (!el) { el = document.createElement('div'); el.id = 'tx-dlg'; el.className = 'modal-backdrop'; document.body.appendChild(el); }
+        el.innerHTML = `<div class="modal-card">${html}</div>`; el.hidden = false; return el;
+      }
+      const txDlgClose = () => { const el = $x('tx-dlg'); if (el) { el.hidden = true; el.innerHTML = ''; } };
+      const txTick = () => new Promise(r => setTimeout(r, 15));
+      function txPaperObj(t) {
+        if (!t.paper_json) return null;
+        try { return typeof t.paper_json === 'string' ? JSON.parse(t.paper_json) : t.paper_json; } catch (e) { return null; }
+      }
+      function txQrFor(t, roll) {
+        const subj = String(t.subject || '').replace(/\|/g, ' ');
+        return QR.encode(['S1', t.id, roll == null || roll === '' ? '-' : String(roll), subj, fmtMark(txTotal(t)), String(t.school_id || '').slice(0, 8)].join('|'));
+      }
+      function txNextSaturday() {
+        const d = new Date(getISTNow().dateStr + 'T00:00:00');
+        d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      // ---------------- Tests tab ----------------
+      function txState(t) {
+        if (t.principal_approved) return 'approved';
+        if (t.status_label === 'Rejected') return 'rejected';
+        if (t.teacher_reviewed && txIsReal(t)) return 'submitted';
+        return 'draft';
+      }
+      function txCard(t) {
+        const st = txState(t);
+        const badge = { approved: '<span class="badge ok">Approved</span>', submitted: '<span class="badge warn">Waiting for Principal</span>', rejected: '<span class="badge bad">Rejected</span>', draft: '<span class="badge warn">Paper needed</span>' }[st];
+        const id = escapeHtml(t.id);
+        const b = (act, label, cls = '') => `<button type="button" class="btn small ${cls}" data-tx="${act}" data-id="${id}">${label}</button>`;
+        let acts = '';
+        if (st === 'approved') acts = b('print', '📄 Paper PDF', 'primary') + b('val', '✅ Valuation', 'primary');
+        else if (st === 'submitted') acts = b('view', 'View Paper');
+        else if (st === 'rejected') acts = b('write', 'Edit &amp; Resubmit', 'primary');
+        else acts = b('write', 'Write Paper', 'primary');
+        acts += b('del', 'Delete', 'danger');
+        return `<div class="item-card" style="flex-wrap:wrap">
+          <div style="min-width:0;flex:1"><div class="stu-name">${escapeHtml(t.subject)} (${escapeHtml(t.class_name)} - ${escapeHtml(t.section)})</div>
+          <div class="stu-meta">Date: ${escapeHtml(t.test_date || '—')}${t.chapters_pages ? ' · ' + escapeHtml(t.chapters_pages) : ''}</div></div>${badge}
+          <div style="width:100%;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${acts}</div></div>`;
+      }
+      function renderTestsTab() {
+        const host = $x('tests-tab-host'); if (!host) return;
+        const today = getISTNow().dateStr, all = txLive(), cov = currentCover();
+        if (cov && !cov.includes_saturday) {
+          host.innerHTML = `<div class="panel"><div class="panel-head"><div><h2 class="panel-title">Saturday Tests</h2></div></div><div class="empty-box">This replacement covers weekdays only. Saturday Test duty stays with ${escapeHtml(cov.requester_name || 'the class teacher')}.</div></div>`;
+          return;
+        }
+        const upcoming = all.filter(t => !t.test_date || t.test_date >= today).sort((a, b) => String(a.test_date).localeCompare(String(b.test_date)));
+        const past = all.filter(t => t.test_date && t.test_date < today);
+        const dates = [...new Set(past.map(t => t.test_date))].sort().reverse();
+        const sel = TX.archDate || '';
+        const shown = sel ? past.filter(t => t.test_date === sel) : [];
+        host.innerHTML = `
+          <div class="panel"><div class="panel-head"><div><h2 class="panel-title">Saturday Tests</h2><p class="panel-sub">Today &amp; upcoming tests of your class</p></div>
+            <button type="button" class="btn small primary" data-tx="new">＋ New Test</button></div>
+            <div class="item-stack">${upcoming.length ? upcoming.map(txCard).join('') : '<div class="empty-box">No upcoming Saturday test. Tap “New Test” to create one.</div>'}</div></div>
+          <div class="panel"><div class="panel-head"><div><h2 class="panel-title">Test Archive</h2><p class="panel-sub">Tests whose date is over are kept here. Pick a date to open the paper.</p></div></div>
+            <div class="field" style="margin-bottom:10px"><label for="tx-arch-date">Test date</label><input id="tx-arch-date" type="date" value="${escapeHtml(sel)}" max="${escapeHtml(today)}"></div>
+            ${dates.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${dates.slice(0, 12).map(d => `<button type="button" class="btn small ${d === sel ? 'primary' : ''}" data-tx="arch" data-id="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}</div>` : ''}
+            <div class="item-stack">${sel ? (shown.length ? shown.map(txCard).join('') : '<div class="empty-box">No test on this date.</div>') : `<div class="empty-box">${past.length ? 'Choose a date above to see its tests.' : 'No past tests yet.'}</div>`}</div></div>`;
+        const di = $x('tx-arch-date'); if (di) di.onchange = () => { TX.archDate = di.value; renderTestsTab(); };
+      }
+      document.addEventListener('click', e => {
+        const b = e.target.closest('[data-tx]'); if (!b) return;
+        const act = b.dataset.tx, id = b.dataset.id;
+        if (act === 'new') return txNewDialog();
+        if (act === 'arch') { TX.archDate = id; return renderTestsTab(); }
+        const t = testList.find(x => String(x.id) === id); if (!t) return;
+        if (act === 'write') return openSetter(t, false);
+        if (act === 'view') return openSetter(t, true);
+        if (act === 'print') return txPrintDialog(t);
+        if (act === 'val') return openValuation(t);
+        if (act === 'del') return txDeleteDialog(t);
+      });
+
+      function txNewDialog() {
+        if (!assignedClassName) { showToast('No class is assigned to you yet.', 'warn'); return; }
+        txDialog(`<div class="modal-head"><h2 class="modal-title">New Saturday Test</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
+          <p style="margin:0;font-size:12px;color:var(--muted)">Class ${escapeHtml(assignedClassName)} - ${escapeHtml(assignedSection)}</p>
+          <div class="field"><label>Subject *</label><input id="txn-sub" maxlength="80" placeholder="e.g. Mathematics"></div>
+          <div class="field"><label>Test date *</label><input id="txn-date" type="date" value="${txNextSaturday()}"></div>
+          <div class="field"><label>Chapters / pages</label><input id="txn-ch" maxlength="200" placeholder="e.g. Ch 4 to Ch 6"></div>
+          <div class="tx-err" id="txn-err"></div>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Cancel</button><button id="txn-ok" type="button" class="btn primary">Create &amp; Write Paper</button></div>`);
+        $x('txn-ok').onclick = async () => {
+          const sub = $x('txn-sub').value.trim(), date = $x('txn-date').value, ch = $x('txn-ch').value.trim();
+          if (sub.length < 2) { $x('txn-err').textContent = 'Enter the subject.'; return; }
+          if (!date) { $x('txn-err').textContent = 'Choose the date.'; return; }
+          $x('txn-ok').disabled = true;
+          const { data, error } = await sb.rpc('create_saturday_test', { p_subject: sub, p_date: date, p_chapters: ch, p_class: assignedClassName, p_section: assignedSection });
+          if (error) { $x('txn-ok').disabled = false; $x('txn-err').textContent = error.message; return; }
+          txDlgClose(); await syncTeacherPortalData();
+          const t = testList.find(x => String(x.id) === String(data));
+          if (t) openSetter(t, false); else showToast('Test created.');
+        };
+      }
+      function txDeleteDialog(t) {
+        txDialog(`<div class="modal-head"><h2 class="modal-title">Delete this test?</h2></div>
+          <p style="margin:0;font-size:13px;line-height:1.6">${escapeHtml(t.subject)} · ${escapeHtml(t.class_name)} - ${escapeHtml(t.section)} · ${escapeHtml(t.test_date || '')}<br>The paper will be removed from your list and the <b>Principal will be notified</b> that you deleted it.</p>
+          <div class="tx-err" id="txd-err"></div>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Keep</button><button id="txd-ok" type="button" class="btn primary">Yes, delete</button></div>`);
+        $x('txd-ok').onclick = async () => {
+          $x('txd-ok').disabled = true;
+          const { error } = await sb.rpc('delete_saturday_test', { p_test_id: t.id });
+          if (error) { $x('txd-ok').disabled = false; $x('txd-err').textContent = error.message; return; }
+          txDlgClose(); showToast('Test deleted. Principal has been notified.'); await syncTeacherPortalData();
+        };
+      }
+      window.txDlgClose = txDlgClose;
+
+      // ---------------- Paper setter ----------------
+      function txSaveDraft() { try { localStorage.setItem('sat_draft_' + TX.test.id, JSON.stringify(TX.P)); } catch (e) { } }
+      function openSetter(t, ro) {
+        TX.test = t; TX.ro = !!ro; TX.tab = 'edit';
+        let P = txPaperObj(t);
+        if (!ro) { try { const d = localStorage.getItem('sat_draft_' + t.id); if (d) P = JSON.parse(d); } catch (e) { } }
+        if (!P && ro && txIsReal(t)) { TX.P = null; return renderSetter(); }
+        if (!P) { P = defaultPaper(t, schoolRow?.name); P.sections = P.sections.filter(x => x.key === 'A' || x.key === 'B'); }
+        P.className = t.class_name; P.section = t.section; P.date = t.test_date || P.date; P.subject = t.subject;
+        TX.P = P; renderSetter();
+      }
+      function renderSetter() {
+        const t = TX.test, P = TX.P, ro = TX.ro, keepY = ($x('tx-set') || {}).scrollTop || 0;
+        const dis = ro ? 'disabled' : '';
+        let body;
+        if (!P) body = `<div class="tx-card"><h3>Paper</h3><pre style="white-space:pre-wrap;font:13px/1.6 Georgia,serif;margin:0">${escapeHtml(t.question_paper || '')}</pre></div>`;
+        else if (TX.tab === 'preview') body = '<div class="tx-prev" id="tx-prev"><div class="empty-box">Preparing preview…</div></div>';
+        else {
+          const f = (label, key, ph = '') => `<div class="field"><label>${label}</label><input data-p="${key}" value="${escapeHtml(P[key] || '')}" placeholder="${ph}" ${dis}></div>`;
+          body = `<div class="tx-card"><h3>Paper details</h3>
+            <div class="field"><label>School name</label><input data-p="schoolName" value="${escapeHtml(P.schoolName)}" ${dis}></div>
+            ${f('Sub-line (optional)', 'subLine', 'e.g. Affiliated to State Board')}
+            <div class="tx-grid">${f('Exam title', 'examTitle')}${f('Time', 'time', 'e.g. 1 HOUR')}</div>
+            <div class="tx-grid"><div class="field"><label>Class</label><input value="${escapeHtml(P.className)} - ${escapeHtml(P.section)}" disabled></div><div class="field"><label>Subject</label><input value="${escapeHtml(P.subject)}" disabled></div></div>
+            <div class="stu-meta">Total marks: <b id="tx-total">${fmtMark(paperTotal(P))}</b> · Date: ${escapeHtml(P.date || '')}</div></div>
+            <div class="tx-card"><h3>General instructions</h3>${P.instructions.map((x, i) => `<div class="tx-row tx-ins"><input data-ins="${i}" value="${escapeHtml(x)}" ${dis}>${ro ? '' : `<button type="button" class="btn small" data-set="delins" data-i="${i}">✕</button>`}</div>`).join('')}
+            ${ro ? '' : '<button type="button" class="btn small" data-set="addins">＋ Add instruction</button>'}</div>
+            ${P.sections.map((s, si) => `<div class="tx-card"><div class="tx-row"><h3 style="flex:1;margin:0">Section ${s.key} — ${escapeHtml(s.title)}</h3>${ro ? '' : `<button type="button" class="btn small" data-set="delsec" data-s="${si}">✕ Remove section</button>`}</div>
+              <div class="tx-row"><div class="field" style="width:130px"><label>Marks each</label><input type="number" min="0" step="0.5" data-sm="${si}" value="${s.marks}" ${dis}></div><div class="stu-meta">${s.items.length} × ${fmtMark(s.marks)} = <b>${fmtMark(s.items.length * (Number(s.marks) || 0))}</b></div></div>
+              ${s.items.map((it, qi) => `<div class="tx-q"><div class="tx-row"><b style="font-size:12px">Q${qi + 1}</b><span style="flex:1"></span>${ro ? '' : `<button type="button" class="btn small" data-set="delq" data-s="${si}" data-i="${qi}">Remove</button>`}</div>
+                <textarea data-s="${si}" data-i="${qi}" data-f="q" placeholder="Type the question" ${dis}>${escapeHtml(it.q)}</textarea>
+                ${s.mcq ? `<div class="tx-grid">${['a', 'b', 'c', 'd'].map((l, oi) => `<input data-s="${si}" data-i="${qi}" data-o="${oi}" value="${escapeHtml(it.opts[oi] || '')}" placeholder="Option (${l})" ${dis}>`).join('')}</div>` : ''}</div>`).join('')}
+              ${ro ? '' : `<button type="button" class="btn small" data-set="addq" data-s="${si}">＋ Add Question</button>`}</div>`).join('')}
+            ${(() => { if (ro) return ''; const have = P.sections.map(x => x.key), miss = defaultPaper(t, '').sections.filter(x => !have.includes(x.key)); return miss.length ? `<div class="tx-card"><h3>Add a section</h3><div class="tx-row" style="flex-wrap:wrap">${miss.map(x => `<button type="button" class="btn small" data-set="addsec" data-k="${x.key}">＋ Section ${x.key} — ${escapeHtml(x.title)}</button>`).join('')}</div></div>` : ''; })()}`;
+        }
+        const tabs = P && ro ? `<div class="tx-tabs"><button type="button" class="btn small ${TX.tab === 'edit' ? 'on' : ''}" data-set="tab" data-v="edit">Edit</button><button type="button" class="btn small ${TX.tab === 'preview' ? 'on' : ''}" data-set="tab" data-v="preview">A4 Preview</button></div>` : '';
+        const foot = ro || !P ? '' : `<div class="tx-foot"><button type="button" class="btn" data-set="tab" data-v="${TX.tab === 'preview' ? 'edit' : 'preview'}">${TX.tab === 'preview' ? 'Back to Edit' : 'A4 Preview'}</button><button type="button" class="btn" data-set="draft">Save Draft</button><button type="button" class="btn primary" data-set="submit">Submit to Principal</button></div>`;
+        const el = txOv('tx-set', `<div class="tx-bar"><h2>${escapeHtml(t.subject)} · ${escapeHtml(t.class_name)} - ${escapeHtml(t.section)}</h2><button type="button" class="btn small" data-set="close">✕ Close</button></div>
+          <div class="tx-body">${tabs}${ro ? '<div class="stu-meta">Submitted to the Principal. You can print it after approval.</div>' : '<div class="stu-meta">Write every question yourself. Nothing is generated automatically.</div>'}${body}</div>${foot}`);
+        el.scrollTop = keepY;
+        if (P && TX.tab === 'preview') txRenderPreview();
+      }
+      async function txRenderPreview() {
+        await txTick();
+        const pages = paperPages(TX.P, { qr: txQrFor({ ...TX.test, paper_json: { totalMarks: paperTotal(TX.P) } }, '-'), paperId: txPid(TX.test) });
+        const host = $x('tx-prev'); if (!host) return;
+        host.innerHTML = pages.map(c => `<img alt="page" src="${c.toDataURL('image/jpeg', 0.8)}">`).join('');
+      }
+      function txMarksTotal() { const el = $x('tx-total'); if (el) el.textContent = fmtMark(paperTotal(TX.P)); }
+      document.addEventListener('input', e => {
+        const el = e.target, P = TX.P; if (!P || !$x('tx-set') || $x('tx-set').hidden || TX.ro) return;
+        if (el.dataset.p) P[el.dataset.p] = el.value;
+        else if (el.dataset.ins !== undefined) P.instructions[+el.dataset.ins] = el.value;
+        else if (el.dataset.sm !== undefined) { P.sections[+el.dataset.sm].marks = el.value === '' ? 0 : Number(el.value); txMarksTotal(); }
+        else if (el.dataset.o !== undefined) P.sections[+el.dataset.s].items[+el.dataset.i].opts[+el.dataset.o] = el.value;
+        else if (el.dataset.f === 'q') P.sections[+el.dataset.s].items[+el.dataset.i].q = el.value;
+        else return;
+        txSaveDraft();
+      });
+      function txValidate(P) {
+        if (!String(P.schoolName).trim()) return 'School name is empty.';
+        if (!String(P.examTitle).trim()) return 'Exam title is empty.';
+        if (!String(P.time).trim()) return 'Time is empty.';
+        if (!P.sections.length) return 'Add at least one section.';
+        for (const s of P.sections) {
+          if (!(Number(s.marks) > 0)) return `Section ${s.key}: marks must be more than 0.`;
+          if (!s.items.length) return `Section ${s.key} has no question. Add one or set marks.`;
+          for (let i = 0; i < s.items.length; i++) {
+            const it = s.items[i];
+            if (!String(it.q).trim()) return `Section ${s.key}, Q${i + 1} is empty.`;
+            if (s.mcq && it.opts.some(o => !String(o).trim())) return `Section ${s.key}, Q${i + 1}: fill all four options.`;
+          }
+        }
+        if (paperTotal(P) <= 0) return 'Total marks must be more than 0.';
+        return '';
+      }
+      document.addEventListener('click', async e => {
+        const b = e.target.closest('[data-set]'); if (!b) return;
+        const P = TX.P, a = b.dataset.set;
+        if (a === 'close') { txClose('tx-set'); return; }
+        if (a === 'tab') { TX.tab = b.dataset.v; return renderSetter(); }
+        if (!P) return;
+        if (a === 'addins') P.instructions.push('');
+        else if (a === 'delins') P.instructions.splice(+b.dataset.i, 1);
+        else if (a === 'addq') { const s = P.sections[+b.dataset.s]; s.items.push(s.mcq ? { q: '', opts: ['', '', '', ''] } : { q: '' }); }
+        else if (a === 'delsec') {
+          if (P.sections.length <= 1) { showToast('At least one section is needed.', 'warn'); return; }
+          const sec = P.sections[+b.dataset.s];
+          if (sec.items.some(x => String(x.q).trim()) && !confirm(`Remove Section ${sec.key}? Its questions will be lost.`)) return;
+          P.sections.splice(+b.dataset.s, 1);
+        }
+        else if (a === 'addsec') {
+          const tpl = defaultPaper(TX.test, '').sections.find(x => x.key === b.dataset.k);
+          if (tpl && !P.sections.some(x => x.key === tpl.key)) { P.sections.push(tpl); P.sections.sort((x, y) => x.key.localeCompare(y.key)); }
+        }
+        else if (a === 'delq') { P.sections[+b.dataset.s].items.splice(+b.dataset.i, 1); }
+        else if (a === 'draft') { txSaveDraft(); showToast('Draft saved on this phone.'); return; }
+        else if (a === 'submit') {
+          const err = txValidate(P); if (err) { showToast(err, 'warn'); return; }
+          P.totalMarks = paperTotal(P); b.disabled = true; b.textContent = 'Submitting…';
+          const { error } = await sb.rpc('submit_saturday_test', { p_test_id: TX.test.id, p_paper: paperToText(P), p_paper_json: P });
+          b.disabled = false; b.textContent = 'Submit to Principal';
+          if (error) { showToast('Could not submit: ' + error.message, 'error'); return; }
+          try { localStorage.removeItem('sat_draft_' + TX.test.id); } catch (e2) { }
+          txClose('tx-set'); showToast('Paper submitted to the Principal.'); await syncTeacherPortalData(); return;
+        } else return;
+        txSaveDraft(); renderSetter();
+      });
+
+      // ---------------- PDF: paper ----------------
+      function txBuildPages(t, student) {
+        const P = txPaperObj(t), roll = student ? student.roll_no : '-';
+        const qr = txQrFor(t, roll), o = { qr, paperId: txPid(t), student: student ? { name: student.full_name, roll: student.roll_no } : null };
+        if (P) { P.date = t.test_date || P.date; return paperPages(P, o); }
+        return textPaperPages(t, schoolRow?.name, t.question_paper || '', o);
+      }
+      function txPrintDialog(t) {
+        if (!t.principal_approved) { showToast('Printing is allowed only after Principal approval.', 'warn'); return; }
+        if (!txIsReal(t)) { showToast('This test has no paper yet.', 'warn'); return; }
+        txDialog(`<div class="modal-head"><h2 class="modal-title">Paper PDF</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
+          <label style="display:flex;gap:8px;font-size:13px"><input type="radio" name="txm" value="blank" checked> Blank copy (one paper, to photocopy)</label>
+          <label style="display:flex;gap:8px;font-size:13px"><input type="radio" name="txm" value="stu"> One copy per student (${activeStudents.length}) — name, roll no. and personal QR filled</label>
+          <div class="stu-meta" id="txp-st"></div>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Cancel</button><button id="txp-ok" type="button" class="btn primary">Create PDF</button></div>`);
+        $x('txp-ok').onclick = async () => {
+          const mode = document.querySelector('input[name="txm"]:checked').value, st = $x('txp-st');
+          $x('txp-ok').disabled = true;
+          try {
+            await txTick();
+            let blob;
+            if (mode === 'blank') blob = canvasesToPdf(txBuildPages(t, null), 0.9);
+            else {
+              if (!activeStudents.length) throw new Error('No students in your class.');
+              const all = [];
+              for (let i = 0; i < activeStudents.length; i++) {
+                st.textContent = `Creating ${i + 1} of ${activeStudents.length}…`; await txTick();
+                txBuildPages(t, activeStudents[i]).forEach(c => all.push(toJpeg(c, 0.75)));
+              }
+              blob = canvasesToPdf(all);
+            }
+            txPdfResult(blob, txFile(t, mode === 'blank' ? 'Paper' : 'Papers-per-student') + '.pdf',
+              `Saturday Test paper — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`);
+          } catch (err) { $x('txp-ok').disabled = false; st.textContent = ''; showToast('Could not create PDF: ' + err.message, 'error'); }
+        };
+      }
+      function txPdfResult(blob, name, caption, extraHtml = '', afterBind) {
+        const url = URL.createObjectURL(blob), phone = txPhone(), file = new File([blob], name, { type: 'application/pdf' });
+        const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+        txDialog(`<div class="modal-head"><h2 class="modal-title">PDF ready</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
+          <div class="stu-meta">${escapeHtml(name)} · ${(blob.size / 1024 / 1024).toFixed(1)} MB</div>
+          <a class="btn primary" href="${url}" target="_blank" rel="noopener">👁 Open / Print</a>
+          ${canShare ? '<button id="txr-share" type="button" class="btn primary">📤 Share (choose WhatsApp → Principal)</button>' : ''}
+          <a class="btn" href="${url}" download="${escapeHtml(name)}">⬇ Download</a>
+          ${phone ? '' : '<div class="field"><label>Principal WhatsApp number (10 digits)</label><input id="txr-ph" inputmode="numeric" maxlength="10" placeholder="9876543210"></div>'}
+          <a id="txr-wa" class="btn" href="https://wa.me/${phone}?text=${encodeURIComponent(caption)}" target="_blank" rel="noopener">💬 Open Principal's WhatsApp chat</a>
+          <div class="stu-meta">In WhatsApp tap 📎 → Document and pick this PDF (it is in Downloads). “Share” sends the file directly.</div>${extraHtml}`);
+        const sh = $x('txr-share'); if (sh) sh.onclick = async () => { try { await navigator.share({ files: [file], title: name, text: caption }); } catch (e) { } };
+        const ph = $x('txr-ph');
+        if (ph) ph.oninput = () => { const d = ph.value.replace(/\D/g, '').slice(0, 10); ph.value = d; if (d.length === 10) { try { localStorage.setItem('sat_pr_phone', d); } catch (e) { } $x('txr-wa').href = `https://wa.me/91${d}?text=${encodeURIComponent(caption)}`; } };
+        if (afterBind) afterBind();
+      }
+
+      // ---------------- Valuation ----------------
+      const txCut = () => { try { return Math.min(100, Math.max(1, Number(localStorage.getItem('sat_cutoff')) || 50)); } catch (e) { return 50; } };
+      async function openValuation(t) {
+        if (!t.principal_approved) { showToast('Valuation is possible only for an approved paper.', 'warn'); return; }
+        if (!(txTotal(t) > 0)) { showToast('Total marks are not set for this test.', 'warn'); return; }
+        TX.V = { t, results: {}, cur: null, edit: false, tag: 'Good', manual: false, stream: null, timer: null, lastRaw: '', lastAt: 0, sentOpen: false };
+        txOv('tx-val', '<div class="tx-body"><div class="empty-box">Loading…</div></div>');
+        await txLoadResults(); renderVal();
+      }
+      async function txLoadResults() {
+        const V = TX.V, { data, error } = await sb.from('saturday_results').select('*').eq('test_id', V.t.id);
+        if (error) { showToast('Could not load results: ' + error.message, 'error'); return; }
+        V.results = {}; (data || []).forEach(r => { V.results[r.student_id] = r; });
+      }
+      function txStopScan() { const V = TX.V; if (!V) return; if (V.timer) clearTimeout(V.timer); V.timer = null; if (V.stream) V.stream.getTracks().forEach(tr => tr.stop()); V.stream = null; }
+      function txMarkErr(v, total) {
+        if (v === '' || v == null) return 'Enter the marks obtained.';
+        const n = Number(v); if (!isFinite(n)) return 'Enter a valid number.';
+        if (n < 0) return 'Marks cannot be negative.';
+        if (n > total) return `Marks cannot be more than ${fmtMark(total)}.`;
+        if (Math.round(n * 100) !== n * 100) return 'Use at most 2 decimals.';
+        return '';
+      }
+      const txTagFor = pct => (pct >= txCut() ? 'Good' : 'Bad');
+      function renderVal() {
+        const V = TX.V; if (!V) return; const t = V.t, total = txTotal(t), st = activeStudents;
+        const done = st.filter(s => V.results[s.id]), notDone = st.filter(s => !V.results[s.id]);
+        const active = done.filter(s => !V.results[s.id].sent_at), sent = done.filter(s => V.results[s.id].sent_at);
+        let cur = '';
+        if (V.cur) {
+          const s = V.cur, r = V.results[s.id];
+          const head = `<div class="tx-card"><h3>Confirm student</h3><div class="stu-name">${escapeHtml(s.full_name)}</div>
+            <div class="stu-meta">Roll No. ${escapeHtml(s.roll_no)} · ${escapeHtml(t.subject)} · Total ${fmtMark(total)}</div>
+            <button type="button" class="btn small" data-val="rescan">Wrong student – scan again</button></div>`;
+          if (r && !V.edit) cur = head + `<div class="tx-card" style="background:#fbefd5"><h3>Already marked</h3><div style="font-size:14px"><b>${fmtMark(r.marks_obtained)}</b> / ${fmtMark(r.max_marks)} · ${Math.round(r.percentage * 10) / 10}% · ${escapeHtml(r.tag)}</div>
+            <div class="tx-row"><button type="button" class="btn primary" data-val="editm">Edit Marks</button><button type="button" class="btn" data-val="keep">Keep Existing</button></div></div>`;
+          else cur = head + `<div class="tx-card"><h3>Marks</h3>
+            <div class="tx-grid"><div class="field"><label>Total marks (locked)</label><input value="${fmtMark(total)}" readonly></div>
+            <div class="field"><label>Marks obtained *</label><input id="val-m" type="number" inputmode="decimal" step="0.5" value="${r ? r.marks_obtained : ''}" placeholder="0"></div></div>
+            <div class="tx-err" id="val-err"></div>
+            <div class="tx-row"><span class="stu-meta" id="val-pct"></span><span style="flex:1"></span><button type="button" class="btn small" data-val="tag" data-v="Good" id="val-g">Good</button><button type="button" class="btn small" data-val="tag" data-v="Bad" id="val-b">Bad</button></div>
+            <button type="button" class="btn primary" data-val="done">✔ Done</button></div>`;
+        }
+        const row = s => { const r = V.results[s.id];
+          return `<tr><td>${escapeHtml(s.roll_no)}</td><td>${escapeHtml(s.full_name)}</td><td>${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)}</td><td>${Math.round(r.percentage * 10) / 10}%</td><td><span class="tx-tag ${r.tag === 'Good' ? 'good' : 'bad'}">${escapeHtml(r.tag)}</span></td>
+          <td style="white-space:nowrap"><button type="button" class="btn small" data-val="open" data-id="${escapeHtml(s.id)}">Edit</button> ${s.parent_phone && consentOk(s) ? `<button type="button" class="btn small" data-val="wa" data-id="${escapeHtml(s.id)}">WhatsApp</button>` : ''}</td></tr>`; };
+        const tbl = list => `<div style="overflow-x:auto"><table class="tx-table" style="min-width:430px"><tr><th>Roll</th><th>Student</th><th>Marks</th><th>%</th><th>Status</th><th></th></tr>${list.map(row).join('')}</table></div>`;
+        txOv('tx-val', `<div class="tx-bar"><h2>Valuation · ${escapeHtml(t.subject)} · ${escapeHtml(t.class_name)} - ${escapeHtml(t.section)}</h2><button type="button" class="btn small" data-val="close">✕ Close</button></div>
+          <div class="tx-body">
+          <div class="tx-kpis"><div class="tx-kpi"><b>${st.length}</b><span>Total</span></div><div class="tx-kpi"><b>${done.length}</b><span>Done</span></div><div class="tx-kpi"><b>${notDone.length}</b><span>Not done</span></div><div class="tx-kpi"><b>${sent.length}</b><span>Sent</span></div></div>
+          <div class="tx-card"><h3>Find student</h3>
+            <video id="val-video" class="tx-video" playsinline muted hidden></video>
+            <div class="tx-row"><button type="button" class="btn primary" data-val="scan">📷 Scan paper QR</button><button type="button" class="btn" data-val="stopscan">Stop camera</button></div>
+            <div class="tx-row"><input id="val-roll" inputmode="numeric" placeholder="or type Roll No."><button type="button" class="btn" data-val="roll">Open</button></div>
+            <div class="tx-row"><span class="stu-meta" style="flex:1">Good if percentage is at least</span><input id="val-cut" type="number" min="1" max="100" value="${txCut()}" style="width:80px"><span class="stu-meta">%</span></div></div>
+          ${cur}
+          <div class="tx-card"><h3>Done — ready to send (${active.length})</h3>${active.length ? tbl(active) : '<div class="stu-meta">Nothing waiting. Mark students to see them here.</div>'}
+            <button type="button" class="btn primary" data-val="send" ${active.length ? '' : 'disabled'}>📤 Send report PDF (${active.length})</button></div>
+          <div class="tx-card"><h3>Not done (${notDone.length})</h3>${notDone.length ? notDone.map(s => `<div class="tx-row"><span style="flex:1;font-size:13px">${escapeHtml(s.roll_no)}. ${escapeHtml(s.full_name)}</span><button type="button" class="btn small" data-val="open" data-id="${escapeHtml(s.id)}">Enter marks</button></div>`).join('') : '<div class="stu-meta">Everyone is marked. 🎉</div>'}</div>
+          ${sent.length ? `<details class="tx-card"><summary style="font-weight:800;font-size:13px">Already sent (${sent.length})</summary>${tbl(sent)}</details>` : ''}
+          </div>`);
+        const vid = $x('val-video'); if (vid && V.stream) { vid.hidden = false; vid.srcObject = V.stream; vid.play().catch(() => { }); }
+        txValUpdate();
+      }
+      function txValUpdate() {
+        const V = TX.V, m = $x('val-m'); if (!m) return;
+        const total = txTotal(V.t), err = txMarkErr(m.value, total);
+        $x('val-err').textContent = m.value === '' ? '' : err;
+        const pct = !err && m.value !== '' ? Math.round(Number(m.value) / total * 1000) / 10 : null;
+        $x('val-pct').textContent = pct == null ? 'Percentage: —' : `Percentage: ${pct}%`;
+        if (pct != null && !V.manual) V.tag = txTagFor(pct);
+        $x('val-g').classList.toggle('primary', V.tag === 'Good'); $x('val-b').classList.toggle('primary', V.tag === 'Bad');
+      }
+      function txSelect(s) {
+        const V = TX.V; V.cur = s; V.edit = false; V.manual = false;
+        const r = V.results[s.id]; V.tag = r ? r.tag : 'Good'; renderVal();
+        const m = $x('val-m'); if (m) m.focus();
+      }
+      function txByRoll(roll) {
+        const s = activeStudents.find(x => String(x.roll_no) === String(roll).trim());
+        if (!s) { showToast(`No student with roll number ${roll} in this class.`, 'warn'); return; }
+        txSelect(s);
+      }
+      function txHandleScan(raw) {
+        const V = TX.V, now = Date.now(); if (raw === V.lastRaw && now - V.lastAt < 3000) return; V.lastRaw = raw; V.lastAt = now;
+        const p = String(raw).split('|');
+        if (p[0] !== 'S1') return showToast('This is not a Saturday test QR code.', 'warn');
+        if (p[1] !== V.t.id) return showToast('This paper belongs to a different test.', 'warn');
+        if (p[2] === '-') return showToast('This is a blank copy. Type the roll number instead.', 'warn');
+        txByRoll(p[2]);
+      }
+      async function txStartScan() {
+        const V = TX.V;
+        if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { showToast('Camera scan is not supported on this phone. Type the roll number instead.', 'warn'); return; }
+        try {
+          V.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const vid = $x('val-video'); vid.hidden = false; vid.srcObject = V.stream; await vid.play();
+          const det = new BarcodeDetector({ formats: ['qr_code'] });
+          const loop = async () => {
+            if (!TX.V || !V.stream) return;
+            if (!V.cur) { try { const c = await det.detect($x('val-video')); if (c[0]) txHandleScan(c[0].rawValue); } catch (e) { } }
+            V.timer = setTimeout(loop, 350);
+          };
+          loop();
+        } catch (e) { showToast('Could not open the camera. Allow camera permission or type the roll number.', 'warn'); }
+      }
+      document.addEventListener('input', e => {
+        if (e.target.id === 'val-m') { TX.V.manual = false; txValUpdate(); }
+        if (e.target.id === 'val-cut') { const n = Number(e.target.value); if (n >= 1 && n <= 100) { try { localStorage.setItem('sat_cutoff', String(n)); } catch (x) { } txValUpdate(); } }
+      });
+      document.addEventListener('click', async e => {
+        const b = e.target.closest('[data-val]'); if (!b || !TX.V) return;
+        const V = TX.V, a = b.dataset.val, total = txTotal(V.t);
+        if (a === 'close') { txStopScan(); txClose('tx-val'); TX.V = null; return; }
+        if (a === 'scan') return txStartScan();
+        if (a === 'stopscan') { txStopScan(); const v = $x('val-video'); if (v) v.hidden = true; return; }
+        if (a === 'roll') { const r = $x('val-roll').value; if (!r.trim()) return showToast('Type a roll number.', 'warn'); return txByRoll(r); }
+        if (a === 'open') { const s = activeStudents.find(x => String(x.id) === b.dataset.id); if (s) { txSelect(s); if (V.results[s.id]) { V.edit = true; renderVal(); } } return; }
+        if (a === 'rescan') { V.cur = null; V.lastRaw = ''; return renderVal(); }
+        if (a === 'keep') { V.cur = null; V.lastRaw = ''; return renderVal(); }
+        if (a === 'editm') { V.edit = true; return renderVal(); }
+        if (a === 'tag') { V.tag = b.dataset.v; V.manual = true; return txValUpdate(); }
+        if (a === 'wa') {
+          const s = activeStudents.find(x => String(x.id) === b.dataset.id), r = V.results[s.id]; if (!consentOk(s)) { showToast('Parent consent is pending. Ask the Principal to record it.', 'warn'); return; } let ph = String(s.parent_phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
+          const msg = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${V.t.subject} Saturday Test dated ${V.t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
+          window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank'); return;
+        }
+        if (a === 'done') {
+          const m = $x('val-m'), err = txMarkErr(m.value, total); if (err) { $x('val-err').textContent = err; return; }
+          b.disabled = true; const n = Number(m.value);
+          const { error } = await sb.rpc('save_saturday_result', { p_test_id: V.t.id, p_student_id: V.cur.id, p_marks: n, p_tag: V.tag });
+          if (error) { b.disabled = false; $x('val-err').textContent = error.message; return; }
+          await txLoadResults(); showToast(`${V.cur.full_name}: marks saved.`); V.cur = null; V.lastRaw = ''; return renderVal();
+        }
+        if (a === 'send') return txSend();
+      });
+      async function txSend() {
+        const V = TX.V, t = V.t, st = activeStudents;
+        const pend = st.filter(s => V.results[s.id] && !V.results[s.id].sent_at), notDone = st.filter(s => !V.results[s.id]);
+        if (!pend.length) return showToast('No completed students to send.', 'warn');
+        try {
+          const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Saturday Test`, total: txTotal(t),
+            rows: pend.map(s => { const r = V.results[s.id]; return { roll: s.roll_no, name: s.full_name, obtained: r.marks_obtained, pct: Number(r.percentage), tag: r.tag }; }) };
+          const blob = canvasesToPdf(reportPages(rep), 0.9);
+          const { error } = await sb.rpc('mark_results_sent', { p_test_id: t.id, p_student_ids: pend.map(s => s.id) });
+          if (error) throw error;
+          await txLoadResults(); renderVal();
+          const warn = notDone.length ? `<div class="tx-card" style="background:#fbefd5"><h3>${notDone.length} student(s) still Not Done</h3>${notDone.map(s => `<div class="tx-row"><span style="flex:1;font-size:13px">${escapeHtml(s.roll_no)}. ${escapeHtml(s.full_name)}</span><button type="button" class="btn small" data-nd="${escapeHtml(s.id)}">Enter marks</button></div>`).join('')}<div class="stu-meta">They stay on your screen. Finish them and press Send again.</div></div>` : '';
+          txPdfResult(blob, txFile(t, 'Valuation-Report') + '.pdf', `Saturday Test valuation — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`, warn, () => {
+            document.querySelectorAll('[data-nd]').forEach(x => x.onclick = () => { txDlgClose(); const s = activeStudents.find(y => String(y.id) === x.dataset.nd); if (s) txSelect(s); });
+          });
+        } catch (err) { showToast('Could not send: ' + (err.message || err), 'error'); }
+      }
+
+      // =====================================================================
+      // NOTICES & NOTIFICATIONS
+      // =====================================================================
+      function renderNoticesView() {
+        const ntcEl = document.getElementById('notices-list-container');
+        if (!noticeList.length) {
+          ntcEl.innerHTML = `<div class="empty-box">No school notices published yet.</div>`;
+        } else {
+          ntcEl.innerHTML = noticeList.map(n => `
+            <div class="item-card">
+              <div style="min-width:0">
+                <div class="stu-name">${escapeHtml(n.title || 'School Notice')}</div>
+                <div class="stu-meta">${escapeHtml(n.body || '')}</div>
+                <div class="stu-meta">Audience: ${escapeHtml(n.target_audience || 'All')} · ${escapeHtml(String(n.published_at || '').slice(0, 10))}</div>
+              </div>
+              <span class="badge ok">${escapeHtml(n.status || 'Published')}</span>
+            </div>
+          `).join('');
+        }
+
+        const notifEl = document.getElementById('notifications-list-container');
+        if (!notifList.length) {
+          notifEl.innerHTML = `<div class="empty-box">No alerts or notifications yet.</div>`;
+        } else {
+          notifEl.innerHTML = notifList.map(item => `
+            <div class="item-card">
+              <div style="min-width:0">
+                <div class="stu-name">${escapeHtml(item.title || 'Alert')}</div>
+                <div class="stu-meta">${escapeHtml(item.message || '')}</div>
+              </div>
+              <span class="badge ${item.is_read ? 'ok' : 'warn'}">${escapeHtml(item.is_read ? 'Read' : 'New')}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      // =====================================================================
+      // FORGOT MOBILE ID OR PASSWORD MODAL (LOGS RESET REQUEST FOR PRINCIPAL)
+      // =====================================================================
+      const forgotModal = document.getElementById('forgot-modal');
+      const forgotFeedback = document.getElementById('forgot-feedback');
+
+      function openForgotModal() {
+        forgotFeedback.textContent = '';
+        forgotFeedback.hidden = true;
+        forgotModal.hidden = false;
+      }
+
+      function closeForgotModal() {
+        forgotModal.hidden = true;
+      }
+
+      document.getElementById('open-forgot-btn').addEventListener('click', openForgotModal);
+      document.getElementById('close-forgot-btn').addEventListener('click', closeForgotModal);
+      document.getElementById('cancel-forgot-btn').addEventListener('click', closeForgotModal);
+
+      document.getElementById('forgot-request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawVal = document.getElementById('forgot-identifier').value.trim();
+        const note = document.getElementById('forgot-note').value.trim();
+        const digits = digitsOnly(rawVal);
+        const validMobile = rawVal === digits && isValidTenDigitPhone(digits);
+        const validMail = isValidGmail(rawVal);
+
+        if (!validMobile && !validMail) {
+          forgotFeedback.textContent = 'Enter a valid 10-digit Mobile Number or @gmail.com email address.';
+          forgotFeedback.hidden = false;
+          return;
+        }
+
+        const submitBtn = document.getElementById('submit-forgot-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Logging...';
+
+        try {
+          // Attempt to resolve school_id if teacher row exists by phone/email
+          let targetSchoolId = null;
+          let targetName = validMobile ? `Mobile ${digits}` : rawVal.toLowerCase();
+
+          try {
+            const query = validMobile
+              ? sb.from('teachers').select('id, school_id, full_name').eq('phone', digits).limit(1)
+              : sb.from('teachers').select('id, school_id, full_name').ilike('email', rawVal.toLowerCase()).limit(1);
+            const { data: found } = await query;
+            if (found && found.length) {
+              targetSchoolId = found[0].school_id || null;
+              targetName = found[0].full_name || targetName;
+            }
+          } catch (_) {}
+
+          if (targetSchoolId) {
+            try { await sb.from('audit_logs').insert([{
+              school_id: targetSchoolId,
+              actor_role: 'teacher',
+              actor_name: targetName,
+              action: 'Requested login / password reset',
+              target_table: 'teachers',
+              target_id: validMobile ? digits : rawVal.toLowerCase(),
+              reason: note || 'Teacher requested Principal password / Mobile ID reset'
+            }]); } catch (_) {}
+          }
+
+          document.getElementById('forgot-identifier').value = '';
+          document.getElementById('forgot-note').value = '';
+          closeForgotModal();
+          showToast('Reset request logged for your Principal.');
+        } catch (err) {
+          forgotFeedback.textContent = err.message || 'Could not log request.';
+          forgotFeedback.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Log Reset Request';
+        }
+      });
+
+      // =====================================================================
+      // TAB SWITCHING, LIVE CLOCK, REFRESH & SIGN OUT
+      // =====================================================================
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+          document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.style.display = panel.id === `tab-${target}` ? 'flex' : 'none';
+          });
+        });
+      });
+
+      function startClock() {
+        if (clockTimer) clearInterval(clockTimer);
+        const tick = () => {
+          const ist = getISTNow();
+          const win = getAttendanceWindowState();
+          document.getElementById('ist-clock-text').textContent = ist.timeStr;
+          const hr = Math.floor(ist.minutes / 60);
+          document.getElementById('greeting-line').textContent = (hr < 12 ? 'Good morning,' : hr < 17 ? 'Good afternoon,' : 'Good evening,');
+          const pill = document.getElementById('ist-window-pill');
+          pill.textContent = win.pillText;
+          pill.className = `window-badge ${win.statusKind}`;
+        };
+        tick();
+        clockTimer = setInterval(tick, 1000);
+        // Poll for new replacement requests / expired coverage every 60 s (and when the app returns to the foreground)
+        if (replTimer) clearInterval(replTimer);
+        const poll = async () => {
+          if (!teacherRow || document.hidden) return;
+          try {
+            const pz = await sb.rpc('my_school_is_paused');
+            if (pz && pz.data === true) {
+              showToast('This school is paused. Please contact SARASWATI support.', 'error');
+              document.getElementById('signout-btn')?.click();
+              setTimeout(() => setLoginError('This school is paused. Please contact SARASWATI support.'), 300);
+              return;
+            }
+          } catch (e) {}
+          const changed = await loadCoverageState(true);
+          renderHeader(); renderLeaveView();
+          if (changed) await syncTeacherPortalData();
+        };
+        replTimer = setInterval(poll, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+      }
+
+      document.getElementById('refresh-btn').addEventListener('click', async () => {
+        await syncTeacherPortalData();
+        showToast('Synced with live school database.');
+      });
+
+      document.getElementById('signout-btn').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        if (clockTimer) clearInterval(clockTimer);
+        if (replTimer) clearInterval(replTimer);
+        incomingRepl = []; viewKey = 'own'; candidateList = null; renderReplBadges();
+        sessionUser = null;
+        teacherRow = null;
+        schoolRow = null;
+        activeStudents = [];
+        attendanceByStudent = {};
+        document.getElementById('login-password').value = '';
+        document.getElementById('portal-view').hidden = true;
+        document.getElementById('login-view').hidden = false;
+        setLoginError('');
+        showToast('Signed out.');
+        goLogin('You have signed out.');
+      });
+
+      document.getElementById('today-card').addEventListener('click', () => {
+        document.getElementById('attendance-roster-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      document.querySelectorAll('.quick-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = btn.dataset.quick;
+          if (q === 'markall') {
+            document.getElementById('mark-all-present-btn').click();
+          } else {
+            document.querySelector(`.tab-btn[data-tab="${q}"]`)?.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+
+      // Restore active session on page load if available
+      sb.auth.getSession().then(({ data }) => {
+        if (data?.session?.user) {
+          enterTeacherPortal(data.session.user).catch(() => {});
+        } else {
+          goLogin('');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
