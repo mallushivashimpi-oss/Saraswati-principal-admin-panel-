@@ -691,6 +691,7 @@
       let detailId = '';
       let revealedPhones = new Set();
       let privacyData = null, privacyLoading = false;
+      let dataRequests = null, securityEvents = null, privacyExtraLoading = false;
       const NOTICE_VERSION = 'v1';
       const maskPhone = p => { const d = digitsOnly(p); return d.length >= 4 ? `+91 ******${d.slice(-4)}` : '—'; };
       const consentOk = s => !!(s.consentVerified && s.phoneVerified);
@@ -1429,6 +1430,76 @@
         if (route === 'privacy') shell();
       }
 
+      async function loadPrivacyExtra() {
+        privacyExtraLoading = true;
+        try {
+          const [r1, r2] = await Promise.all([
+            sb.from('data_requests').select('*').eq('school_id', currentSchoolId).order('created_at', { ascending: false }).limit(60),
+            sb.from('security_events').select('*').eq('school_id', currentSchoolId).order('created_at', { ascending: false }).limit(40)
+          ]);
+          dataRequests = r1.error ? [] : (r1.data || []);
+          securityEvents = r2.error ? [] : (r2.data || []);
+        } catch (e) { dataRequests = []; securityEvents = []; }
+        privacyExtraLoading = false;
+        if (route === 'privacy') shell();
+      }
+      const reqLabel = t => ({ access: 'See data', correction: 'Correct data', erasure: 'Erase data', withdraw_consent: 'Withdraw consent' }[t] || t);
+      const reqPill = st => `<span class="status ${st === 'completed' ? 'active' : st === 'rejected' ? 'critical' : 'due'}">${esc(st === 'in_progress' ? 'In progress' : st.charAt(0).toUpperCase() + st.slice(1))}</span>`;
+      const evLabel = t => ({ repeated_failed_login: 'Repeated failed sign-ins', bulk_export: 'Many data exports', manual_report: 'Reported incident' }[t] || t);
+      const fmtDT = v => v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const downloadJson = (obj, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = name; a.click(); };
+
+      function privacyDetailPage(id) {
+        if (id.startsWith('sec:')) {
+          const ev = (securityEvents || []).find(x => x.id === id.slice(4));
+          if (!ev) return null;
+          const deadline = new Date(new Date(ev.created_at).getTime() + 72 * 3600 * 1000);
+          const overdue = !ev.board_notified_at && deadline < new Date();
+          return `
+            ${banner()}
+            <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Privacy &amp; Data</button></div>
+            <div class="tm-detail">
+              <div class="tm-head"><div style="min-width:0"><h2>${esc(evLabel(ev.event_type))}</h2><p>${esc(fmtDT(ev.created_at))}</p></div></div>
+              <div class="detail-kv">
+                <div style="grid-column:1/-1"><div class="kv-label">What happened</div><div class="kv-value" style="white-space:normal;overflow-wrap:anywhere">${esc(ev.detail || '—')}</div></div>
+                <div><div class="kv-label">Severity</div><div class="kv-value">${esc(ev.severity)}</div></div>
+                <div><div class="kv-label">72-hour deadline</div><div class="kv-value">${esc(fmtDT(deadline))}${overdue ? ' <span class="status critical">Overdue</span>' : ''}</div></div>
+                <div><div class="kv-label">Data Protection Board informed</div><div class="kv-value">${ev.board_notified_at ? esc(fmtDT(ev.board_notified_at)) : 'Not yet'}</div></div>
+                <div><div class="kv-label">Affected parents informed</div><div class="kv-value">${ev.users_notified_at ? esc(fmtDT(ev.users_notified_at)) : 'Not yet'}</div></div>
+                ${ev.note ? `<div style="grid-column:1/-1"><div class="kv-label">Note</div><div class="kv-value" style="white-space:normal">${esc(ev.note)}</div></div>` : ''}
+              </div>
+              <div class="tm-actions">
+                ${ev.board_notified_at ? '' : `<button class="btn" data-action="sec-update" data-id="${esc(ev.id)}" data-board="1">Mark Board informed</button>`}
+                ${ev.users_notified_at ? '' : `<button class="btn" data-action="sec-update" data-id="${esc(ev.id)}" data-users="1">Mark parents informed</button>`}
+              </div>
+            </div>`;
+        }
+        const r = (dataRequests || []).find(x => x.id === id);
+        if (!r) return null;
+        const st = db.students.find(x => x.id === r.student_id);
+        const open = r.status === 'open' || r.status === 'in_progress';
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Privacy &amp; Data</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><div style="min-width:0"><h2>${esc(reqLabel(r.request_type))}</h2><p>${esc(st ? st.name + ' · ' + st.grade + ' - ' + st.section : 'Student')}</p></div></div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Status</div><div class="kv-value">${reqPill(r.status)}</div></div>
+              <div><div class="kv-label">Received</div><div class="kv-value">${esc(fmtDT(r.created_at))}</div></div>
+              <div><div class="kv-label">Parent</div><div class="kv-value">${esc(r.parent_name || '—')}</div></div>
+              ${r.details ? `<div style="grid-column:1/-1"><div class="kv-label">Details</div><div class="kv-value" style="white-space:normal;overflow-wrap:anywhere">${esc(r.details)}</div></div>` : ''}
+              ${r.resolution_note ? `<div style="grid-column:1/-1"><div class="kv-label">Result</div><div class="kv-value" style="white-space:normal">${esc(r.resolution_note)}</div></div>` : ''}
+            </div>
+            ${open ? `<div class="tm-actions">
+              ${r.request_type === 'access' ? `<button class="btn primary full" data-action="req-export" data-id="${esc(r.id)}">Export Student Data (download)</button>` : ''}
+              ${r.request_type === 'correction' ? `<button class="btn full" data-action="req-open-student" data-id="${esc(r.student_id)}">Open Student to Edit</button><button class="btn primary full" data-action="req-done" data-id="${esc(r.id)}">Mark Completed</button>` : ''}
+              ${r.request_type === 'erasure' ? `<button class="btn danger full" data-action="req-erase" data-id="${esc(r.id)}">Erase Personal Data Now</button>` : ''}
+              ${r.request_type === 'withdraw_consent' ? `<button class="btn primary full" data-action="req-withdraw" data-id="${esc(r.id)}">Withdraw Consent Now</button>` : ''}
+              <button class="btn full" data-action="req-reject" data-id="${esc(r.id)}">Reject Request</button>
+            </div>` : ''}
+          </div>`;
+      }
+
       function privacyNoticeHtml() {
         const o = privacyData || {};
         const officer = (o.officer_name || o.officer_email || o.officer_phone)
@@ -1455,7 +1526,10 @@
 
       function privacyPage() {
         if (!privacyData && !privacyLoading) { privacyLoading = true; loadPrivacy(); }
+        if (!dataRequests && !privacyExtraLoading) loadPrivacyExtra();
+        if (detailId) { const dp = privacyDetailPage(detailId); if (dp) return dp; detailId = ''; }
         const o = privacyData || {};
+        const reqs = dataRequests || [], evs = securityEvents || [];
         const total = db.students.length;
         const ver = db.students.filter(consentOk).length;
         const wd = db.students.filter(x => !consentOk(x) && x.consentWithdrawnAt).length;
@@ -1483,6 +1557,33 @@
             <div class="form-field"><label>Email</label><input id="po-email" type="email" value="${esc(o.officer_email || '')}" maxlength="120"></div>
             <div class="form-field"><label>Phone (10 digits)</label><input id="po-phone" inputmode="numeric" maxlength="10" value="${esc(digitsOnly(o.officer_phone || ''))}"></div>
             <div class="tm-actions"><button class="btn primary full" data-action="privacy-officer-save">Save Officer Details</button></div>
+          </div>
+          <div class="tm-detail" style="margin-top:14px">
+            <div class="tm-head"><div style="min-width:0"><h2>Data Requests</h2><p>Parents asking to see, correct or erase their child's data.</p></div></div>
+            <div class="tm-list">
+              ${reqs.length ? reqs.map(r => { const st = db.students.find(x => x.id === r.student_id); return `
+                <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(r.id)}">
+                  <span class="tm-main"><span class="tm-name">${esc(reqLabel(r.request_type))}</span><span class="tm-sub">${esc(st ? st.name : 'Student')} • ${esc(fmtDT(r.created_at))}</span></span>
+                  ${reqPill(r.status)}<span class="tm-chev" aria-hidden="true">›</span>
+                </button>`; }).join('') : '<div class="empty-state">No data requests yet.</div>'}
+            </div>
+          </div>
+          <div class="tm-detail" style="margin-top:14px">
+            <div class="tm-head"><div style="min-width:0"><h2>Security Log</h2><p>Alerts for repeated failed sign-ins and many exports. A breach must be reported within 72 hours.</p></div></div>
+            <div class="tm-list">
+              ${evs.length ? evs.map(ev => `
+                <button type="button" class="tm-card" data-action="detail-open" data-id="sec:${esc(ev.id)}">
+                  <span class="tm-main"><span class="tm-name">${esc(evLabel(ev.event_type))}</span><span class="tm-sub">${esc(fmtDT(ev.created_at))}</span></span>
+                  <span class="status ${ev.severity === 'high' ? 'critical' : 'due'}">${esc(ev.severity)}</span><span class="tm-chev" aria-hidden="true">›</span>
+                </button>`).join('') : '<div class="empty-state">No security alerts.</div>'}
+            </div>
+            <div class="tm-actions"><button class="btn full" data-action="sec-report">Report a Security Incident</button></div>
+          </div>
+          <div class="tm-detail" style="margin-top:14px">
+            <div class="tm-head"><div style="min-width:0"><h2>Data Retention</h2><p>After a student leaves, parent contact data is erased after this many days. Attendance and marks are kept.</p></div></div>
+            <div class="form-field"><label>Erase parent data after student leaves (days)</label><input id="rt-days" type="number" min="30" max="3650" value="${esc(o.retention_days || 90)}"></div>
+            <div class="form-field"><label>Delete WhatsApp message logs older than (days)</label><input id="rt-wa" type="number" min="30" max="3650" value="${esc(o.wa_log_days || 90)}"></div>
+            <div class="tm-actions"><button class="btn" data-action="retention-save">Save Periods</button><button class="btn danger" data-action="retention-run">Run Cleanup Now</button></div>
           </div>`;
       }
 
@@ -3281,6 +3382,77 @@
             break;
           }
 
+          case 'retention-save': {
+            const rd = parseInt(document.getElementById('rt-days')?.value, 10), wd = parseInt(document.getElementById('rt-wa')?.value, 10);
+            if (!(rd >= 30 && rd <= 3650) || !(wd >= 30 && wd <= 3650)) { notify('Enter days between 30 and 3650.', 'warning'); return; }
+            const { error } = await sb.from('school_privacy').upsert({ school_id: currentSchoolId, retention_days: rd, wa_log_days: wd, updated_at: new Date().toISOString() }, { onConflict: 'school_id' });
+            if (error) { notify('Save failed: ' + error.message + ' (run the Part 2 SQL first)', 'warning'); return; }
+            privacyData = { ...(privacyData || {}), retention_days: rd, wa_log_days: wd };
+            notify('Retention periods saved.');
+            break;
+          }
+          case 'retention-run': {
+            if (!confirm('Erase parent contact data of students who left more than the set days ago, and delete old WhatsApp logs? This cannot be undone.')) return;
+            const { data, error } = await sb.rpc('run_retention_cleanup');
+            if (error) { notify('Cleanup failed: ' + error.message, 'warning'); return; }
+            notify(`Done. Students cleaned: ${data?.students_erased ?? 0}, message logs deleted: ${data?.message_logs_deleted ?? 0}.`);
+            await loadLiveSchoolData();
+            break;
+          }
+          case 'req-export': {
+            const r = (dataRequests || []).find(x => x.id === actEl.dataset.id); if (!r) return;
+            const { data, error } = await sb.rpc('export_student_data', { p_student_id: r.student_id });
+            if (error) { notify('Export failed: ' + error.message, 'warning'); return; }
+            const st = db.students.find(x => x.id === r.student_id);
+            downloadJson(data, `student-data-${(st?.admNo || 'student').toLowerCase()}.json`);
+            await sb.from('data_requests').update({ status: 'completed', resolved_at: new Date().toISOString(), resolution_note: 'Data exported and given to the parent.' }).eq('id', r.id);
+            notify('Data downloaded. Give it to the parent.'); dataRequests = null; detailId = ''; shell();
+            break;
+          }
+          case 'req-open-student': { route = 'students'; detailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break; }
+          case 'req-done': {
+            const note = prompt('What was corrected? (short note)', '') ; if (note === null) return;
+            const { error } = await sb.from('data_requests').update({ status: 'completed', resolved_at: new Date().toISOString(), resolution_note: note.trim() || 'Data corrected.' }).eq('id', actEl.dataset.id);
+            if (error) { notify('Could not update: ' + error.message, 'warning'); return; }
+            notify('Request completed.'); dataRequests = null; detailId = ''; shell();
+            break;
+          }
+          case 'req-erase': {
+            if (!confirm('Erase parent name, parent phone and message logs of this student? The academic record is kept. This cannot be undone.')) return;
+            const { error } = await sb.rpc('fulfil_erasure_request', { p_request_id: actEl.dataset.id });
+            if (error) { notify(error.message, 'warning'); return; }
+            notify('Personal data erased.'); dataRequests = null; detailId = ''; await loadLiveSchoolData();
+            break;
+          }
+          case 'req-withdraw': {
+            const r = (dataRequests || []).find(x => x.id === actEl.dataset.id); if (!r) return;
+            const w = await sb.rpc('withdraw_parent_consent', { p_student_id: r.student_id, p_note: r.details || 'Parent request' });
+            if (w.error) { notify('Could not withdraw: ' + w.error.message, 'warning'); return; }
+            await sb.from('data_requests').update({ status: 'completed', resolved_at: new Date().toISOString(), resolution_note: 'Consent withdrawn; WhatsApp alerts stopped.' }).eq('id', r.id);
+            notify('Consent withdrawn.'); dataRequests = null; detailId = ''; await loadLiveSchoolData();
+            break;
+          }
+          case 'req-reject': {
+            const why = prompt('Reason for rejecting (the parent will be told this):', ''); if (why === null) return;
+            if (!why.trim()) { notify('A reason is required.', 'warning'); return; }
+            const { error } = await sb.from('data_requests').update({ status: 'rejected', resolved_at: new Date().toISOString(), resolution_note: why.trim() }).eq('id', actEl.dataset.id);
+            if (error) { notify('Could not update: ' + error.message, 'warning'); return; }
+            notify('Request rejected.'); dataRequests = null; detailId = ''; shell();
+            break;
+          }
+          case 'sec-report': {
+            const d = prompt('Describe the incident (what happened, what data, when):', ''); if (!d || !d.trim()) return;
+            const { error } = await sb.rpc('report_breach', { p_detail: d.trim(), p_severity: 'high' });
+            if (error) { notify('Could not save: ' + error.message, 'warning'); return; }
+            notify('Incident recorded. Inform the Data Protection Board and parents within 72 hours.'); securityEvents = null; shell();
+            break;
+          }
+          case 'sec-update': {
+            const { error } = await sb.rpc('update_security_event', { p_id: actEl.dataset.id, p_board: !!actEl.dataset.board, p_users: !!actEl.dataset.users, p_note: null });
+            if (error) { notify('Could not update: ' + error.message, 'warning'); return; }
+            securityEvents = null; shell();
+            break;
+          }
           case 'reveal-phone': {
             revealedPhones.add(actEl.dataset.id);
             sb.rpc('log_access', { p_action: 'Revealed parent phone', p_target_table: 'students', p_target_id: actEl.dataset.id, p_reason: 'Principal tapped Show' }).then(() => {}, () => {});
@@ -3403,8 +3575,9 @@
               school: db.school.name,
               academicYear: '2026-27',
               generatedAt: new Date().toISOString(),
-              data: db
+              data: { ...db, students: db.students.map(x => ({ ...x, parentPhone: maskPhone(x.parentPhone) })), waRecords: (db.waRecords || []).map(w => ({ ...w, parent_phone: maskPhone(w.parent_phone) })) }
             }, null, 2)], { type: 'application/json' });
+            sb.rpc('log_access', { p_action: 'Exported data', p_target_table: 'report', p_target_id: label, p_reason: 'Report export' }).then(() => {}, () => {});
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `${(db.school.school_code || 'school').toLowerCase()}-${label.toLowerCase().replace(/\s+/g, '-')}.json`;
@@ -3566,6 +3739,7 @@
         const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) {
           message.textContent = error.message;
+          client.rpc('log_failed_login', { p_email: email }).then(() => {}, () => {});
         } else {
           await verifyAndEnter(data.session);
         }
