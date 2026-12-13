@@ -619,7 +619,7 @@
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       window.saraswatiPrincipalSupabase = sb;
 
-      const ICONS={"◫": "<path d=\"M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z\"/>", "♧": "<path d=\"M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6\"/>", "♙": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/>", "▤": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z\"/>", "☷": "<path d=\"M5 4h14v17H7a2 2 0 010-4h12M5 4v15\"/>", "◈": "<path d=\"M9 4H5v17h14V4h-4M9 3h6v4H9zM8 14l3 3 5-5\"/>", "◉": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12l3 3 5-6\"/>", "◷": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "⚑": "<path d=\"M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 21h4\"/>", "◌": "<path d=\"M21 12a9 9 0 01-13 8l-5 1 1-5a9 9 0 1117-4z\"/>", "▥": "<path d=\"M4 20h16M7 17v-6M12 17V5M17 17v-9\"/>", "⌁": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "⚙": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3\"/>", "⚠": "<path d=\"M12 3l10 18H2zM12 10v4M12 17v1\"/>", "☰": "<path d=\"M4 7h16M4 12h16M4 17h10\"/>", "↻": "<path d=\"M20 12a8 8 0 11-3-6l3 2M20 3v5h-5\"/>", "⏻": "<path d=\"M10 4H5v16h5M15 8l4 4-4 4M19 12H9\"/>"};
+      const ICONS={"◫": "<path d=\"M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z\"/>", "♧": "<path d=\"M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6\"/>", "♙": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/>", "▤": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z\"/>", "☷": "<path d=\"M5 4h14v17H7a2 2 0 010-4h12M5 4v15\"/>", "◈": "<path d=\"M9 4H5v17h14V4h-4M9 3h6v4H9zM8 14l3 3 5-5\"/>", "◉": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12l3 3 5-6\"/>", "◷": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "⚑": "<path d=\"M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 21h4\"/>", "◌": "<path d=\"M21 12a9 9 0 01-13 8l-5 1 1-5a9 9 0 1117-4z\"/>", "▥": "<path d=\"M4 20h16M7 17v-6M12 17V5M17 17v-9\"/>", "⌁": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "⚙": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3\"/>", "⚠": "<path d=\"M12 3l10 18H2zM12 10v4M12 17v1\"/>", "☰": "<path d=\"M4 7h16M4 12h16M4 17h10\"/>", "↻": "<path d=\"M20 12a8 8 0 11-3-6l3 2M20 3v5h-5\"/>", "⛨": "<path d=\"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z\"/>", "⏻": "<path d=\"M10 4H5v16h5M15 8l4 4-4 4M19 12H9\"/>"};
       const ico = g => ICONS[g] ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[g]}</svg>` : g;
       const navGroups = [
         ['OVERVIEW', [['Dashboard', 'dashboard', '◫']]],
@@ -638,6 +638,7 @@
           ['Parent WhatsApp Monitor', 'whatsapp', '◌'],
           ['School Reports', 'reports', '▥'],
           ['Audit Log', 'audit', '⌁'],
+          ['Privacy & Data', 'privacy', '⛨'],
           ['School Settings', 'settings', '⚙']
         ]]
       ];
@@ -688,6 +689,15 @@
       let filterA = 'All';
       let teacherDetailId = '';
       let detailId = '';
+      let revealedPhones = new Set();
+      let privacyData = null, privacyLoading = false;
+      const NOTICE_VERSION = 'v1';
+      const maskPhone = p => { const d = digitsOnly(p); return d.length >= 4 ? `+91 ******${d.slice(-4)}` : '—'; };
+      const consentOk = s => !!(s.consentVerified && s.phoneVerified);
+      const consentPill = s => consentOk(s) ? `<span class="status active">Consent verified</span>`
+        : s.consentWithdrawnAt ? `<span class="status critical">Consent withdrawn</span>` : `<span class="status due">Consent pending</span>`;
+      const phoneView = s => revealedPhones.has(s.id) ? esc(s.parentPhone)
+        : `${esc(maskPhone(s.parentPhone))} <button type="button" class="btn small" data-action="reveal-phone" data-id="${esc(s.id)}">Show</button>`;
       let pageNum = 1;
       let pageSize = 10;
       let subTab = 'class';
@@ -987,7 +997,13 @@
             todayStatus: 'Not Submitted',
             attTeacherId: null,
             attendancePct: Number(row.attendance_pct ?? 100),
-            created_at: row.created_at
+            created_at: row.created_at,
+            consentVerified: !!row.consent_verified,
+            phoneVerified: !!row.parent_phone_verified,
+            consentAt: row.consent_timestamp || '',
+            consentVersion: row.consent_notice_version || '',
+            consentMethod: row.consent_method || '',
+            consentWithdrawnAt: row.consent_withdrawn_at || ''
           }));
 
           const allLeaves = leavesRes.data || [];
@@ -1079,6 +1095,7 @@
         notices: ['Holidays & Notices', 'Manage the academic holiday calendar and publish live class-targeted school notices.'],
         tests: ['Saturday Test Management', 'Review teacher-submitted Saturday question papers and approve tests for QR grading.'],
         whatsapp: ['Parent WhatsApp Monitor', 'Monitor versioned, idempotent Present alerts, 11:00 AM Absent alerts, and Principal corrections.'],
+        privacy: ['Privacy & Data', 'Privacy Notice, parent consent and data requests (DPDP Act 2023).'],
         reports: ['School Reports', 'Export structured school attendance, faculty, and activity snapshots.'],
         audit: ['Audit Log', 'Immutable record of authorized attendance corrections, leave approvals, and school changes.'],
         settings: ['School Settings', 'Configure school profile, timings, 11:00 AM attendance lock rules, working days, and leave policies.']
@@ -1314,12 +1331,14 @@
             <div class="detail-kv">
               <div><div class="kv-label">Admission No</div><div class="kv-value">${esc(s.admNo)}</div></div>
               <div><div class="kv-label">Class &amp; Section</div><div class="kv-value">${esc(s.grade)} - ${esc(s.section)}</div></div>
-              <div><div class="kv-label">Parent Name &amp; WhatsApp</div><div class="kv-value">${esc(s.parentName)}<div class="school-place">${esc(s.parentPhone)}</div></div></div>
+              <div><div class="kv-label">Parent Name &amp; WhatsApp</div><div class="kv-value">${esc(s.parentName)}<div class="school-place">${phoneView(s)}</div></div></div>
               <div><div class="kv-label">Attendance %</div><div class="kv-value">${esc(s.attendancePct)}%</div></div>
               <div><div class="kv-label">Selected Day</div><div class="kv-value">${statusPill(s.todayStatus)}</div></div>
               <div><div class="kv-label">Status</div><div class="kv-value">${statusPill(s.status)}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Parent Consent (WhatsApp alerts)</div><div class="kv-value">${consentPill(s)}${consentOk(s) ? `<div class="school-place">Recorded ${esc(String(s.consentAt).slice(0, 10))} · notice ${esc(s.consentVersion || '—')}</div>` : '<div class="school-place">WhatsApp alerts stay off until consent is recorded.</div>'}</div></div>
             </div>
             <div class="tm-actions">
+              ${consentOk(s) ? `<button class="btn full" data-action="consent-withdraw" data-id="${esc(s.id)}">Withdraw Parent Consent</button>` : `<button class="btn primary full" data-action="consent-record" data-id="${esc(s.id)}">Record Parent Consent</button>`}
               <button class="btn" data-action="student-profile" data-id="${esc(s.id)}">Profile</button>
               <button class="btn" data-action="student-form" data-id="${esc(s.id)}">Edit</button>
               ${s.status === 'Active'
@@ -1396,6 +1415,74 @@
               ${t.user_id ? `<button class="btn" data-action="reset-teacher-password" data-id="${esc(t.id)}"></button>` : '<span></span>'}
               <button class="btn full" data-action="toggle-teacher" data-id="${esc(t.id)}">On / Off</button>
             </div>
+          </div>`;
+      }
+
+
+      /* ===== DPDP: Privacy Notice, consent, data requests ===== */
+      async function loadPrivacy() {
+        try {
+          const { data, error } = await sb.from('school_privacy').select('*').eq('school_id', currentSchoolId).maybeSingle();
+          privacyData = error ? { _missing: true } : (data || {});
+        } catch (e) { privacyData = { _missing: true }; }
+        privacyLoading = false;
+        if (route === 'privacy') shell();
+      }
+
+      function privacyNoticeHtml() {
+        const o = privacyData || {};
+        const officer = (o.officer_name || o.officer_email || o.officer_phone)
+          ? `${esc(o.officer_name || '')}${o.officer_email ? ' · ' + esc(o.officer_email) : ''}${o.officer_phone ? ' · ' + esc(o.officer_phone) : ''}`
+          : 'Not set yet. Ask the Principal to add it under Privacy &amp; Data.';
+        return `
+          <div class="notice-text" style="font-size:13px;line-height:1.6">
+            <p style="margin:0 0 10px"><strong>${esc(db.school.name)}</strong> keeps your child's school records on this app. This notice explains what we keep and why. (Version ${NOTICE_VERSION})</p>
+            <table class="data-table" style="min-width:0"><thead><tr><th>What we keep</th><th>Why</th></tr></thead><tbody>
+              <tr><td>Student name, admission number, roll number, class and section</td><td>To run the class register and identify your child</td></tr>
+              <tr><td>Daily attendance</td><td>To record presence and tell parents about absence</td></tr>
+              <tr><td>Saturday test marks</td><td>Academic tracking and sharing results with parents</td></tr>
+              <tr><td>Parent name and parent WhatsApp number</td><td>To send attendance alerts and test results, only after your consent</td></tr>
+            </tbody></table>
+            <p style="margin:10px 0 4px"><strong>What we do not do:</strong> no advertising, no selling of data, no tracking of your child's behaviour, no profiling, and no third-party analytics.</p>
+            <p style="margin:0 0 4px"><strong>Who can see it:</strong> the Principal and your child's class teacher of this school only.</p>
+            <p style="margin:0 0 4px"><strong>Children:</strong> your child is under 18, so we need a parent or guardian's consent. WhatsApp alerts start only after the school records your consent.</p>
+            <p style="margin:0 0 4px"><strong>How long:</strong> while your child studies here. After your child leaves, we keep only the academic record the school must keep by law. Other personal data and message logs are erased or made anonymous.</p>
+            <p style="margin:0 0 4px"><strong>Your rights:</strong> see your child's data, correct it, ask us to erase it, or withdraw your consent at any time. Withdrawing is as easy as giving consent: tell the school, and WhatsApp alerts stop.</p>
+            <p style="margin:0 0 4px"><strong>Grievance Officer:</strong> ${officer}</p>
+            <p style="margin:0"><strong>Complaints:</strong> if the school does not resolve your concern, you may complain to the Data Protection Board of India.</p>
+          </div>`;
+      }
+
+      function privacyPage() {
+        if (!privacyData && !privacyLoading) { privacyLoading = true; loadPrivacy(); }
+        const o = privacyData || {};
+        const total = db.students.length;
+        const ver = db.students.filter(consentOk).length;
+        const wd = db.students.filter(x => !consentOk(x) && x.consentWithdrawnAt).length;
+        const pend = total - ver - wd;
+        return `
+          ${banner()}
+          <div class="tm-detail" style="margin-bottom:14px">
+            <div class="tm-head"><div style="min-width:0"><h2>Parent Consent</h2><p>WhatsApp alerts go only to parents who gave consent.</p></div></div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Verified</div><div class="kv-value">${esc(ver)}</div></div>
+              <div><div class="kv-label">Pending</div><div class="kv-value">${esc(pend)}</div></div>
+              <div><div class="kv-label">Withdrawn</div><div class="kv-value">${esc(wd)}</div></div>
+              <div><div class="kv-label">Students</div><div class="kv-value">${esc(total)}</div></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn" data-action="privacy-notice">View Privacy Notice</button>
+              <button class="btn primary" data-action="privacy-request-form">Record a Request</button>
+            </div>
+            <div class="school-place" style="white-space:normal">Record consent from a student's detail page (Students &rarr; tap a student).</div>
+          </div>
+          <div class="tm-detail">
+            <div class="tm-head"><div style="min-width:0"><h2>Grievance Officer</h2><p>Shown in the Privacy Notice. Parents contact this person.</p></div></div>
+            ${o._missing ? '<div class="notice-box">Privacy tables are missing. Run the DPDP SQL files in Supabase first.</div>' : ''}
+            <div class="form-field"><label>Name</label><input id="po-name" value="${esc(o.officer_name || '')}" maxlength="80"></div>
+            <div class="form-field"><label>Email</label><input id="po-email" type="email" value="${esc(o.officer_email || '')}" maxlength="120"></div>
+            <div class="form-field"><label>Phone (10 digits)</label><input id="po-phone" inputmode="numeric" maxlength="10" value="${esc(digitsOnly(o.officer_phone || ''))}"></div>
+            <div class="tm-actions"><button class="btn primary full" data-action="privacy-officer-save">Save Officer Details</button></div>
           </div>`;
       }
 
@@ -1476,20 +1563,38 @@
         `;
       }
 
+      function attendanceDetailPage(a, win) {
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Attendance</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><div style="min-width:0"><h2>${esc(a.className)}</h2><p>${esc(fmtDateWithDay(db.attendanceViewDate))}</p></div></div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Assigned Class Teacher</div><div class="kv-value">${esc(a.assignedTeacher)}</div></div>
+              <div><div class="kv-label">Submitting Teacher</div><div class="kv-value">${esc(a.submittedBy)}</div></div>
+              <div><div class="kv-label">Submitted Time</div><div class="kv-value">${esc(a.submittedAt)}</div></div>
+              <div><div class="kv-label">Present / Total</div><div class="kv-value">${esc(a.present)} / ${esc(a.total)}</div></div>
+              <div><div class="kv-label">Absent</div><div class="kv-value">${esc(a.absent)}</div></div>
+              <div><div class="kv-label">Lock Status</div><div class="kv-value">${statusPill(a.status)}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Parent WA Alert</div><div class="kv-value">${a.absent > 0 ? statusPill(win.canPrincipalEdit ? 'Sent at 11:00 AM' : 'Hold till 11:00 AM') : '<span class="panel-utility">Present alerts sent</span>'}</div></div>
+            </div>
+          </div>`;
+      }
+
       function attendancePage() {
         const win = getPrincipalWindowState();
+        if (detailId && subTab === 'class') {
+          const da = db.attendanceLogs.find(x => String(x.className) === String(detailId));
+          if (da) return attendanceDetailPage(da, win);
+          detailId = '';
+        }
         const ist = getISTDateParts();
         const activeStus = db.students.filter(s => s.status === 'Active');
         const absentStus = activeStus.filter(s => s.todayStatus === 'Absent');
 
         return `
           ${banner()}
-          <div class="rule-strip">
-            <span class="rule-pill">8:30–10:30 AM: Teacher Mark/Edit (Principal View)</span>
-            <span class="rule-pill">10:30–11:00 AM: Teacher Late Correction (Principal View)</span>
-            <span class="rule-pill">Post 11:00 AM: Principal Authorized Edit + WA Update</span>
-            <span class="rule-pill">Unsubmitted Classes Never Auto-Marked Absent</span>
-          </div>
+          <div class="school-place" style="white-space:normal;margin:0 0 12px">8:30–10:30 teacher marks · 10:30–11:00 late correction · after 11:00 Principal edit · unsubmitted classes are never auto-marked absent</div>
 
           <div class="table-toolbar" style="justify-content:space-between;background:#fff;padding:10px 14px;border:1px solid var(--line);border-radius:9px">
             <div>
@@ -1512,74 +1617,40 @@
           </div>
 
           ${subTab === 'monthly' ? `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Date & Day</th><th>Class & Section</th><th>Marked / Total</th><th>Session Status</th><th>Inspect</th></tr></thead>
-                <tbody>
-                  ${db.monthlySessionLogs.length ? db.monthlySessionLogs.map(m => `
-                    <tr>
-                      <td><strong>${esc(fmtDateWithDay(m.date))}</strong></td>
-                      <td>${esc(m.className)}</td>
-                      <td>${esc(m.marked)} / ${esc(m.total)} students</td>
-                      <td>${statusPill(m.status)}</td>
-                      <td><button class="btn small" data-action="prin-inspect-date" data-date="${esc(m.date)}">Open Date</button></td>
-                    </tr>
-                  `).join('') : '<tr><td colspan="5"><div class="empty-state">No attendance session records found for this month.</div></td></tr>'}
-                </tbody>
-              </table>
+            <div class="tm-list">
+              ${db.monthlySessionLogs.length ? db.monthlySessionLogs.map(m => `
+                <button type="button" class="tm-card" data-action="prin-inspect-date" data-date="${esc(m.date)}">
+                  <span class="tm-main"><span class="tm-name">${esc(m.className)}</span><span class="tm-sub">${esc(fmtDateWithDay(m.date))} • ${esc(m.marked)} / ${esc(m.total)} marked</span></span>
+                  ${statusPill(m.status)}
+                  <span class="tm-chev" aria-hidden="true">›</span>
+                </button>`).join('') : '<div class="empty-state">No attendance session records found for this month.</div>'}
             </div>
           ` : subTab === 'teacher' ? `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Teacher</th><th>Assigned Class</th><th>Status</th><th>Monthly Attendance %</th></tr></thead>
-                <tbody>
-                  ${db.teachers.length ? db.teachers.map(t => `
-                    <tr>
-                      <td><strong>${esc(t.name)}</strong></td>
-                      <td>${esc(t.assignedClass)}</td>
-                      <td>${statusPill(t.presentToday ? 'On Duty' : 'On Approved Leave')}</td>
-                      <td>${esc(t.attendancePct)}%</td>
-                    </tr>
-                  `).join('') : '<tr><td colspan="4"><div class="empty-state">No teachers found for this school.</div></td></tr>'}
-                </tbody>
-              </table>
+            <div class="tm-list">
+              ${db.teachers.length ? db.teachers.map(t => `
+                <div class="tm-card">
+                  <span class="tm-av">${esc((t.name || '?').trim()[0] || '?').toUpperCase()}</span>
+                  <span class="tm-main"><span class="tm-name">${esc(t.name)}</span><span class="tm-sub">${esc(t.assignedClass)} • ${esc(t.attendancePct)}% this month</span></span>
+                  ${statusPill(t.presentToday ? 'On Duty' : 'On Approved Leave')}
+                </div>`).join('') : '<div class="empty-state">No teachers found for this school.</div>'}
             </div>
           ` : subTab === 'absent' ? `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Student</th><th>Admission No</th><th>Class</th><th>Parent Contact</th><th>WhatsApp Absent Alert</th></tr></thead>
-                <tbody>
-                  ${absentStus.length ? absentStus.map(s => `
-                    <tr>
-                      <td><strong>${esc(s.name)}</strong></td>
-                      <td>${esc(s.admNo)}</td>
-                      <td>${esc(s.grade)} - ${esc(s.section)}</td>
-                      <td>${esc(s.parentName)} · ${esc(s.parentPhone)}</td>
-                      <td>${statusPill(win.canPrincipalEdit ? 'Dispatched at 11:00 AM' : 'Held Until 11:00 AM')}</td>
-                    </tr>
-                  `).join('') : '<tr><td colspan="5"><div class="empty-state">Zero absent students recorded for this date.</div></td></tr>'}
-                </tbody>
-              </table>
+            <div class="tm-list">
+              ${absentStus.length ? absentStus.map(s => `
+                <div class="tm-card">
+                  <span class="tm-av">${esc((s.name || '?').trim()[0] || '?').toUpperCase()}</span>
+                  <span class="tm-main"><span class="tm-name">${esc(s.name)}</span><span class="tm-sub">${esc(s.grade)} - ${esc(s.section)} • ${esc(maskPhone(s.parentPhone))}</span></span>
+                  ${statusPill(win.canPrincipalEdit ? 'Dispatched at 11:00 AM' : 'Held Until 11:00 AM')}
+                </div>`).join('') : '<div class="empty-state">Zero absent students recorded for this date.</div>'}
             </div>
           ` : `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Class & Section</th><th>Assigned Class Teacher</th><th>Actual Submitting Teacher</th><th>Submitted Time</th><th>Present / Total</th><th>Absent</th><th>Parent WA Alert</th><th>Lock Status</th></tr></thead>
-                <tbody>
-                  ${db.attendanceLogs.length ? db.attendanceLogs.map(a => `
-                    <tr>
-                      <td><strong>${esc(a.className)}</strong></td>
-                      <td>${esc(a.assignedTeacher)}</td>
-                      <td><strong>${esc(a.submittedBy)}</strong></td>
-                      <td>${esc(a.submittedAt)}</td>
-                      <td>${esc(a.present)} / ${esc(a.total)}</td>
-                      <td>${esc(a.absent)}</td>
-                      <td>${a.absent > 0 ? statusPill(win.canPrincipalEdit ? 'Sent at 11:00 AM' : 'Hold till 11:00 AM') : '<span class="panel-utility">Present alerts sent</span>'}</td>
-                      <td>${statusPill(a.status)}</td>
-                    </tr>
-                  `).join('') : '<tr><td colspan="8"><div class="empty-state">No classes configured yet. Create classes first to track morning attendance.</div></td></tr>'}
-                </tbody>
-              </table>
+            <div class="tm-list">
+              ${db.attendanceLogs.length ? db.attendanceLogs.map(a => `
+                <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(a.className)}">
+                  <span class="tm-main"><span class="tm-name">${esc(a.className)}</span><span class="tm-sub">${esc(a.assignedTeacher)} • ${esc(a.present)} / ${esc(a.total)} present</span></span>
+                  ${statusPill(a.status)}
+                  <span class="tm-chev" aria-hidden="true">›</span>
+                </button>`).join('') : '<div class="empty-state">No classes configured yet. Create classes first to track morning attendance.</div>'}
             </div>
           `}
           <div class="notice-box"><strong>Post-11:00 AM & Historical Principal Edit Rule:</strong> Any Principal attendance correction updates the live student attendance record, writes an immutable entry to the Audit Log, and triggers an updated WhatsApp notification to the parent.</div>
@@ -1801,31 +1872,42 @@
         `;
       }
 
+      function testDetailPage(t) {
+        return `
+          ${banner()}
+          <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Tests</button></div>
+          <div class="tm-detail">
+            <div class="tm-head"><div style="min-width:0"><h2>${esc(t.class_name)} - ${esc(t.section)} • ${esc(t.subject)}</h2><p>${esc(fmtDateWithDay(t.test_date))}</p></div></div>
+            <div class="detail-kv">
+              <div><div class="kv-label">Max Marks</div><div class="kv-value">${esc(t.max_marks)}</div></div>
+              <div><div class="kv-label">Chapters &amp; Pages</div><div class="kv-value" style="white-space:normal;overflow-wrap:anywhere">${esc(t.chapters_pages || '—')}</div></div>
+              <div><div class="kv-label">Teacher Submission</div><div class="kv-value">${statusPill(t.teacher_reviewed ? 'Submitted by Teacher' : (t.principal_approved ? 'Written by Principal' : 'Not Submitted'))}</div></div>
+              <div><div class="kv-label">Principal Approval</div><div class="kv-value">${statusPill(t.principal_approved ? 'Approved & Published' : (t.status_label === 'Rejected' ? 'Rejected' : 'Pending Approval'))}</div></div>
+            </div>
+            <div class="tm-actions">
+              <button class="btn full" data-action="review-paper" data-id="${esc(t.id)}">Review Paper</button>
+              ${!t.principal_approved ? `<button class="btn primary" data-action="approve-test" data-id="${esc(t.id)}">Approve</button><button class="btn" data-action="reject-test" data-id="${esc(t.id)}">Reject</button>` : ''}
+              <button class="btn danger full" data-action="delete-test" data-id="${esc(t.id)}">Delete Test</button>
+            </div>
+          </div>`;
+      }
+
       function testsPage() {
+        if (detailId) {
+          const dt = db.tests.find(x => String(x.id) === String(detailId));
+          if (dt) return testDetailPage(dt);
+          detailId = '';
+        }
         return `
           ${banner()}
           <div class="notice-box" style="margin:0 0 14px"><strong>Workflow:</strong> If you write the question paper yourself, it is published immediately (no approval needed). If a teacher prepares and submits a paper, review it here and Approve or Reject. The teacher is notified of your decision and can print the paper only after approval.</div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Test Date</th><th>Class & Subject</th><th>Chapters & Pages</th><th>Teacher Submission</th><th>Principal Approval</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${db.tests.length ? db.tests.map(t => `
-                  <tr>
-                    <td><strong>${esc(fmtDateWithDay(t.test_date))}</strong></td>
-                    <td><strong>${esc(t.class_name)} - ${esc(t.section)}</strong><div class="school-place">${esc(t.subject)} (Max: ${esc(t.max_marks)}M)</div></td>
-                    <td>${esc(t.chapters_pages)}</td>
-                    <td>${statusPill(t.teacher_reviewed ? 'Submitted by Teacher' : (t.principal_approved ? 'Written by Principal' : 'Not Submitted'))}</td>
-                    <td>${statusPill(t.principal_approved ? 'Approved & Published' : (t.status_label === 'Rejected' ? 'Rejected' : 'Pending Approval'))}</td>
-                    <td>
-                      <div class="table-actions">
-                        <button class="btn small" data-action="review-paper" data-id="${esc(t.id)}">Review Paper</button>
-                        ${!t.principal_approved ? `<button class="btn small primary" data-action="approve-test" data-id="${esc(t.id)}">Approve</button><button class="btn small" data-action="reject-test" data-id="${esc(t.id)}">Reject</button>` : ''}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('') : '<tr><td colspan="6"><div class="empty-state">No Saturday tests created yet.</div></td></tr>'}
-              </tbody>
-            </table>
+          <div class="tm-list">
+            ${db.tests.length ? db.tests.map(t => `
+              <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(t.id)}">
+                <span class="tm-main"><span class="tm-name">${esc(t.class_name)} - ${esc(t.section)} • ${esc(t.subject)}</span><span class="tm-sub">${esc(fmtDateWithDay(t.test_date))}</span></span>
+                ${statusPill(t.principal_approved ? 'Approved' : (t.status_label === 'Rejected' ? 'Rejected' : 'Pending Approval'))}
+                <span class="tm-chev" aria-hidden="true">›</span>
+              </button>`).join('') : '<div class="empty-state">No Saturday tests created yet.</div>'}
           </div>
         `;
       }
@@ -1849,7 +1931,7 @@
                   <tr>
                     <td><strong>${esc(w.event_type)}</strong></td>
                     <td>v${esc(w.status_version || 1)}</td>
-                    <td>${esc(w.parent_phone)}</td>
+                    <td>${esc(maskPhone(w.parent_phone))}</td>
                     <td style="max-width:300px">${esc(w.message_body)}</td>
                     <td>${statusPill(w.dispatch_status)}</td>
                     <td>${esc(fmtDateShort(w.created_at))}</td>
@@ -2002,6 +2084,7 @@
           case 'reports': return reportsPage();
           case 'audit': return auditPage();
           case 'settings': return settingsPage();
+          case 'privacy': return privacyPage();
           default: return dashboardPage();
         }
       }
@@ -2068,6 +2151,7 @@
               ${id ? '' : `<div class="form-field"><label>Roll Number (auto)</label><input value="${esc(st.roll)}" readonly></div>`}
               <div class="form-field"><label>Parent Name <span class="required">*</span></label><input name="parentName" value="${esc(st.parentName)}" required placeholder="e.g. Rajesh Sharma"><span class="form-error">Required</span></div>
               <div class="form-field"><label>Parent WhatsApp Number (10 Digits) <span class="required">*</span></label><input name="parentPhone" value="${esc(digitsOnly(st.parentPhone))}" inputmode="numeric" maxlength="10" pattern="\\d{10}" required placeholder="9876543210"><span class="form-error">Enter exact 10 digits</span></div>
+              ${id ? '' : `<div class="form-field" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" name="consentNow" style="width:auto;margin-top:3px"><span>Parent has been given the Privacy Notice (${NOTICE_VERSION}), agreed to WhatsApp alerts, and this phone number is confirmed.</span></label><div class="school-place">Leave unticked if not yet. The student is saved with consent pending and WhatsApp alerts stay off.</div></div>`}
             </div>
           </form>
         `, {
@@ -2102,19 +2186,23 @@
               err = res.error;
             } else {
               payload.status = 'active';
-              let res = await sb.from('students').insert([payload]);
+              let res = await sb.from('students').insert([payload]).select('id');
               for (let i = 0; i < 5 && res.error && /admission_number_key/.test(res.error.message || ''); i++) {
                 const m = payload.admission_number.match(/^(.*?)(\d+)$/);
                 if (!m) break;
                 payload.admission_number = m[1] + (Number(m[2]) + 1);
-                res = await sb.from('students').insert([payload]);
+                res = await sb.from('students').insert([payload]).select('id');
               }
               if (res.error && /roll_no/i.test(res.error.message || '')) {
                 delete payload.roll_no;
-                res = await sb.from('students').insert([payload]);
+                res = await sb.from('students').insert([payload]).select('id');
                 if (!res.error) notify('Student saved, but roll number column missing in database (run the roll_no SQL).', 'warning');
               }
               err = res.error;
+              if (!err && d.consentNow && res.data && res.data[0]) {
+                const cr = await sb.rpc('record_parent_consent', { p_student_id: res.data[0].id, p_notice_version: NOTICE_VERSION, p_method: 'at_admission', p_phone_confirmed: true, p_note: 'Recorded while adding the student' });
+                if (cr.error) notify('Student saved, but consent was not recorded: ' + cr.error.message, 'warning');
+              }
             }
 
             if (err) {
@@ -2633,7 +2721,7 @@
         if (rBtn) {
           e.preventDefault();
           route = rBtn.dataset.route;
-          search = ''; filterA = 'All'; pageNum = 1; teacherDetailId = ''; detailId = '';
+          search = ''; filterA = 'All'; pageNum = 1; teacherDetailId = ''; detailId = ''; revealedPhones = new Set();
           document.body.classList.remove('mobile-open');
 
           const routeToModule = {
@@ -2662,7 +2750,7 @@
           case 'close-modal': closeModal(); break;
           case 'backdrop': if (e.target === actEl) closeModal(); break;
           case 'modal-submit': if (typeof modalSubmitFn === 'function') modalSubmitFn(); break;
-          case 'subtab': subTab = actEl.dataset.tab; shell(); break;
+          case 'subtab': subTab = actEl.dataset.tab; detailId = ''; shell(); break;
           case 'settings-tab': activeSettingsTab = actEl.dataset.tab; shell(); break;
           case 'page': pageNum = Number(actEl.dataset.page); shell(); break;
 
@@ -2689,7 +2777,8 @@
             if (s) openModal(s.name, `${s.admNo} · ${s.grade} - ${s.section}`, `
               <div class="detail-kv">
                 <div><div class="kv-label">Parent / Guardian</div><div class="kv-value">${esc(s.parentName)}</div></div>
-                <div><div class="kv-label">Parent WhatsApp</div><div class="kv-value">${esc(s.parentPhone)}</div></div>
+                <div><div class="kv-label">Parent WhatsApp</div><div class="kv-value">${esc(maskPhone(s.parentPhone))}</div></div>
+                <div><div class="kv-label">Parent Consent</div><div class="kv-value">${consentPill(s)}</div></div>
                 <div><div class="kv-label">Selected Date Status</div><div class="kv-value">${esc(s.todayStatus)}</div></div>
                 <div><div class="kv-label">Overall Attendance</div><div class="kv-value">${esc(s.attendancePct)}%</div></div>
               </div>
@@ -2713,7 +2802,7 @@
 
           case 'teacher-open': teacherDetailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break;
           case 'detail-open': detailId = actEl.dataset.id; shell(); window.scrollTo({ top: 0 }); break;
-          case 'detail-back': detailId = ''; shell(); window.scrollTo({ top: 0 }); break;
+          case 'detail-back': detailId = ''; revealedPhones = new Set(); shell(); window.scrollTo({ top: 0 }); break;
           case 'teacher-back': teacherDetailId = ''; shell(); window.scrollTo({ top: 0 }); break;
           case 'teacher-form': openTeacherForm(actEl.dataset.id || ''); break;
           case 'create-teacher-login': openCreateTeacherLoginModal(actEl.dataset.id); break;
@@ -3166,6 +3255,108 @@
             await logSchoolAudit('Approved Saturday test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
             notify('Saturday test approved.');
             await loadLiveSchoolData();
+            break;
+          }
+
+          case 'delete-test': {
+            const t = db.tests.find(x => String(x.id) === String(actEl.dataset.id));
+            if (!t) return;
+            if (!confirm(`Delete the ${t.subject} test for ${t.class_name}-${t.section} (${t.test_date})? The teacher will be notified.`)) return;
+            const { error: dtErr } = await sb.from('saturday_tests').update({ deleted_at: new Date().toISOString(), deleted_by: currentUserId, deleted_by_name: 'Principal', status_label: 'Deleted by principal', principal_approved: false }).eq('id', t.id).eq('school_id', currentSchoolId);
+            if (dtErr) { notify('Delete failed: ' + dtErr.message, 'warning'); return; }
+            const tch2 = db.teachers.find(x => x.id === t.teacher_id);
+            if (tch2?.user_id) {
+              await createUserNotification({
+                targetUserId: tch2.user_id,
+                moduleKey: 'tests',
+                eventKey: `test_pdel:${t.id}:${Date.now()}`,
+                title: `Saturday Test Deleted (${t.class_name}-${t.section})`,
+                message: `Principal deleted the ${t.subject} Saturday test dated ${t.test_date || '-'}.`
+              });
+            }
+            await logSchoolAudit('Deleted Saturday test', 'saturday_tests', t.id, null, { deleted: true }, `${t.class_name}-${t.section} ${t.subject}`);
+            detailId = '';
+            notify('Saturday test deleted.');
+            await loadLiveSchoolData();
+            break;
+          }
+
+          case 'reveal-phone': {
+            revealedPhones.add(actEl.dataset.id);
+            sb.rpc('log_access', { p_action: 'Revealed parent phone', p_target_table: 'students', p_target_id: actEl.dataset.id, p_reason: 'Principal tapped Show' }).then(() => {}, () => {});
+            shell();
+            break;
+          }
+          case 'privacy-notice': openModal('Privacy Notice', `${db.school.name} · version ${NOTICE_VERSION}`, privacyNoticeHtml(), { submitLabel: '' }); break;
+          case 'privacy-officer-save': {
+            const name = (document.getElementById('po-name')?.value || '').trim();
+            const email = (document.getElementById('po-email')?.value || '').trim();
+            const phone = digitsOnly(document.getElementById('po-phone')?.value || '');
+            if (!name) { notify('Enter the officer name.', 'warning'); return; }
+            if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { notify('Enter a valid email.', 'warning'); return; }
+            if (phone && phone.length !== 10) { notify('Phone must be 10 digits.', 'warning'); return; }
+            if (!email && !phone) { notify('Add an email or a phone number.', 'warning'); return; }
+            const row = { school_id: currentSchoolId, officer_name: name, officer_email: email || null, officer_phone: phone || null, notice_version: NOTICE_VERSION, updated_at: new Date().toISOString() };
+            const { error } = await sb.from('school_privacy').upsert(row, { onConflict: 'school_id' });
+            if (error) { notify('Save failed: ' + error.message, 'warning'); return; }
+            privacyData = row;
+            await logSchoolAudit('Updated Grievance Officer', 'school_privacy', currentSchoolId, null, { officer_name: name }, '');
+            notify('Officer details saved.');
+            shell();
+            break;
+          }
+          case 'consent-record': {
+            const s = db.students.find(x => x.id === actEl.dataset.id);
+            if (!s) return;
+            if (!privacyData && !privacyLoading) { privacyLoading = true; await loadPrivacy(); }
+            openModal('Record Parent Consent', `${s.name} · ${s.grade} - ${s.section}`, `
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.6">Give the parent the Privacy Notice (version ${NOTICE_VERSION}) and explain it. Record consent only after the parent agrees.</p>
+              <details class="form-field"><summary style="cursor:pointer;font-weight:700">Read Privacy Notice</summary>${privacyNoticeHtml()}</details>
+              <div class="form-field"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="cs-agree" style="width:auto;margin-top:3px"><span>${esc(s.parentName)} read or heard the notice and agrees to WhatsApp alerts about this child.</span></label></div>
+              <div class="form-field"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="cs-phone" style="width:auto;margin-top:3px"><span>The parent confirmed the number ${esc(maskPhone(s.parentPhone))} is theirs.</span></label></div>
+              <div class="form-field"><label>How was consent given?</label><select id="cs-method"><option value="in_person">In person</option><option value="paper_form">Signed paper form</option><option value="phone_call">Phone call</option></select></div>
+              <div class="form-field"><label>Note (optional)</label><input id="cs-note" maxlength="200"></div>
+            `, {
+              submitLabel: 'Record Consent',
+              onSubmit: async () => {
+                if (!document.getElementById('cs-agree').checked || !document.getElementById('cs-phone').checked) { notify('Tick both boxes to record consent.', 'warning'); return; }
+                const { error } = await sb.rpc('record_parent_consent', { p_student_id: s.id, p_notice_version: NOTICE_VERSION, p_method: document.getElementById('cs-method').value, p_phone_confirmed: true, p_note: document.getElementById('cs-note').value.trim() || null });
+                if (error) { notify('Could not record consent: ' + error.message, 'warning'); return; }
+                closeModal(); notify('Consent recorded.'); await loadLiveSchoolData();
+              }
+            });
+            break;
+          }
+          case 'consent-withdraw': {
+            const s = db.students.find(x => x.id === actEl.dataset.id);
+            if (!s || !confirm(`Withdraw parent consent for ${s.name}? WhatsApp alerts will stop.`)) return;
+            const { error } = await sb.rpc('withdraw_parent_consent', { p_student_id: s.id, p_note: 'Withdrawn by Principal on parent request' });
+            if (error) { notify('Could not withdraw consent: ' + error.message, 'warning'); return; }
+            notify('Consent withdrawn. WhatsApp alerts stopped.'); await loadLiveSchoolData();
+            break;
+          }
+          case 'privacy-request-form': {
+            openModal('Record a Data Request', 'Parent asks about their child\'s data', `
+              <div class="form-field"><label>Student</label><select id="dr-student"><option value="">Select student</option>${db.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.grade)} - ${esc(s.section)}</option>`).join('')}</select></div>
+              <div class="form-field"><label>Request</label><select id="dr-type"><option value="withdraw_consent">Withdraw consent (stops WhatsApp now)</option><option value="access">See data (access)</option><option value="correction">Correct data</option><option value="erasure">Erase data</option></select></div>
+              <div class="form-field"><label>Parent name</label><input id="dr-parent" maxlength="80"></div>
+              <div class="form-field"><label>Details (optional)</label><input id="dr-details" maxlength="300"></div>
+            `, {
+              submitLabel: 'Save Request',
+              onSubmit: async () => {
+                const sid = document.getElementById('dr-student').value, type = document.getElementById('dr-type').value;
+                if (!sid) { notify('Select a student.', 'warning'); return; }
+                const row = { school_id: currentSchoolId, student_id: sid, request_type: type, parent_name: document.getElementById('dr-parent').value.trim() || null, details: document.getElementById('dr-details').value.trim() || null };
+                if (type === 'withdraw_consent') {
+                  const w = await sb.rpc('withdraw_parent_consent', { p_student_id: sid, p_note: row.details || 'Parent request' });
+                  if (w.error) { notify('Could not withdraw consent: ' + w.error.message, 'warning'); return; }
+                  row.status = 'completed'; row.resolved_at = new Date().toISOString(); row.resolution_note = 'Consent withdrawn; WhatsApp alerts stopped.';
+                }
+                const { error } = await sb.from('data_requests').insert([row]);
+                if (error) { notify('Request not saved: ' + error.message, 'warning'); return; }
+                closeModal(); notify(type === 'withdraw_consent' ? 'Consent withdrawn and request recorded.' : 'Request recorded.'); await loadLiveSchoolData();
+              }
+            });
             break;
           }
 
