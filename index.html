@@ -939,6 +939,9 @@
 
       async function loadLiveSchoolData() {
         if (!currentSchoolId) return;
+        sb.rpc('my_school_is_paused').then(({ data }) => {
+          if (data === true) { sb.auth.signOut(); window.showPrincipalLogin?.('This school is paused. Please contact SARASWATI support.'); }
+        }, () => {});
         const ist = getISTDateParts();
         if (!db.attendanceViewDate) db.attendanceViewDate = ist.dateStr;
         if (!db.attendanceViewMonth) db.attendanceViewMonth = ist.monthStr;
@@ -3940,6 +3943,15 @@
           showLogin('Access denied: Principal account with assigned school required.');
           return;
         }
+
+        try {
+          const pz = await client.rpc('my_school_is_paused');
+          if (pz && pz.data === true) {
+            await client.auth.signOut();
+            showLogin('This school is paused. Please contact SARASWATI support.');
+            return;
+          }
+        } catch (e) { /* function not installed yet: continue */ }
 
         authorized = true;
         screen.hidden = true;
