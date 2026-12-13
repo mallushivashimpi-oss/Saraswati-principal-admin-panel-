@@ -1153,6 +1153,7 @@
               </div>
               <nav class="nav-scroll" aria-label="Principal navigation">${navHtml}</nav>
               <div class="sidebar-bottom">
+                <button type="button" class="auth-signout" data-pin-settings style="width:100%;padding:10px 12px;margin-bottom:10px;text-align:left;cursor:pointer">🔒 App PIN lock</button>
                 <div class="demo-chip"><span class="demo-dot"></span> Live School Cloud</div>
                 <div class="profile">
                   <div class="avatar">${esc(initials(db.school.principalName))}</div>
@@ -3681,7 +3682,227 @@
     })();
   </script>
 
-  <!-- Principal Auth & School-Scoped Verification -->
+  <!-- SARASWATI App PIN Lock (shared module, identical in Teacher and Principal apps) -->
+<style>
+  #sp-overlay{position:fixed;inset:0;z-index:100000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#fff4e8 0%,#ffe2c4 100%);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#3a2a1a;overflow:auto}
+  #sp-overlay.on{display:flex}
+  .sp-box{width:100%;max-width:320px;text-align:center}
+  .sp-lock{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;background:#ff8a2b;color:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 8px 20px rgba(255,138,43,.35)}
+  .sp-title{font-size:20px;font-weight:700;margin:0 0 4px}
+  .sp-sub{font-size:13px;color:#7a5a3a;margin:0 0 18px;min-height:18px}
+  .sp-err{color:#c2410c;font-weight:600}
+  .sp-dots{display:flex;justify-content:center;gap:14px;margin:0 0 22px}
+  .sp-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #ff8a2b;background:transparent;transition:background .1s}
+  .sp-dots i.f{background:#ff8a2b}
+  .sp-dots.shake{animation:sp-shake .35s}
+  @keyframes sp-shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .sp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;justify-items:center}
+  .sp-pad button{width:72px;height:72px;border-radius:50%;border:0;background:#fff;color:#3a2a1a;font-size:26px;font-weight:600;box-shadow:0 3px 10px rgba(120,70,20,.15);cursor:pointer;font-family:inherit}
+  .sp-pad button:active{background:#ffd9b3}
+  .sp-pad .sp-x{background:transparent;box-shadow:none;font-size:20px}
+  .sp-link{background:none;border:0;color:#c2410c;font-size:14px;font-weight:600;margin-top:18px;padding:8px;cursor:pointer;font-family:inherit}
+  .sp-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(120,70,20,.15);text-align:left}
+  .sp-card p{font-size:14px;line-height:1.5;margin:0 0 14px;color:#5a4128}
+  .sp-btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#ff8a2b;color:#fff;font-size:15px;font-weight:700;margin-top:10px;cursor:pointer;font-family:inherit}
+  .sp-btn.alt{background:#fff1e3;color:#c2410c}
+  .sp-btn.danger{background:#fee2e2;color:#b91c1c}
+  .sp-state{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#dcfce7;color:#166534;margin-bottom:10px}
+  .sp-state.off{background:#f1e9e0;color:#7a5a3a}
+  #sp-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100001;background:#3a2a1a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%;text-align:center;font-family:system-ui,sans-serif}
+</style>
+<script>
+(() => {
+  'use strict';
+  const PFX = 'saraswati_pin_';
+  const MAX_TRIES = 5;
+  const LOCK_AFTER_MS = 60000;
+  const enc = new TextEncoder();
+  const hasCrypto = !!(window.crypto && crypto.subtle);
+  let cfg = null, userId = null, locked = false, hiddenAt = 0, readyRes;
+  const ready = new Promise(r => { readyRes = r; });
+
+  // ---- storage (per user, this phone only) ----
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const anyPin = () => { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).startsWith(PFX)) return true; } catch (e) {} return false; };
+  const load = id => { try { return id ? JSON.parse(lsGet(PFX + id)) : null; } catch (e) { return null; } };
+  const save = (id, rec) => lsSet(PFX + id, JSON.stringify(rec));
+  const drop = id => lsDel(PFX + id);
+
+  // ---- hashing ----
+  const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+  async function hashPin(pin, salt) {
+    const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+    return b64(bits);
+  }
+  const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+  async function makeRec(pin) { const salt = newSalt(); return { salt, hash: await hashPin(pin, salt), tries: 0 }; }
+  async function matches(pin, rec) { return (await hashPin(pin, rec.salt)) === rec.hash; }
+
+  // ---- DOM ----
+  let ov, toastEl;
+  function mount() {
+    if (ov) return;
+    ov = document.createElement('div'); ov.id = 'sp-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    document.body.appendChild(ov);
+    toastEl = document.createElement('div'); toastEl.id = 'sp-toast'; document.body.appendChild(toastEl);
+  }
+  function toast(msg) { mount(); toastEl.textContent = msg; toastEl.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl.style.display = 'none'; }, 4000); }
+  function show(html) { mount(); ov.innerHTML = html; ov.classList.add('on'); }
+  function hide() { if (ov) { ov.classList.remove('on'); ov.innerHTML = ''; } }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // Keypad prompt: resolves with the 4-digit string, '__forgot__', or null (cancelled)
+  function promptPin(o) {
+    return new Promise(resolve => {
+      let val = '';
+      show(
+        '<div class="sp-box"><div class="sp-lock">&#128274;</div>' +
+        '<h2 class="sp-title">' + esc(o.title) + '</h2>' +
+        '<p class="sp-sub">' + (o.error ? '<span class="sp-err">' + esc(o.error) + '</span>' : esc(o.sub || '')) + '</p>' +
+        '<div class="sp-dots" id="sp-dots"><i></i><i></i><i></i><i></i></div>' +
+        '<div class="sp-pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') +
+        '<span></span><button type="button" data-k="0">0</button><button type="button" class="sp-x" data-k="back" aria-label="Delete">&#9003;</button></div>' +
+        (o.forgot ? '<button type="button" class="sp-link" data-k="forgot">Forgot PIN? Sign in with password</button>' : '') +
+        (o.cancel ? '<button type="button" class="sp-link" data-k="cancel">Cancel</button>' : '') +
+        '</div>'
+      );
+      const dots = ov.querySelectorAll('#sp-dots i');
+      const paint = () => dots.forEach((d, i) => d.classList.toggle('f', i < val.length));
+      if (o.error) { const d = ov.querySelector('#sp-dots'); d.classList.add('shake'); }
+      let finished = false;
+      const finish = v => { if (finished) return; finished = true; document.removeEventListener('keydown', onKey, true); resolve(v); };
+      const press = k => {
+        if (finished) return;
+        if (k === 'back') { val = val.slice(0, -1); paint(); return; }
+        if (k === 'forgot') return finish('__forgot__');
+        if (k === 'cancel') return finish(null);
+        if (/^\d$/.test(k) && val.length < 4) { val += k; paint(); if (val.length === 4) setTimeout(() => finish(val), 120); }
+      };
+      const onKey = e => {
+        if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
+        else if (e.key === 'Backspace') { press('back'); e.preventDefault(); }
+      };
+      document.addEventListener('keydown', onKey, true);
+      ov.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => press(b.dataset.k)));
+    });
+  }
+
+  async function doSignOut(msg) {
+    hide(); locked = false;
+    try { await cfg.signOut(msg); } catch (e) {}
+    toast(msg);
+  }
+
+  // ---- lock screen ----
+  async function lockNow() {
+    if (locked || !cfg) return;
+    await ready;
+    if (!userId || !load(userId) || !hasCrypto) { hide(); return; }
+    locked = true;
+    let err = '';
+    for (;;) {
+      const rec = load(userId);
+      if (!rec) break;
+      const pin = await promptPin({ title: 'Enter PIN', sub: cfg.label, error: err, forgot: true });
+      if (pin === '__forgot__') { drop(userId); await doSignOut('PIN removed. Please sign in with your password.'); return; }
+      if (await matches(pin, rec)) { rec.tries = 0; save(userId, rec); break; }
+      rec.tries = (rec.tries || 0) + 1; save(userId, rec);
+      if (rec.tries >= MAX_TRIES) { drop(userId); await doSignOut('Too many wrong PINs. Please sign in with your password.'); return; }
+      err = 'Wrong PIN. ' + (MAX_TRIES - rec.tries) + (MAX_TRIES - rec.tries === 1 ? ' try' : ' tries') + ' left.';
+    }
+    locked = false; hide();
+  }
+
+  // ---- settings (set / change / turn off) ----
+  async function askNewPin() {
+    const a = await promptPin({ title: 'Choose a PIN', sub: 'Enter a 4-digit PIN', cancel: true });
+    if (!a || a === '__forgot__') return null;
+    let err = '';
+    for (;;) {
+      const b = await promptPin({ title: 'Confirm PIN', sub: 'Enter the same PIN again', error: err, cancel: true });
+      if (!b || b === '__forgot__') return null;
+      if (b === a) return a;
+      err = 'PINs do not match. Try again.';
+    }
+  }
+  async function askCurrentPin(rec, title) {
+    let err = '';
+    for (;;) {
+      const p = await promptPin({ title, sub: 'Enter your current PIN', error: err, cancel: true });
+      if (!p || p === '__forgot__') return false;
+      if (await matches(p, rec)) return true;
+      rec.tries = (rec.tries || 0) + 1; save(userId, rec);
+      if (rec.tries >= MAX_TRIES) { drop(userId); await doSignOut('Too many wrong PINs. Please sign in with your password.'); return false; }
+      err = 'Wrong PIN. ' + (MAX_TRIES - rec.tries) + ' left.';
+    }
+  }
+  async function openSettings() {
+    await ready;
+    if (!userId) { toast('Please sign in first.'); return; }
+    if (!hasCrypto) { toast('PIN lock needs a secure (https) connection.'); return; }
+    for (;;) {
+      const rec = load(userId);
+      show(
+        '<div class="sp-box"><div class="sp-lock">&#128274;</div><h2 class="sp-title">App PIN lock</h2>' +
+        '<div class="sp-card"><span class="sp-state' + (rec ? '' : ' off') + '">' + (rec ? 'ON for this phone' : 'OFF') + '</span>' +
+        '<p>' + (rec
+          ? 'The app asks for your 4-digit PIN every time it is opened, and after it stays in the background for a minute. After 5 wrong tries it signs out.'
+          : 'Add a 4-digit PIN so nobody else can open this app on your phone, even if the phone is unlocked. The PIN stays on this phone only.') + '</p>' +
+        (rec
+          ? '<button class="sp-btn" data-k="change">Change PIN</button><button class="sp-btn danger" data-k="off">Turn off PIN</button>'
+          : '<button class="sp-btn" data-k="set">Set a PIN</button>') +
+        '<button class="sp-btn alt" data-k="close">Close</button></div></div>'
+      );
+      const act = await new Promise(res => ov.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => res(b.dataset.k))));
+      if (act === 'close') { hide(); return; }
+      if (act === 'set') {
+        const pin = await askNewPin();
+        if (pin) { save(userId, await makeRec(pin)); toast('PIN lock is ON.'); }
+      } else if (act === 'change') {
+        if (!(await askCurrentPin(rec, 'Current PIN'))) { if (!load(userId)) return; continue; }
+        const pin = await askNewPin();
+        if (pin) { save(userId, await makeRec(pin)); toast('PIN changed.'); }
+      } else if (act === 'off') {
+        if (!(await askCurrentPin(rec, 'Turn off PIN'))) { if (!load(userId)) return; continue; }
+        drop(userId); toast('PIN lock is OFF.');
+      }
+    }
+  }
+
+  // ---- wiring ----
+  function init(c) {
+    cfg = c;
+    c.client.auth.getSession().then(({ data }) => {
+      userId = data && data.session && data.session.user ? data.session.user.id : null;
+      readyRes();
+      if (userId && load(userId) && hasCrypto) lockNow(); else if (!locked) hide();
+    }, () => { readyRes(); hide(); });
+    c.client.auth.onAuthStateChange((ev, session) => {
+      if (ev === 'SIGNED_OUT') { userId = null; locked = false; hide(); }
+      else if (session && session.user && !userId) userId = session.user.id;
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (userId && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && load(userId)) lockNow();
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-pin-settings]');
+    if (t) { e.preventDefault(); openSettings(); }
+  });
+
+  // Cover the app straight away if a PIN exists on this phone (avoids a flash of app content)
+  function early() { if (hasCrypto && anyPin()) { mount(); show('<div class="sp-box"><div class="sp-lock">&#128274;</div><h2 class="sp-title">Locked</h2></div>'); } }
+  if (document.body) early(); else document.addEventListener('DOMContentLoaded', early);
+
+  window.SaraswatiPin = { init, openSettings, lockNow };
+})();
+</script>
+
+<!-- Principal Auth & School-Scoped Verification -->
   <script>
     (() => {
       const client = window.saraswatiPrincipalSupabase;
@@ -3691,6 +3912,7 @@
       const message = document.getElementById('auth-message');
       const submit = document.getElementById('auth-submit');
       let authorized = false;
+      window.SaraswatiPin?.init({ client, label: 'Principal Portal', signOut: async (msg) => { await client.auth.signOut(); showLogin(msg || ''); } });
 
       function showLogin(text = '') {
         authorized = false;
