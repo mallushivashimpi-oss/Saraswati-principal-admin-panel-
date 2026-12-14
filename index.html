@@ -58,12 +58,15 @@
     .brandline{margin:0 0 4px;text-align:center;font-size:12px;letter-spacing:3px;color:var(--maroon);font-weight:700}
     #splash{align-items:center;justify-content:center}
     #splash img{width:120px;height:120px;border-radius:50%;box-shadow:0 14px 34px rgba(16,26,61,.2);animation:pulse 1.4s ease-in-out infinite}
+    .slowmsg{margin:22px 24px 0;text-align:center;color:#5a6080;font-size:14px;font-weight:600}
+    .slowbtn{margin-top:14px;padding:12px 26px;border:0;border-radius:99px;background:#101a3d;color:#fff;font-weight:700;font-size:14px;font-family:inherit}
+    #splash{flex-direction:column}
     @keyframes pulse{50%{transform:scale(1.06)}}
   </style>
 </head>
 <body>
 
-<section id="splash" class="screen"><img src="logo.png" alt="SARASWATI"></section>
+<section id="splash" class="screen"><img src="logo.png" alt="SARASWATI"><p id="slow" class="slowmsg" hidden>Internet is slow. Please wait…</p><button id="retry" class="slowbtn" type="button" hidden>Try again</button></section>
 
 <section id="welcome" class="screen" hidden>
   <div class="hero">
@@ -119,9 +122,28 @@
   </div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-(() => {
+// Loads the app library with a second CDN as backup, and shows a message when the internet is slow
+(function () {
+  var started = false;
+  function ready() { if (started || !window.supabase || !window.__swMain) return; started = true; window.__swMain(); }
+  window.__swLibReady = ready;
+  function load(url) { var s = document.createElement('script'); s.src = url; s.onload = ready; document.head.appendChild(s); }
+  load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+  setTimeout(function () { if (!window.supabase) load('https://unpkg.com/@supabase/supabase-js@2'); }, 7000);
+  var t0 = Date.now();
+  var tick = setInterval(function () {
+    var splash = document.getElementById('splash');
+    if (!splash || splash.hidden) { clearInterval(tick); return; }
+    var s = Date.now() - t0;
+    if (s > 6000) document.getElementById('slow').hidden = false;
+    if (s > 15000) document.getElementById('retry').hidden = false;
+  }, 500);
+  document.getElementById('retry').addEventListener('click', function () { location.reload(); });
+})();
+</script>
+<script>
+window.__swMain = () => {
   'use strict';
   const SUPABASE_URL = 'https://mfywdmtdrnlkflsqctxo.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zl3gmN63TvvZZUUeU8Xt5w_WkDUtBWh';
@@ -137,17 +159,28 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
   // After the user is signed in: decide which panel to open
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), ms))]);
   async function route(user) {
+    const cacheKey = 'sw_role_' + user.id;
+    const cached = lsGet(cacheKey);
+    if (cached === 'principal' || cached === 'teacher') { location.replace(cached + '.html'); return; }
     try {
-      const pz = await sb.rpc('my_school_is_paused');
+      const pz = await withTimeout(sb.rpc('my_school_is_paused'), 12000);
       if (pz && pz.data === true) { await sb.auth.signOut(); return goLogin(PAUSED_MSG, 'err'); }
-    } catch (e) { /* SQL not installed yet: continue */ }
-    const { data, error } = await sb.from('profiles').select('role, school_id').eq('id', user.id).maybeSingle();
+    } catch (e) {
+      if (e && e.message === 'slow') return goLogin('Internet is slow. Please try again.', 'err');
+      /* SQL not installed yet: continue */
+    }
+    let res2;
+    try { res2 = await withTimeout(sb.from('profiles').select('role, school_id').eq('id', user.id).maybeSingle(), 12000); }
+    catch (e) { return goLogin('Internet is slow. Please try again.', 'err'); }
+    const { data, error } = res2;
     if (error) { await sb.auth.signOut(); return goLogin('Could not verify your account: ' + error.message, 'err'); }
     const role = String((data && data.role) || '').trim().toLowerCase();
-    if (role === 'principal' && data.school_id) { location.replace('principal.html'); return; }
+    if (role === 'principal' && data.school_id) { lsSet(cacheKey, 'principal'); location.replace('principal.html'); return; }
     if (role === 'master_admin') { await sb.auth.signOut(); return goLogin('Master Admin uses a separate panel. Please open that link.', 'err'); }
     // everything else is a teacher account; the Teacher panel verifies the teacher record itself
+    lsSet(cacheKey, 'teacher');
     location.replace('teacher.html');
   }
 
@@ -235,10 +268,11 @@
     else show('welcome');
   }, () => goLogin('Could not restore your session. Please sign in.', 'err'));
 
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js').catch(() => {}); });
-  }
-})();
+};
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js').catch(() => {});
+}
+if (window.__swLibReady) window.__swLibReady();
 </script>
 </body>
 </html>

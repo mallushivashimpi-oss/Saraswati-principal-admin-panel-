@@ -1,12 +1,12 @@
-/* Network-first service worker.
-   App hamesha pehle internet se NAYA version laata hai, isliye GitHub par
-   file update karte hi agli baar app kholne par update mil jata hai.
-   Internet na ho to purana saved version dikhata hai. */
-const CACHE = 'saraswati-shell-v2';
+/* SARASWATI service worker (v3) - made for slow internet.
+   - App pages: try the network for max 3 seconds, then use the saved copy (so the app opens fast on weak data).
+   - Logo, icons, supabase library and fonts: saved copy opens instantly, refreshed quietly in the background.
+   - Supabase API calls (data) are never cached. */
+const CACHE = 'saraswati-shell-v3';
+const SLOW_MS = 3000;
+const STATIC_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-});
+self.addEventListener('install', () => { self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -16,23 +16,47 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const put = (req, res) => {
+  if (res && (res.ok || res.type === 'opaque')) {
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+  }
+  return res;
+};
+
+// saved copy first, refresh in background
+function staleWhileRevalidate(req) {
+  return caches.match(req).then((hit) => {
+    const net = fetch(req).then((res) => put(req, res)).catch(() => hit);
+    return hit || net;
+  });
+}
+
+// network first, but give up after SLOW_MS and use the saved copy
+function networkFirstWithTimeout(req) {
+  return caches.match(req).then((hit) => {
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => put(req, res));
+    if (!hit) return net;
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(hit), SLOW_MS));
+    return Promise.race([net.catch(() => hit), timeout]);
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
-  // Supabase aur baaki bahari (API) requests ko kabhi cache nahi karna
-  if (url.origin !== self.location.origin) return;
 
+  if (url.origin !== self.location.origin) {
+    if (STATIC_HOSTS.includes(url.hostname)) event.respondWith(staleWhileRevalidate(req));
+    return; // Supabase API and everything else: never touched
+  }
+
+  if (/\.(png|jpg|jpeg|svg|ico|webp)$/i.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(req));
+    return;
+  }
   event.respondWith(
-    fetch(req, { cache: 'no-cache' })
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
+    networkFirstWithTimeout(req).catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
   );
 });

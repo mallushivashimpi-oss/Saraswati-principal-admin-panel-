@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Principal">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <style>
     :root {
       color-scheme: light;
@@ -644,10 +644,11 @@ input,select,textarea{border-radius:14px}
   #sw-boot img{width:120px;height:120px;border-radius:50%;box-shadow:0 14px 34px rgba(16,26,61,.2);animation:swpulse 1.4s ease-in-out infinite}
   @keyframes swpulse{50%{transform:scale(1.06)}}
 </style>
-<div id="sw-boot"><img src="logo.png" alt="SARASWATI"></div>
+<div id="sw-boot" style="flex-direction:column"><img src="logo.png" alt="SARASWATI"><p id="sw-boot-msg" style="display:none;margin:22px 24px 0;text-align:center;color:#5a6080;font:600 14px system-ui,sans-serif">Internet is slow. Still loading…</p></div>
 <script>
   window.swBootDone = function () { var b = document.getElementById('sw-boot'); if (b) b.remove(); };
-  setTimeout(window.swBootDone, 15000);
+  setTimeout(function () { var m = document.getElementById('sw-boot-msg'); if (m) m.style.display = 'block'; }, 6000);
+  setTimeout(window.swBootDone, 30000);
 </script>
 
   <a class="skip-link" href="#content">Skip to main content</a>
