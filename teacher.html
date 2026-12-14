@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <style>
     :root {
       color-scheme: light;
@@ -429,7 +429,10 @@
 }
 html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!important;color:var(--ink)}
 .topbar{background:transparent!important;box-shadow:none!important}
-.mini-mark{background:#fff url(logo.png) center/cover no-repeat!important;color:transparent!important;font-size:0!important;border-radius:50%!important;box-shadow:0 4px 12px rgba(16,26,61,.2)!important}
+.school-identity{align-items:flex-start!important}
+.topbar-row{align-items:flex-start!important}
+.school-identity:has(.cover-switch:not([hidden])) .teacher-meta-line{display:none}
+.mini-mark{margin-top:1px;background:#fff url(logo.png) center/cover no-repeat!important;color:transparent!important;font-size:0!important;border-radius:50%!important;box-shadow:0 4px 12px rgba(16,26,61,.2)!important}
 .greet-name{color:var(--sw-navy)!important}
 .greet-line{color:var(--sw-maroon)!important;font-weight:700}
 .icon-btn{background:#fff!important;box-shadow:var(--raise-sm)!important;border:0!important;color:var(--sw-navy)!important}
@@ -460,10 +463,11 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
   #sw-boot img{width:120px;height:120px;border-radius:50%;box-shadow:0 14px 34px rgba(16,26,61,.2);animation:swpulse 1.4s ease-in-out infinite}
   @keyframes swpulse{50%{transform:scale(1.06)}}
 </style>
-<div id="sw-boot"><img src="logo.png" alt="SARASWATI"></div>
+<div id="sw-boot" style="flex-direction:column"><img src="logo.png" alt="SARASWATI"><p id="sw-boot-msg" style="display:none;margin:22px 24px 0;text-align:center;color:#5a6080;font:600 14px system-ui,sans-serif">Internet is slow. Still loading…</p></div>
 <script>
   window.swBootDone = function () { var b = document.getElementById('sw-boot'); if (b) b.remove(); };
-  setTimeout(window.swBootDone, 15000);
+  setTimeout(function () { var m = document.getElementById('sw-boot-msg'); if (m) m.style.display = 'block'; }, 6000);
+  setTimeout(window.swBootDone, 30000);
 </script>
 
   <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
@@ -1201,6 +1205,15 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
       }
 
       function getAttendanceWindowState() {
+        if (outgoingCover && viewKey === 'own') {
+          return {
+            canSubmit: false,
+            statusKind: 'locked',
+            pillText: 'Covered by ' + (outgoingCover.replacement_name || 'replacement teacher'),
+            bannerKind: 'lock',
+            bannerHtml: '<strong>Your class is covered today:</strong> ' + escapeHtml(outgoingCover.replacement_name || 'Your replacement teacher') + ' is taking your class until ' + escapeHtml(String(outgoingCover.to_date)) + '. Only the replacement teacher or the Principal can mark its attendance.'
+          };
+        }
         const ist = getISTNow();
         const startMins = 8 * 60 + 30;      // 08:30 AM IST
         const corrMins = 10 * 60 + 30;      // 10:30 AM IST
@@ -1247,6 +1260,7 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
       let ownSection = '';
       let incomingRepl = [];      // pending + accepted requests addressed to me
       let viewKey = 'own';        // 'own' or a leave id I am covering
+      let outgoingCover = null;   // set when MY class is covered by a replacement today
       let candidateList = null;   // colleagues with availability, null = not loaded
       let replTimer = null;
       let activeStudents = [];
@@ -1523,6 +1537,10 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
           const c = currentCover();
           if (!c || c.from_date > today) { viewKey = 'own'; if (!quiet) showToast('Coverage ended. Back to your own class.', 'warn'); }
         }
+        try {
+          const oc = await sb.rpc('my_outgoing_cover');
+          outgoingCover = (!oc.error && Array.isArray(oc.data) && oc.data.length) ? oc.data[0] : null;
+        } catch (e) { outgoingCover = null; }
         const cov = currentCover();
         assignedClassName = cov ? cov.class_name : ownClassName;
         assignedSection = cov ? String(cov.section || '').toUpperCase() : ownSection;
