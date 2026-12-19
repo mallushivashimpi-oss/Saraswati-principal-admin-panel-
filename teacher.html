@@ -2897,7 +2897,7 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
         }
         const row = s => { const r = V.results[s.id];
           return `<tr><td>${escapeHtml(s.roll_no)}</td><td>${escapeHtml(s.full_name)}</td><td>${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)}</td><td>${Math.round(r.percentage * 10) / 10}%</td><td><span class="tx-tag ${r.tag === 'Good' ? 'good' : 'bad'}">${escapeHtml(r.tag)}</span></td>
-          <td style="white-space:nowrap"><button type="button" class="btn small" data-val="open" data-id="${escapeHtml(s.id)}">Edit</button> ${s.parent_phone && consentOk(s) ? `<button type="button" class="btn small" data-val="wa" data-id="${escapeHtml(s.id)}">WhatsApp</button>` : ''}</td></tr>`; };
+          <td style="white-space:nowrap"><button type="button" class="btn small" data-val="open" data-id="${escapeHtml(s.id)}">Edit</button> ${s.parent_phone && consentOk(s) ? `<button type="button" class="btn small" data-val="wa" data-id="${escapeHtml(s.id)}">WhatsApp</button> <button type="button" class="btn small" data-val="wasend" data-id="${escapeHtml(s.id)}">Send PDF</button>` : ''}</td></tr>`; };
         const tbl = list => `<div style="overflow-x:auto"><table class="tx-table" style="min-width:430px"><tr><th>Roll</th><th>Student</th><th>Marks</th><th>%</th><th>Status</th><th></th></tr>${list.map(row).join('')}</table></div>`;
         txOv('tx-val', `<div class="tx-bar"><h2>Valuation · ${escapeHtml(t.subject)} · ${escapeHtml(t.class_name)} - ${escapeHtml(t.section)}</h2><button type="button" class="btn small" data-val="close">✕ Close</button></div>
           <div class="tx-body">
@@ -2978,6 +2978,24 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
           const s = activeStudents.find(x => String(x.id) === b.dataset.id), r = V.results[s.id]; if (!consentOk(s)) { showToast('Parent consent is pending. Ask the Principal to record it.', 'warn'); return; } let ph = String(s.parent_phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
           const msg = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${V.t.subject} Saturday Test dated ${V.t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
           window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank'); return;
+        }
+        if (a === 'wasend') {
+          const s = activeStudents.find(x => String(x.id) === b.dataset.id), r = s && V.results[s.id]; if (!s || !r) return;
+          if (!consentOk(s)) { showToast('Parent consent is pending. Ask the Principal to record it.', 'warn'); return; }
+          const label = b.textContent; b.disabled = true; b.textContent = 'Sending…';
+          try {
+            const t = V.t;
+            const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Saturday Test`, total: txTotal(t),
+              rows: [{ roll: s.roll_no, name: s.full_name, obtained: r.marks_obtained, pct: Number(r.percentage), tag: r.tag }] };
+            const blob = canvasesToPdf(reportPages(rep), 0.9);
+            const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('Could not read the PDF')); fr.readAsDataURL(blob); });
+            const caption = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${t.subject} Saturday Test dated ${t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
+            const { data, error } = await sb.functions.invoke('whatsapp-send', { body: { student_id: s.id, kind: 'saturday_report', filename: txFile(t, 'Report-' + s.roll_no) + '.pdf', caption, pdf_base64: b64 } });
+            if (error || !data) { let m = 'Could not send. Check your internet and try again.'; try { const j = await error?.context?.json?.(); if (j?.message) m = j.message; } catch (e) { } showToast(m, 'error'); }
+            else if (!data.ok) showToast(data.message || 'Could not send.', 'warn');
+            else showToast(`Report sent to ${s.full_name}'s parent on WhatsApp.`);
+          } catch (err) { showToast('Could not send: ' + (err.message || err), 'error'); }
+          b.disabled = false; b.textContent = label; return;
         }
         if (a === 'done') {
           const m = $x('val-m'), err = txMarkErr(m.value, total); if (err) { $x('val-err').textContent = err; return; }
