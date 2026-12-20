@@ -51,6 +51,10 @@
     .pw .inp{padding-right:72px}
     .btn{width:100%;height:56px;border:0;border-radius:99px;background:var(--navy);color:#fff;font-size:16px;font-weight:700;margin-top:8px;cursor:pointer;font-family:inherit;box-shadow:0 10px 22px rgba(16,26,61,.25)}
     .btn:disabled{opacity:.65}
+    .agree{display:flex;gap:12px;align-items:flex-start;margin:2px 4px 8px;font-size:14px;line-height:1.45;color:var(--ink)}
+    .agree[hidden]{display:none}
+    .agree input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--navy);cursor:pointer}
+    .agree a{color:var(--maroon);font-weight:600}
     .msg{min-height:20px;margin:6px 6px 4px;font-size:14px;text-align:center}
     .msg.err{color:#b4233a;font-weight:600}
     .msg.info{color:var(--navy-2);font-weight:600}
@@ -115,10 +119,15 @@
           <button type="button" class="eye" id="eye">Show</button>
         </div>
       </div>
+      <div class="agree" id="agree-row" hidden>
+        <input type="checkbox" id="agree" aria-describedby="agree-text">
+        <label for="agree" id="agree-text">I agree to the <a href="legal.html#terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy</a> of SARASWATI.</label>
+      </div>
       <div class="msg" id="msg" role="alert"></div>
       <button class="btn" id="go" type="submit">Sign in</button>
     </form>
     <p class="note">Forgot your password? Ask your Principal to reset it.<br>Principals: contact SARASWATI support.</p>
+    <p class="note" style="margin-top:6px"><a href="legal.html" style="color:inherit;text-decoration:underline">Terms, Privacy and Business details</a><br>SARASWATI by Basava Enterprises</p>
   </div>
 </section>
 
@@ -220,14 +229,23 @@ window.__swMain = () => {
     p.type = on ? 'text' : 'password'; $('eye').textContent = on ? 'Hide' : 'Show';
   });
 
+  // Terms and Privacy: ask once on this phone (again only if the version changes)
+  const TERMS_KEY = 'saraswati_terms_v1';
+  const termsDone = () => lsGet(TERMS_KEY) === '1';
+  $('agree-row').hidden = termsDone();
+
   $('form').addEventListener('submit', async e => {
     e.preventDefault(); setMsg('');
+    if (!termsDone()) {
+      if (!$('agree').checked) { $('agree').focus(); return setMsg('Please tick the box to agree to the Terms and Privacy.', 'err'); }
+    }
     const raw = $('ident').value.trim(); const password = $('pass').value;
     const digits = raw.replace(/\D/g, '');
     const isMobile = raw === digits && /^[6-9]\d{9}$/.test(digits);
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
     if (!isMobile && !isEmail) return setMsg('Enter a valid 10-digit mobile number or an email address.', 'err');
     if (!password) return setMsg('Enter your password.', 'err');
+    if (!termsDone()) { lsSet(TERMS_KEY, '1'); $('agree-row').hidden = true; }
     const btn = $('go'); btn.disabled = true; btn.textContent = 'Signing in…';
     try {
       let res = null;
