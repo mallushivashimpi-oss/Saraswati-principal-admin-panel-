@@ -456,6 +456,28 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
 .tab-btn .dot-badge{top:6px!important;right:6px!important}
 
 </style>
+<script>
+/* Device id kept inside this phone (used by the 2-phone approval rule) */
+function swDeviceId() {
+  try {
+    var k = 'sw_device_id', v = localStorage.getItem(k);
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      localStorage.setItem(k, v);
+      if (localStorage.getItem(k) !== v) return null;
+    }
+    return v;
+  } catch (e) { return null; }
+}
+function swDeviceLabel() {
+  var ua = navigator.userAgent || '';
+  var m = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|[;)])/);
+  var model = m ? m[1].trim() : (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : (/Windows/.test(ua) ? 'Windows PC' : (/Mac/.test(ua) ? 'Mac' : 'Phone')));
+  var app = false;
+  try { app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  return (model + ' · ' + (app ? 'App' : 'Browser')).slice(0, 60);
+}
+</script>
 </head>
 <body>
 <style>
@@ -1397,6 +1419,14 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
             return;
           }
         } catch (e) { /* function not installed yet: continue */ }
+        try {
+          const did = swDeviceId();
+          if (did) {
+            const dv = await sb.rpc('device_check', { p_device_id: did, p_label: swDeviceLabel() });
+            const dst = dv && !dv.error && dv.data && dv.data.status;
+            if (dst && dst !== 'approved' && dst !== 'skip' && dst !== 'error') { location.replace('index.html'); return; }
+          }
+        } catch (e) { /* device check not installed yet: continue */ }
 
         // 1. Lookup teacher record by auth user_id
         let { data: tData, error: tErr } = await sb

@@ -65,6 +65,12 @@
     .slowmsg{margin:22px 24px 0;text-align:center;color:#5a6080;font-size:14px;font-weight:600}
     .slowbtn{margin-top:14px;padding:12px 26px;border:0;border-radius:99px;background:#101a3d;color:#fff;font-weight:700;font-size:14px;font-family:inherit}
     #splash{flex-direction:column}
+    #wait{align-items:center;justify-content:center;padding:24px}
+    .waitbox{width:100%;max-width:420px;text-align:center}
+    .waitbox img{width:84px;height:84px;border-radius:50%;box-shadow:0 10px 26px rgba(16,26,61,.18);margin-bottom:14px}
+    .waitbox h1{margin:0 0 10px;font-size:24px;color:var(--navy)}
+    .waitbox p.t{margin:0 0 14px;color:#454c66;font-size:15px;line-height:1.55}
+    .btn.ghost{background:#fff;color:var(--navy);border:1px solid #cdd5ec}
     @keyframes pulse{50%{transform:scale(1.06)}}
   </style>
 </head>
@@ -90,6 +96,17 @@
       <div class="label"><span>Slide to continue</span><i>&rsaquo;&rsaquo;&rsaquo;</i></div>
       <div class="knob" id="knob" role="button" aria-label="Continue" tabindex="0">&rarr;</div>
     </div>
+  </div>
+</section>
+
+<section id="wait" class="screen" hidden>
+  <div class="waitbox">
+    <img src="logo.png" alt="SARASWATI">
+    <h1 id="w-title">Waiting for approval</h1>
+    <p id="w-text" class="t"></p>
+    <p id="w-status" class="msg info" role="status"></p>
+    <button id="w-again" class="btn" type="button" hidden>Request again</button>
+    <button id="w-out" class="btn ghost" type="button">Sign out</button>
   </div>
 </section>
 
@@ -161,18 +178,111 @@ window.__swMain = () => {
   const PAUSED_MSG = 'This school is paused. Please contact SARASWATI support.';
 
   function show(which) {
-    ['splash', 'welcome', 'login'].forEach(k => { $(k).hidden = k !== which; });
+    ['splash', 'welcome', 'login', 'wait'].forEach(k => { $(k).hidden = k !== which; });
   }
   function setMsg(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+
+  // ===== DEVICE APPROVAL START =====
+  // Each account may use 2 phones. A new phone must be approved (Teacher: by the Principal; Principal: from the other phone).
+  function swDeviceId() {
+    try {
+      var k = 'sw_device_id', v = localStorage.getItem(k);
+      if (!v) {
+        v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+        localStorage.setItem(k, v);
+        if (localStorage.getItem(k) !== v) return null;
+      }
+      return v;
+    } catch (e) { return null; }
+  }
+  function swDeviceLabel() {
+    var ua = navigator.userAgent || '';
+    var m = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|[;)])/);
+    var model = m ? m[1].trim() : (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : (/Windows/.test(ua) ? 'Windows PC' : (/Mac/.test(ua) ? 'Mac' : 'Phone')));
+    var app = false;
+    try { app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    return (model + ' · ' + (app ? 'App' : 'Browser')).slice(0, 60);
+  }
+  let waitTimer = null, waitCtx = null;
+  function stopWait() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } waitCtx = null; }
+  async function pollDevice() {
+    if (!waitCtx) return;
+    let r;
+    try { r = await sb.rpc('device_check', { p_device_id: swDeviceId(), p_label: swDeviceLabel() }); } catch (e) { return; }
+    if (!r || r.error || !waitCtx) return;
+    handleDevice(waitCtx.user, r.data || {}, waitCtx.ok);
+  }
+  async function deviceGate(user, onApproved) {
+    const id = swDeviceId();
+    if (!id) { onApproved(); return; }
+    let r;
+    try { r = await withTimeout(sb.rpc('device_check', { p_device_id: id, p_label: swDeviceLabel() }), 12000); }
+    catch (e) { return goLogin('Internet is slow. Please try again.', 'err'); }
+    if (r.error) {
+      const c = String(r.error.code || ''), mt = String(r.error.message || '');
+      if (c === 'PGRST202' || c === '42883' || /could not find the function|does not exist/i.test(mt)) { onApproved(); return; } // SQL not installed yet
+      return goLogin('Could not check this phone. Please try again.', 'err');
+    }
+    handleDevice(user, r.data || {}, onApproved);
+  }
+  function handleDevice(user, d, onApproved) {
+    const st = d.status, isT = d.role === 'teacher';
+    if (st === 'approved' || st === 'skip' || st === 'error' || !st) { stopWait(); onApproved(); return; }
+    show('wait');
+    waitCtx = { user: user, ok: onApproved };
+    $('w-again').hidden = true;
+    if (st === 'pending') {
+      $('w-title').textContent = 'Waiting for approval';
+      $('w-text').textContent = isT
+        ? 'This phone is new for your account. Your Principal must approve it. Please ask your Principal to open SARASWATI and tap Approve.'
+        : 'This phone is new for your account. Open SARASWATI on your other phone and tap Approve.';
+      $('w-status').textContent = 'Waiting… this request stays valid for 10 minutes.';
+      if (!waitTimer) waitTimer = setInterval(pollDevice, 4000);
+    } else {
+      if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+      if (st === 'limit') {
+        $('w-title').textContent = 'Phone limit reached';
+        $('w-text').textContent = 'This account is already used on 2 phones. ' + (isT
+          ? 'Ask your Principal to remove one phone, then sign in again.'
+          : 'Remove one phone from the Devices page on your other phone, or contact SARASWATI support.');
+        $('w-status').textContent = '';
+      } else if (st === 'denied') {
+        $('w-title').textContent = 'Request declined';
+        $('w-text').textContent = 'Your request was declined. If this was you, ask to be approved and request again.';
+        $('w-status').textContent = ''; $('w-again').hidden = false;
+      } else {
+        $('w-title').textContent = 'Request expired';
+        $('w-text').textContent = 'Nobody approved this phone in time.';
+        $('w-status').textContent = ''; $('w-again').hidden = false;
+      }
+    }
+  }
+  $('w-again').addEventListener('click', async () => {
+    if (!waitCtx) return;
+    $('w-again').disabled = true;
+    try {
+      const r = await sb.rpc('device_request', { p_device_id: swDeviceId(), p_label: swDeviceLabel() });
+      if (r && !r.error && r.data && waitCtx) handleDevice(waitCtx.user, r.data, waitCtx.ok);
+    } catch (e) { $('w-status').textContent = 'No internet. Please try again.'; }
+    $('w-again').disabled = false;
+  });
+  $('w-out').addEventListener('click', async () => {
+    stopWait();
+    try { await sb.auth.signOut(); } catch (e) {}
+    goLogin('You have signed out.', 'info');
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && waitCtx) pollDevice(); });
+  // ===== DEVICE APPROVAL END =====
 
   // After the user is signed in: decide which panel to open
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), ms))]);
   async function route(user) {
     const cacheKey = 'sw_role_' + user.id;
     const cached = lsGet(cacheKey);
-    if (cached === 'principal' || cached === 'teacher') { location.replace(cached + '.html'); return; }
+    if (cached === 'principal' || cached === 'teacher') { deviceGate(user, () => location.replace(cached + '.html')); return; }
     try {
       const pz = await withTimeout(sb.rpc('my_school_is_paused'), 12000);
       if (pz && pz.data === true) { await sb.auth.signOut(); return goLogin(PAUSED_MSG, 'err'); }
@@ -186,14 +296,15 @@ window.__swMain = () => {
     const { data, error } = res2;
     if (error) { await sb.auth.signOut(); return goLogin('Could not verify your account: ' + error.message, 'err'); }
     const role = String((data && data.role) || '').trim().toLowerCase();
-    if (role === 'principal' && data.school_id) { lsSet(cacheKey, 'principal'); location.replace('principal.html'); return; }
+    if (role === 'principal' && data.school_id) { lsSet(cacheKey, 'principal'); deviceGate(user, () => location.replace('principal.html')); return; }
     if (role === 'master_admin') { await sb.auth.signOut(); return goLogin('Master Admin uses a separate panel. Please open that link.', 'err'); }
     // everything else is a teacher account; the Teacher panel verifies the teacher record itself
     lsSet(cacheKey, 'teacher');
-    location.replace('teacher.html');
+    deviceGate(user, () => location.replace('teacher.html'));
   }
 
   function goLogin(text, kind) {
+    stopWait();
     show('login');
     setMsg(text, kind);
   }

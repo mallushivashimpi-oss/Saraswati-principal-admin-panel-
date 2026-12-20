@@ -637,6 +637,28 @@ input,select,textarea{border-radius:14px}
 .hero-stats span{display:block;font-size:11px;line-height:1.3;opacity:.85;margin-top:3px}
 
 </style>
+<script>
+/* Device id kept inside this phone (used by the 2-phone approval rule) */
+function swDeviceId() {
+  try {
+    var k = 'sw_device_id', v = localStorage.getItem(k);
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      localStorage.setItem(k, v);
+      if (localStorage.getItem(k) !== v) return null;
+    }
+    return v;
+  } catch (e) { return null; }
+}
+function swDeviceLabel() {
+  var ua = navigator.userAgent || '';
+  var m = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|[;)])/);
+  var model = m ? m[1].trim() : (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : (/Windows/.test(ua) ? 'Windows PC' : (/Mac/.test(ua) ? 'Mac' : 'Phone')));
+  var app = false;
+  try { app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  return (model + ' · ' + (app ? 'App' : 'Browser')).slice(0, 60);
+}
+</script>
 </head>
 <body>
 <style>
@@ -707,6 +729,7 @@ input,select,textarea{border-radius:14px}
           ['School Reports', 'reports', '▥'],
           ['Audit Log', 'audit', '⌁'],
           ['Privacy & Data', 'privacy', '⛨'],
+          ['Devices & Logins', 'devices', '⚙'],
           ['School Settings', 'settings', '⚙']
         ]]
       ];
@@ -1167,6 +1190,7 @@ input,select,textarea{border-radius:14px}
         notices: ['Holidays & Notices', 'Manage the academic holiday calendar and publish live class-targeted school notices.'],
         tests: ['Saturday Test Management', 'Review teacher-submitted Saturday question papers and approve tests for QR grading.'],
         whatsapp: ['Parent WhatsApp Monitor', 'Monitor versioned, idempotent Present alerts, 11:00 AM Absent alerts, and Principal corrections.'],
+        devices: ['Devices & Logins', 'Approve new phones for logins. Each account can use 2 phones.'],
         privacy: ['Privacy & Data', 'Privacy Notice, parent consent and data requests (DPDP Act 2023).'],
         reports: ['School Reports', 'Export structured school attendance, faculty, and activity snapshots.'],
         audit: ['Audit Log', 'Immutable record of authorized attendance corrections, leave approvals, and school changes.'],
@@ -2255,6 +2279,97 @@ input,select,textarea{border-radius:14px}
         return `<div class="pagination"><span>Showing ${total ? (pageNum - 1) * pageSize + 1 : 0}–${Math.min(pageNum * pageSize, total)} of ${total} records</span><span class="pagination-controls"><button class="page-btn" data-action="page" data-page="${pageNum - 1}" ${pageNum <= 1 ? 'disabled' : ''}>‹</button><span class="page-btn current">${pageNum}</span><button class="page-btn" data-action="page" data-page="${pageNum + 1}" ${pageNum >= pages ? 'disabled' : ''}>›</button></span></div>`;
       }
 
+      // ===== DEVICES START (2-phone rule: approve new phones) =====
+      let devRows = null, devLoading = false, devBusy = false, devSig = '', devErr = '';
+      const devMine = () => (typeof swDeviceId === 'function' && swDeviceId()) || '';
+      async function devLoad(silent) {
+        if (devLoading) return; devLoading = true;
+        try {
+          const r = await sb.rpc('device_list', { p_my_device: devMine() });
+          if (r.error) {
+            devErr = /PGRST202|42883|could not find the function/i.test(String(r.error.code || '') + String(r.error.message || ''))
+              ? 'Device approval is not installed yet. Run the device SQL in Supabase first.' : ('Could not load: ' + r.error.message);
+            if (devRows === null) devRows = [];
+          } else { devErr = ''; devRows = r.data || []; }
+        } catch (e) { devErr = 'No internet. Please try again.'; if (devRows === null) devRows = []; }
+        devLoading = false;
+        const sig = JSON.stringify(devRows) + devErr;
+        const changed = sig !== devSig; devSig = sig;
+        devBanner();
+        if (route === 'devices' && (!silent || changed)) shell();
+      }
+      const devWaiting = () => (devRows || []).filter(x => x.status === 'pending' && !x.this_device);
+      function devBanner() {
+        let b = document.getElementById('dev-banner');
+        const n = devWaiting().length;
+        if (!n || route === 'devices') { if (b) b.style.display = 'none'; return; }
+        if (!b) {
+          b = document.createElement('button'); b.id = 'dev-banner'; b.type = 'button'; b.setAttribute('data-route', 'devices');
+          b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:11px 18px;border:0;border-radius:99px;background:#8a2434;color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+          document.body.appendChild(b);
+        }
+        b.textContent = n + ' login request' + (n > 1 ? 's' : '') + ' waiting. Tap to review';
+        b.style.display = 'block';
+      }
+      function devAgo(t) {
+        const s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000));
+        if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago';
+        if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' d ago';
+      }
+      function devicesPage() {
+        if (devRows === null && !devLoading) devLoad(false);
+        devBanner();
+        const rows = devRows || [];
+        const wait = devWaiting();
+        const who = x => esc(x.mine ? 'You (Principal)' : (x.name || 'Teacher'));
+        const reqs = wait.length ? wait.map(x => `
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line,#e5e8ee)">
+            <div style="min-width:0"><b>${who(x)}</b> wants to sign in on a new phone<br><span style="font-size:12px;opacity:.75">${esc(x.label || 'Unknown phone')} · ${esc(devAgo(x.requested_at))}</span></div>
+            <div style="display:flex;gap:8px"><button class="btn primary" data-dev="approve" data-id="${esc(x.id)}">Approve</button><button class="btn danger" data-dev="deny" data-id="${esc(x.id)}">Deny</button></div>
+          </div>`).join('') : '<p style="opacity:.75;margin:6px 0 0">No requests waiting.</p>';
+        const stTxt = { approved: 'Approved', pending: 'Waiting', denied: 'Declined' };
+        const stCls = { approved: 'active', pending: 'pending', denied: 'failed' };
+        const list = rows.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Person</th><th>Phone</th><th>Status</th><th>Last used</th><th></th></tr></thead><tbody>${rows.map(x => `
+          <tr><td>${who(x)}</td><td>${esc(x.label || 'Unknown')}${x.this_device ? ' <span class="status info">This phone</span>' : ''}</td>
+          <td><span class="status ${stCls[x.status] || 'info'}">${esc(stTxt[x.status] || x.status)}</span></td>
+          <td>${esc(devAgo(x.last_seen))}</td>
+          <td>${(!x.this_device && (x.status === 'approved' || x.status === 'denied')) ? `<button class="btn small danger" data-dev="remove" data-id="${esc(x.id)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p style="opacity:.75;margin:6px 0 0">No phones registered yet.</p>';
+        return `
+          ${devErr ? `<div class="panel" style="margin-bottom:14px;color:#af514d">${esc(devErr)}</div>` : ''}
+          <section class="panel" style="margin-bottom:14px">
+            <div class="panel-head"><div><div class="panel-title">Login requests</div><div class="panel-sub">A teacher using a 2nd phone, or you on a new phone, waits here until approved. Requests expire after 10 minutes.</div></div><button class="btn small" data-dev="refresh">Refresh</button></div>
+            ${reqs}
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Registered phones</div><div class="panel-sub">Each account can use 2 phones. Remove a lost or old phone so a new one can be approved.</div></div></div>
+            ${list}
+          </section>`;
+      }
+      document.addEventListener('click', async e => {
+        const el = e.target.closest('[data-dev]'); if (!el || devBusy) return;
+        const act = el.dataset.dev, id = el.dataset.id;
+        if (act === 'refresh') { devLoad(false); return; }
+        if (act === 'remove' && !confirm('Remove this phone? It will need approval again to sign in.')) return;
+        devBusy = true; el.disabled = true;
+        try {
+          const r = act === 'remove'
+            ? await sb.rpc('device_remove', { p_id: id, p_my_device: devMine() })
+            : await sb.rpc('device_decide', { p_id: id, p_approve: act === 'approve', p_my_device: devMine() });
+          const d = r && r.data;
+          const msgs = { limit: 'This account already has 2 approved phones. Remove one first.', expired: 'This request has expired. Ask them to request again.', not_allowed: 'You are not allowed to do this.', not_found: 'This phone was not found.', not_pending: 'This request was already answered.' };
+          if (r.error) notify(r.error.message, 'warning');
+          else if (d && d.ok) {
+            notify(act === 'approve' ? 'Phone approved.' : act === 'deny' ? 'Request declined.' : 'Phone removed.');
+            logSchoolAudit(act === 'approve' ? 'Approved a new login phone' : act === 'deny' ? 'Declined a new login phone' : 'Removed a login phone', 'user_devices', id, null, null).then(() => {}, () => {});
+          } else notify(msgs[d && d.error] || 'Could not complete this.', 'warning');
+        } catch (er) { notify('No internet. Please try again.', 'warning'); }
+        devBusy = false; devLoad(false);
+      });
+      setInterval(() => { if (currentUserId && !document.hidden) devLoad(true); }, 10000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUserId) devLoad(true); });
+      // ===== DEVICES END =====
+
       function renderPage() {
         switch (route) {
           case 'dashboard': return dashboardPage();
@@ -2270,6 +2385,7 @@ input,select,textarea{border-radius:14px}
           case 'audit': return auditPage();
           case 'settings': return settingsPage();
           case 'privacy': return privacyPage();
+          case 'devices': return devicesPage();
           default: return dashboardPage();
         }
       }
@@ -4249,6 +4365,14 @@ input,select,textarea{border-radius:14px}
             return;
           }
         } catch (e) { /* function not installed yet: continue */ }
+        try {
+          const did = swDeviceId();
+          if (did) {
+            const dv = await client.rpc('device_check', { p_device_id: did, p_label: swDeviceLabel() });
+            const dst = dv && !dv.error && dv.data && dv.data.status;
+            if (dst && dst !== 'approved' && dst !== 'skip' && dst !== 'error') { location.replace('index.html'); return; }
+          }
+        } catch (e) { /* device check not installed yet: continue */ }
 
         authorized = true;
         screen.hidden = true;
