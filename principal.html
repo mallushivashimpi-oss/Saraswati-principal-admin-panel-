@@ -1199,7 +1199,7 @@ input,select,textarea{border-radius:14px}
 
         const headActionHtml = {
           dashboard: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-route="attendance">${ico('◉')}&nbsp; Review Attendance</button>`,
-          students: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="student-form">＋ &nbsp;Add Student</button>`,
+          students: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn" data-action="student-import">⬆ &nbsp;Import</button><button class="btn primary" data-action="student-form">＋ &nbsp;Add Student</button>`,
           teachers: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="teacher-form">＋ &nbsp;Add Teacher</button>`,
           classes: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="class-form">＋ &nbsp;Add Class / Section</button>`,
           attendance: `<button class="btn ${win.canPrincipalEdit ? 'primary' : ''}" data-action="attendance-correction" ${!win.canPrincipalEdit ? 'disabled title="Principal edit unlocks after 11:00 AM IST"' : ''}>✎ &nbsp;Authorized Correction</button>`,
@@ -2403,6 +2403,221 @@ input,select,textarea{border-radius:14px}
         });
       }
 
+      // ===== BULK IMPORT START =====
+      // Add many students at once from an Excel (.xlsx) or CSV file. Principal only (same as adding one student).
+      const IMP_MAX = 1000;
+      function impParseCsv(text) {
+        text = String(text || '').replace(/^\uFEFF/, '');
+        const first = text.split(/\r?\n/, 1)[0] || '';
+        const delim = [',', ';', '\t'].map(d => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+        const rows = []; let row = [], cur = '', q = false;
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+          else if (c === '"') q = true;
+          else if (c === delim) { row.push(cur); cur = ''; }
+          else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+          else cur += c;
+        }
+        if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+        return rows;
+      }
+      // Small built-in .xlsx reader (no outside library): unzip + read the first sheet.
+      async function impInflate(bytes) {
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter(); w.write(bytes); w.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }
+      function impUnzip(buf) {
+        const u8 = new Uint8Array(buf), dv = new DataView(buf);
+        let e = -1;
+        for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; } }
+        if (e < 0) throw new Error('This is not a valid Excel (.xlsx) file. Save it again as .xlsx or CSV.');
+        const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+        const files = {};
+        for (let k = 0; k < n; k++) {
+          if (dv.getUint32(p, true) !== 0x02014b50) break;
+          const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true);
+          const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+          files[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl))] = { method, csz, lo };
+          p += 46 + nl + el + cl;
+        }
+        return { u8, dv, files };
+      }
+      async function impRead(z, name) {
+        const f = z.files[name]; if (!f) return null;
+        const nl = z.dv.getUint16(f.lo + 26, true), el = z.dv.getUint16(f.lo + 28, true), start = f.lo + 30 + nl + el;
+        const data = z.u8.subarray(start, start + f.csz);
+        return new TextDecoder().decode(f.method === 0 ? data : await impInflate(data));
+      }
+      function impColIndex(ref) { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; for (const ch of (m ? m[1] : '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
+      async function impXlsxRows(buf) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open Excel files. Save the sheet as CSV and try again.');
+        const z = impUnzip(buf), P = new DOMParser();
+        const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        let sheetPath = 'xl/worksheets/sheet1.xml';
+        try {
+          const wb = P.parseFromString(await impRead(z, 'xl/workbook.xml'), 'application/xml');
+          const rels = P.parseFromString(await impRead(z, 'xl/_rels/workbook.xml.rels'), 'application/xml');
+          const sh = wb.getElementsByTagName('sheet')[0], rid = sh && (sh.getAttributeNS(NS_R, 'id') || sh.getAttribute('r:id'));
+          for (const r of Array.from(rels.getElementsByTagName('Relationship'))) {
+            if (r.getAttribute('Id') === rid) { const t = r.getAttribute('Target'); sheetPath = t.startsWith('/') ? t.slice(1) : 'xl/' + t; }
+          }
+        } catch (e) { }
+        const sheetXml = await impRead(z, sheetPath);
+        if (!sheetXml) throw new Error('Could not find the first sheet in this Excel file.');
+        const shared = [], ssXml = await impRead(z, 'xl/sharedStrings.xml');
+        if (ssXml) for (const si of Array.from(P.parseFromString(ssXml, 'application/xml').getElementsByTagName('si'))) shared.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
+        const rows = [];
+        for (const r of Array.from(P.parseFromString(sheetXml, 'application/xml').getElementsByTagName('row'))) {
+          const out = [];
+          for (const c of Array.from(r.getElementsByTagName('c'))) {
+            const idx = impColIndex(c.getAttribute('r')), t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+            let val = '';
+            if (t === 's') val = shared[Number(v && v.textContent)] || '';
+            else if (t === 'inlineStr') val = Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('');
+            else if (v) { val = v.textContent; if (!t || t === 'n') { const n = Number(val); if (Number.isFinite(n) && Number.isInteger(n)) val = String(n); } }
+            out[idx < 0 ? out.length : idx] = val;
+          }
+          rows.push(Array.from(out, x => x == null ? '' : x));
+        }
+        return rows;
+      }
+      const impKey = (name, cls, sec, phone) => [name, cls, sec, digitsOnly(phone).slice(-10)].map(x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase()).join('|');
+      function impClass(v) {
+        const s = String(v || '').replace(/\s+/g, ' ').trim();
+        let m = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(s) || /^class\s*(\d{1,2})$/i.exec(s);
+        return m ? 'Class ' + Number(m[1]) : s;
+      }
+      function impPhone(v) {
+        let d = digitsOnly(v);
+        if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+        else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+        return d;
+      }
+      // rows (array of arrays, first row = headings) -> { ready, bad, skippedExtra }
+      function impMap(rows) {
+        rows = rows.filter(r => r.some(c => String(c || '').trim() !== ''));
+        if (rows.length < 2) throw new Error('The file has no student rows. Fill one student per line using the template.');
+        const head = rows[0].map(h => String(h || '').toLowerCase().replace(/[^a-z]/g, ''));
+        const find = f => head.findIndex(f), isPar = h => /parent|father|mother|guardian/.test(h), isPh = h => /phone|mobile|whatsapp|contact/.test(h);
+        const col = { phone: find(isPh), parent: find(h => isPar(h) && !isPh(h)), name: find(h => /name/.test(h) && !isPar(h)),
+          adm: find(h => /adm|regno|registration/.test(h)), cls: find(h => /^(class|grade|std|standard)/.test(h)), sec: find(h => /^(sec|division|div)/.test(h)) };
+        const miss = [['name', 'Student Name'], ['cls', 'Class'], ['parent', 'Parent Name'], ['phone', 'Parent Phone']].filter(x => col[x[0]] < 0).map(x => x[1]);
+        if (miss.length) throw new Error('These columns are missing in the first line: ' + miss.join(', ') + '. Use the template.');
+        const admSet = new Set(db.students.map(s => String(s.admNo || '').trim().toLowerCase()));
+        const keySet = new Set(db.students.map(s => impKey(s.name, s.grade, s.section, s.parentPhone)));
+        const seenAdm = new Set(), seenKey = new Set(), ready = [], bad = [];
+        const body = rows.slice(1);
+        body.slice(0, IMP_MAX).forEach((r, i) => {
+          const g = k => (col[k] >= 0 ? String(r[col[k]] == null ? '' : r[col[k]]).replace(/\s+/g, ' ').trim() : '');
+          const x = { line: i + 2, name: g('name').slice(0, 80), adm: g('adm').slice(0, 30), cls: impClass(g('cls')).slice(0, 30), sec: (g('sec') || 'A').toUpperCase().slice(0, 10), parent: g('parent').slice(0, 80), phone: impPhone(g('phone')) };
+          const why = [];
+          if (x.name.length < 2) why.push('student name missing');
+          if (!x.cls) why.push('class missing');
+          if (x.parent.length < 2) why.push('parent name missing');
+          if (!/^\d{10}$/.test(x.phone)) why.push('parent phone must be 10 digits');
+          if (!why.length) {
+            const k = impKey(x.name, x.cls, x.sec, x.phone), a = x.adm.toLowerCase();
+            if (keySet.has(k) || seenKey.has(k)) why.push('already added (same name, class and phone)');
+            else if (a && (admSet.has(a) || seenAdm.has(a))) why.push('admission number already used');
+            if (!why.length) { seenKey.add(k); if (a) seenAdm.add(a); }
+          }
+          if (why.length) bad.push({ ...x, why: why.join(', ') }); else ready.push(x);
+        });
+        return { ready, bad, extra: Math.max(0, body.length - IMP_MAX) };
+      }
+      function impDownloadTemplate() {
+        const csv = '\uFEFFAdmission No,Student Name,Class,Section,Parent Name,Parent Phone\r\n';
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'SARASWATI-student-template.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+      function impPreviewHtml(res, badChars) {
+        const { ready, bad, extra } = res;
+        const mask = p => '******' + p.slice(-4);
+        const rr = ready.slice(0, 50).map(x => `<tr><td>${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.cls)} - ${esc(x.sec)}</td><td>${esc(x.parent)}</td><td>${mask(x.phone)}</td></tr>`).join('');
+        const bb = bad.slice(0, 100).map(x => `<tr><td>${x.line}</td><td>${esc(x.name || '—')}</td><td colspan="3" style="color:#b4233a">${esc(x.why)}</td></tr>`).join('');
+        return `
+          <div class="notice-text" style="font-size:13px;margin:10px 0"><strong>${ready.length}</strong> student(s) ready to add · <strong>${bad.length}</strong> will be skipped${extra ? ` · ${extra} more rows beyond the ${IMP_MAX} limit were ignored (import again for the rest)` : ''}.</div>
+          ${badChars ? '<div class="notice-text" style="font-size:12px;color:#b4233a;margin-bottom:8px">Some characters look wrong. In Excel use Save As, then "CSV UTF-8", and import again.</div>' : ''}
+          ${ready.length ? `<div style="overflow-x:auto"><table class="data-table" style="min-width:0"><thead><tr><th>Line</th><th>Student</th><th>Class</th><th>Parent</th><th>Phone</th></tr></thead><tbody>${rr}</tbody></table></div>${ready.length > 50 ? `<div class="school-place">Showing the first 50 of ${ready.length}.</div>` : ''}` : ''}
+          ${bad.length ? `<h4 style="margin:12px 0 4px">Skipped (fix in your file and import again; students already added are never duplicated)</h4><div style="overflow-x:auto"><table class="data-table" style="min-width:0"><thead><tr><th>Line</th><th>Student</th><th colspan="3">Problem</th></tr></thead><tbody>${bb}</tbody></table></div>` : ''}
+          ${ready.length ? `<div class="form-field" style="margin-top:12px"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="imp-consent" style="width:auto;margin-top:3px"><span>The school has given every parent in this list the Privacy Notice (${NOTICE_VERSION}), they agreed to WhatsApp alerts, and the phone numbers are confirmed.</span></label><div class="school-place">Leave unticked if not yet. Students are saved with consent pending and WhatsApp alerts stay off for them.</div></div><div id="imp-progress" class="school-place" style="font-weight:700"></div>` : ''}`;
+      }
+      async function impRun(ready) {
+        const btn = document.getElementById('modal-submit-btn'), prog = document.getElementById('imp-progress');
+        const consent = !!(document.getElementById('imp-consent') || {}).checked;
+        if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
+        const yr = new Date().getFullYear(), usedAdm = new Set(db.students.map(s => String(s.admNo || '').trim().toLowerCase()));
+        ready.forEach(x => { if (x.adm) usedAdm.add(x.adm.toLowerCase()); });
+        let admN = Number((String(nextAdmNo()).match(/(\d+)$/) || [])[1] || 100);
+        const roll = {};
+        const rows = ready.map(x => {
+          const k = x.cls.toLowerCase() + '|' + x.sec.toLowerCase();
+          if (roll[k] == null) roll[k] = nextRollFor(x.cls, x.sec);
+          let adm = x.adm;
+          if (!adm) { while (usedAdm.has(`stu-${yr}-${admN}`)) admN++; adm = `STU-${yr}-${admN}`; usedAdm.add(adm.toLowerCase()); admN++; }
+          return { school_id: currentSchoolId, full_name: x.name, admission_number: adm, class_name: x.cls, section: x.sec, parent_name: x.parent, parent_phone: x.phone, roll_no: roll[k]++, status: 'active' };
+        });
+        const saved = [], failed = [];
+        for (let i = 0; i < rows.length; i += 50) {
+          const chunk = rows.slice(i, i + 50);
+          if (prog) prog.textContent = `Saving ${Math.min(i + 50, rows.length)} of ${rows.length}…`;
+          let res = await sb.from('students').insert(chunk).select('id');
+          if (res.error && /roll_no/i.test(res.error.message || '')) { chunk.forEach(p => { delete p.roll_no; }); res = await sb.from('students').insert(chunk).select('id'); }
+          if (res.error) {
+            for (const p of chunk) {
+              const r1 = await sb.from('students').insert([p]).select('id');
+              if (r1.error) failed.push(p.full_name); else saved.push(r1.data[0].id);
+            }
+          } else saved.push(...res.data.map(d => d.id));
+        }
+        let consentFail = 0;
+        if (consent && saved.length) {
+          for (let i = 0; i < saved.length; i += 5) {
+            if (prog) prog.textContent = `Recording consent ${Math.min(i + 5, saved.length)} of ${saved.length}…`;
+            const rs = await Promise.all(saved.slice(i, i + 5).map(id => sb.rpc('record_parent_consent', { p_student_id: id, p_notice_version: NOTICE_VERSION, p_method: 'at_admission', p_phone_confirmed: true, p_note: 'Recorded during bulk import' })));
+            consentFail += rs.filter(r => r.error).length;
+          }
+        }
+        try { await logSchoolAudit('Imported students from file', 'students', 'bulk-import', null, { added: saved.length, failed: failed.length, consent_recorded: consent ? saved.length - consentFail : 0 }, `${saved.length} students imported`); } catch (e) { }
+        closeModal();
+        notify(`${saved.length} student(s) added.` + (failed.length ? ` ${failed.length} could not be saved.` : '') + (consent ? (consentFail ? ` Consent not recorded for ${consentFail}.` : ' Consent recorded.') : ' Parent consent is pending for them.'), failed.length || consentFail ? 'warning' : 'success');
+        await loadLiveSchoolData();
+      }
+      function openImportForm() {
+        openModal('Import Students', `Add many students at once to ${db.school.name}`, `
+          <div class="notice-text" style="font-size:13px;line-height:1.6">
+            <p style="margin:0 0 8px"><strong>1.</strong> Download the template and fill <b>one student per line</b>: Admission No (optional), Student Name, Class (like <b>Class 2</b>), Section (like <b>D</b>), Parent Name, Parent Phone (10 digits). Save as Excel (.xlsx) or CSV.</p>
+            <button class="btn" type="button" id="imp-tpl">⬇ Download template</button>
+            <p style="margin:12px 0 6px"><strong>2.</strong> Choose your file. You will see a preview before anything is saved.</p>
+            <input type="file" id="imp-file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="width:100%">
+            <p class="school-place" style="margin-top:6px">Roll numbers are given automatically, class by class. Teachers' classes are matched by the Class and Section you write.</p>
+          </div>
+          <div id="imp-preview"></div>`, { wide: true, submitLabel: 'Import students', onSubmit: null });
+        const sub = document.getElementById('modal-submit-btn'); if (sub) sub.disabled = true;
+        document.getElementById('imp-tpl').onclick = impDownloadTemplate;
+        document.getElementById('imp-file').onchange = async ev => {
+          const f = ev.target.files && ev.target.files[0], box = document.getElementById('imp-preview');
+          modalSubmitFn = null; if (sub) sub.disabled = true;
+          if (!f) { box.innerHTML = ''; return; }
+          box.innerHTML = '<div class="school-place" style="margin-top:10px">Reading the file…</div>';
+          try {
+            if (f.size > 5 * 1024 * 1024) throw new Error('File is too big (max 5 MB).');
+            const buf = await f.arrayBuffer(), isZip = new Uint8Array(buf.slice(0, 2)).join() === '80,75';
+            let rows, badChars = false;
+            if (isZip) rows = await impXlsxRows(buf);
+            else { const t = new TextDecoder('utf-8').decode(buf); badChars = t.includes('\uFFFD'); rows = impParseCsv(t); }
+            const res = impMap(rows);
+            box.innerHTML = impPreviewHtml(res, badChars);
+            if (res.ready.length) { modalSubmitFn = () => impRun(res.ready); if (sub) sub.disabled = false; }
+          } catch (err) { box.innerHTML = `<div class="notice-text" style="color:#b4233a;margin-top:10px;font-size:13px">${esc(err.message || err)}</div>`; }
+        };
+      }
+      // ===== BULK IMPORT END =====
+
       /* Teacher Form with Automatic Class & Seat Capacity Generation in Class & Section Management */
       function subjectsForClass(clsName) {
         const m = String(clsName || '').match(/\d+/);
@@ -2957,6 +3172,7 @@ input,select,textarea{border-radius:14px}
           }
 
           case 'student-form': openStudentForm(actEl.dataset.id || '', actEl.dataset.teacher || ''); break;
+          case 'student-import': openImportForm(); break;
           case 'student-profile': {
             const s = db.students.find(x => x.id === actEl.dataset.id);
             if (s) openModal(s.name, `${s.admNo} · ${s.grade} - ${s.section}`, `
