@@ -5,6 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SARASWATI · Teacher Portal</title>
   <meta name="theme-color" content="#eef1f9" />
+<script>
+(function(){
+  var KEY='sw_theme_mode', KV='sw_theme_manual';
+  function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+  function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function night(){var h=new Date().getHours();return h>=19||h<6}
+  function mode(){var m=get(KEY,'manual');return m==='auto'?'auto':'manual'}
+  function manualValue(){return get(KV,'light')==='dark'?'dark':'light'}
+  function current(){return mode()==='auto'?(night()?'dark':'light'):manualValue()}
+  function apply(){
+    var t=current();document.documentElement.setAttribute('data-theme',t);
+    var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#000000':'#eef1f9');
+  }
+  window.SwTheme={mode:mode,manualValue:manualValue,current:current,apply:apply,
+    set:function(m,v){put(KEY,m==='auto'?'auto':'manual');if(v)put(KV,v==='dark'?'dark':'light');apply();}};
+  apply();setInterval(apply,60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)apply()});
+})();
+</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -571,11 +590,8 @@ function swDeviceLabel() {
             <button id="refresh-btn" type="button" class="icon-btn" aria-label="Refresh">
               <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
             </button>
-            <button id="pin-btn" type="button" class="icon-btn" aria-label="App PIN lock" data-pin-settings>
-              <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            </button>
-            <button id="signout-btn" type="button" class="icon-btn" aria-label="Sign out">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" data-action="tmenu">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
           </div>
         </div>
@@ -596,6 +612,23 @@ function swDeviceLabel() {
         </div>
       </div>
     </header>
+
+    <div class="tmenu-ov" data-action="tmenu-close"></div>
+    <aside class="tmenu" id="tmenu" aria-label="Menu">
+      <div class="tmenu-head">
+        <div class="mini-mark">S</div>
+        <div><div class="tmenu-title">SARASWATI</div><div class="tmenu-sub">Teacher Portal</div></div>
+      </div>
+      <div class="tmenu-body">
+        <button id="pin-btn" type="button" class="tmenu-btn" data-pin-settings>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> App PIN lock
+        </button>
+        <button type="button" class="tmenu-btn" data-action="theme-open">🌙 Dark mode</button>
+        <button id="signout-btn" type="button" class="tmenu-btn out" aria-label="Sign out">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Sign out
+        </button>
+      </div>
+    </aside>
 
     <main class="container">
       <!-- TAB 1: DASHBOARD & MORNING ATTENDANCE -->
@@ -3313,5 +3346,74 @@ function swDeviceLabel() {
       });
     })();
   </script>
+<style id="sw-dark">
+/* menu drawer */
+.tmenu-ov{position:fixed;inset:0;background:rgba(10,14,30,.5);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.tmenu{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:#fff;z-index:61;transform:translateX(-105%);transition:transform .22s;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:12px 0 35px rgba(16,26,61,.25)}
+body.tmenu-open .tmenu{transform:none}
+body.tmenu-open .tmenu-ov{opacity:1;pointer-events:auto}
+.tmenu-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.tmenu-head .mini-mark{margin:0;flex:none}
+.tmenu-title{font-weight:800;font-size:15px;line-height:1.25}
+.tmenu-sub{font-size:12px;color:var(--muted)}
+.tmenu-body{flex:1;display:flex;flex-direction:column;gap:10px}
+.tmenu-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:14px;padding:13px 14px;background:#eef1f9;color:#101a3d;font-weight:700;font-size:14px;cursor:pointer}
+.tmenu-btn .ic{width:19px;height:19px}
+.tmenu-btn.out{color:#8a2434;margin-top:auto}
+.theme-list{display:flex;flex-direction:column;gap:10px}
+.theme-opt{display:flex;flex-direction:column;gap:3px;text-align:left;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit}
+.theme-opt span{font-size:12px;color:var(--muted)}
+.theme-opt.on{border-color:#2b3c7a;background:rgba(43,60,122,.08)}
+.theme-sub{display:flex;flex-direction:column;gap:8px;margin-left:14px;padding-left:12px;border-left:3px solid var(--line)}
+/* ===== DARK THEME ===== */
+html[data-theme="dark"]{color-scheme:dark;--ink:#e8ebf5;--muted:#a0a0a0;--line:#2b2b2b;--canvas:#000000;--card:#141414;--accent:#8fa2ee;--accent2:#aebdf5;--accent-soft:#262626;--accent-pale:#1f1f1f;--green:#aebdf5;--pale:#1f1f1f;--mint:#262626;--sh-dark:rgba(0,0,0,.35);--raise:0 10px 28px rgba(0,0,0,.35);--raise-sm:0 4px 12px rgba(0,0,0,.3);--inset:inset 0 0 0 1.5px rgba(255,255,255,.08);color:#e8ebf5}
+html[data-theme="dark"],html[data-theme="dark"] body{background:linear-gradient(170deg,#000000 0%,#0a0a0a 100%) fixed!important;color:var(--ink)}
+html[data-theme="dark"] .tmenu,html[data-theme="dark"] .auth-card,html[data-theme="dark"] .modal-card,html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .kpi-card,html[data-theme="dark"] .item-card,html[data-theme="dark"] .roster-row,html[data-theme="dark"] .repl-card,html[data-theme="dark"] .tx-card,html[data-theme="dark"] .tx-kpi,html[data-theme="dark"] .cover-banner,html[data-theme="dark"] .notice-banner{background:#141414!important;color:var(--ink)!important;border-color:#2b2b2b!important}
+html[data-theme="dark"] .tmenu-btn,html[data-theme="dark"] .icon-btn,html[data-theme="dark"] .btn,html[data-theme="dark"] .att-btn,html[data-theme="dark"] .cs-btn,html[data-theme="dark"] .quick-item .q-ic,html[data-theme="dark"] .ist-strip,html[data-theme="dark"] .pwd-toggle{background:#1f1f1f!important;color:#dfe5fa!important}
+html[data-theme="dark"] .tmenu-btn.out{color:#ff9aa8!important}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn-primary,html[data-theme="dark"] button.primary{background:linear-gradient(145deg,#3a4fa0,#26346f)!important;color:#fff!important}
+html[data-theme="dark"] .greet-name{color:#eef1fb!important}
+html[data-theme="dark"] .greet-line{color:#ff9aa8!important}
+html[data-theme="dark"] .class-pill{background:#3b3420!important;color:#e8cd8d!important}
+html[data-theme="dark"] .quick-item{color:#dfe5fa}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .auth-input{background:#0d0d0d!important;color:#e8ebf5!important;border-color:#363636!important}
+html[data-theme="dark"] ::placeholder{color:#777}
+html[data-theme="dark"] .bottom-nav-inner{background:rgba(20,20,20,.96)!important}
+html[data-theme="dark"] .tab-btn{color:#aab3d1!important}
+html[data-theme="dark"] .tab-btn.active{background:#3a4fa0!important;color:#fff!important}
+html[data-theme="dark"] .theme-opt.on{background:rgba(120,140,230,.16);border-color:#7f93e6}
+html[data-theme="dark"] .kpi-label,html[data-theme="dark"] .kpi-sub,html[data-theme="dark"] .quick-title{color:var(--muted)}
+html[data-theme="dark"] .kpi-val,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3{color:#eef1fb}
+html[data-theme="dark"] .window-badge.locked,html[data-theme="dark"] .badge{filter:brightness(.9)}
+html[data-theme="dark"] label,html[data-theme="dark"] .field label,html[data-theme="dark"] .field-label,html[data-theme="dark"] .panel-sub,html[data-theme="dark"] p{color:#b4bcd6!important}
+html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td{color:var(--ink);border-color:var(--line)!important}
+html[data-theme="dark"] .modal-backdrop,html[data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
+
+</style>
+<script>
+(function(){
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function box(){var el=document.getElementById('theme-dlg');if(!el){el=document.createElement('div');el.id='theme-dlg';el.className='modal-backdrop';el.style.cssText='position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:15px;background:rgba(10,14,30,.55)';el.addEventListener('click',function(e){if(e.target===el)el.remove()});document.body.appendChild(el)}return el}
+  function opt(on,attrs,t,n){return '<button type="button" class="theme-opt '+(on?'on':'')+'" '+attrs+'><strong>'+(on?'● ':'○ ')+t+'</strong><span>'+n+'</span></button>'}
+  function modal(){
+    var T=window.SwTheme,m=T.mode(),v=T.manualValue(),el=box();
+    el.innerHTML='<div class="modal-card" style="width:min(420px,100%);padding:20px;max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="font-size:17px">Dark mode</strong><button type="button" data-action="theme-close" class="icon-btn" style="width:34px;height:34px">×</button></div><div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose how the app looks</div><div class="theme-list">'
+     +opt(m==='auto','data-action="theme-mode" data-mode="auto"','Auto','Light in the day, dark at night (7 PM to 6 AM).')
+     +opt(m==='manual','data-action="theme-mode" data-mode="manual"','Manual','You choose Light or Dark yourself.')
+     +(m==='manual'?'<div class="theme-sub">'+opt(v==='light','data-action="theme-set" data-val="light"','Light','White look')+opt(v==='dark','data-action="theme-set" data-val="dark"','Dark','Black look')+'</div>':'')
+     +'</div></div>';
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('[data-action]');if(!t)return;var a=t.dataset.action;
+    if(a==='tmenu'){document.body.classList.toggle('tmenu-open')}
+    else if(a==='tmenu-close'){document.body.classList.remove('tmenu-open')}
+    else if(a==='theme-open'){document.body.classList.remove('tmenu-open');modal()}
+    else if(a==='theme-mode'){window.SwTheme.set(t.dataset.mode);modal()}
+    else if(a==='theme-set'){window.SwTheme.set('manual',t.dataset.val);modal()}
+    else if(a==='theme-close'){var d=document.getElementById('theme-dlg');if(d)d.remove()}
+  });
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#signout-btn,[data-pin-settings]'))document.body.classList.remove('tmenu-open')},true);
+})();
+</script>
 </body>
 </html>
