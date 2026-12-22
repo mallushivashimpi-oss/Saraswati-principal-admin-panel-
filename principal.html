@@ -678,6 +678,7 @@ function swDeviceLabel() {
   return (model + ' · ' + (app ? 'App' : 'Browser')).slice(0, 60);
 }
 </script>
+<script src="push.js"></script>
 </head>
 <body>
 <style>
@@ -1269,6 +1270,7 @@ function swDeviceLabel() {
                   <button type="button" class="auth-signout" data-pin-settings>🔒 App PIN lock</button>
                   <button type="button" class="auth-signout" data-action="theme-open">🌙 Dark mode</button>
                 </div>
+                <button type="button" class="auth-signout side-push" data-action="push-toggle" data-push-label>🔔 Phone notifications</button>
                 <div class="demo-chip"><span class="demo-dot"></span> Live School Cloud</div>
                 <div class="profile">
                   <div class="avatar">${esc(initials(db.school.principalName))}</div>
@@ -1311,10 +1313,12 @@ function swDeviceLabel() {
         `;
         document.getElementById('signout-btn')?.addEventListener('click', async () => {
           document.body.classList.remove('mobile-open');
+          try { await Promise.race([window.SwPush ? SwPush.forget(sb) : null, new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
           await sb.auth.signOut();
           window.showPrincipalLogin?.('You have signed out.');
         });
         bindChartTooltips();
+        try { window.SwPush && SwPush.start(sb, m => notify(m)); } catch (e) {}
       }
 
       function statCard(label, value, icon, note, tone = '') {
@@ -3418,6 +3422,7 @@ function swDeviceLabel() {
 
         switch (action) {
           case 'menu': document.body.classList.toggle('mobile-open'); break;
+          case 'push-toggle': { document.body.classList.remove('mobile-open'); window.SwPush ? SwPush.toggle(sb, m => notify(m)) : notify('Notifications file is missing. Upload push.js.', 'warning'); break; }
           case 'theme-open': { document.body.classList.remove('mobile-open'); themeModal(); break; }
           case 'theme-mode': { window.SwTheme.set(actEl.dataset.mode); themeModal(); break; }
           case 'theme-set': { window.SwTheme.set('manual', actEl.dataset.val); themeModal(); break; }
@@ -3683,6 +3688,7 @@ function swDeviceLabel() {
               });
             }
 
+            try { window.SwPush && SwPush.notify(sb, { event: 'leave_decided', id: lv.rawId }); } catch (e) {}
             await logSchoolAudit(`${dec.toUpperCase()} teacher leave`, 'teacher_leaves', lv.rawId, { status: lv.status }, { status: dec }, `${lv.teacherName} (${lv.id})`);
             notify(`Leave application ${dec}.`);
             await loadLiveSchoolData();
@@ -4602,6 +4608,7 @@ function swDeviceLabel() {
 /* sidebar bottom tools */
 .side-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .side-tools .auth-signout{width:100%;padding:10px 8px;text-align:left;cursor:pointer;font-size:12.5px}
+.side-push{width:100%;margin-top:0;padding:10px 12px;text-align:left;cursor:pointer;font-size:12.5px}
 .side-signout{width:100%;margin-top:10px;padding:11px 12px;text-align:left;cursor:pointer;color:#8a2434!important;font-weight:700;display:flex;align-items:center;gap:8px}
 .side-signout svg{width:18px;height:18px}
 /* theme chooser */

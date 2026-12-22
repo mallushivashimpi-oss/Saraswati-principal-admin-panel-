@@ -73,6 +73,7 @@
     .btn.ghost{background:#fff;color:var(--navy);border:1px solid #cdd5ec}
     @keyframes pulse{50%{transform:scale(1.06)}}
   </style>
+<script src="push.js"></script>
 </head>
 <body>
 
@@ -232,9 +233,10 @@ window.__swMain = () => {
     const st = d.status, isT = d.role === 'teacher';
     if (st === 'approved' || st === 'skip' || st === 'error' || !st) { stopWait(); onApproved(); return; }
     show('wait');
-    waitCtx = { user: user, ok: onApproved };
+    waitCtx = { user: user, ok: onApproved, pushAt: waitCtx ? waitCtx.pushAt : 0 };
     $('w-again').hidden = true;
     if (st === 'pending') {
+      if (window.SwPush && !waitCtx.pushAt) { waitCtx.pushAt = Date.now(); SwPush.notify(sb, { event: 'device_request', device_id: swDeviceId() }); }
       $('w-title').textContent = 'Waiting for approval';
       $('w-text').textContent = isT
         ? 'This phone is new for your account. Your Principal must approve it. Please ask your Principal to open SARASWATI and tap Approve.'
@@ -263,6 +265,7 @@ window.__swMain = () => {
   $('w-again').addEventListener('click', async () => {
     if (!waitCtx) return;
     $('w-again').disabled = true;
+    waitCtx.pushAt = 0;
     try {
       const r = await sb.rpc('device_request', { p_device_id: swDeviceId(), p_label: swDeviceLabel() });
       if (r && !r.error && r.data && waitCtx) handleDevice(waitCtx.user, r.data, waitCtx.ok);

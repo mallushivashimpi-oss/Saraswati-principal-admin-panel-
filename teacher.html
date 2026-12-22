@@ -497,6 +497,7 @@ function swDeviceLabel() {
   return (model + ' · ' + (app ? 'App' : 'Browser')).slice(0, 60);
 }
 </script>
+<script src="push.js"></script>
 </head>
 <body>
 <style>
@@ -624,6 +625,7 @@ function swDeviceLabel() {
           <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> App PIN lock
         </button>
         <button type="button" class="tmenu-btn" data-action="theme-open">🌙 Dark mode</button>
+        <button type="button" class="tmenu-btn" data-action="push-toggle" data-push-label>🔔 Phone notifications</button>
         <button id="signout-btn" type="button" class="tmenu-btn out" aria-label="Sign out">
           <svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Sign out
         </button>
@@ -1190,6 +1192,7 @@ function swDeviceLabel() {
       const SUPABASE_URL = 'https://mfywdmtdrnlkflsqctxo.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zl3gmN63TvvZZUUeU8Xt5w_WkDUtBWh';
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      window.__swSb = sb; window.__swToast = (m) => showToast(m);
       window.SaraswatiPin?.init({ client: sb, label: 'Teacher Portal', signOut: async () => { document.getElementById('signout-btn')?.click(); } });
 
       // =====================================================================
@@ -1544,6 +1547,7 @@ function swDeviceLabel() {
 
         document.getElementById('login-view').hidden = true;
         document.getElementById('portal-view').hidden = false;
+        setTimeout(() => { try { window.SwPush && SwPush.start(sb, m => showToast(m)); } catch (e) {} }, 1500);
 
         const todayStr = getISTNow().dateStr;
         document.getElementById('leave-from-date').value = todayStr;
@@ -2058,6 +2062,7 @@ function swDeviceLabel() {
           }]);
 
           if (error) throw error;
+          try { window.SwPush && SwPush.notify(sb, { event: 'leave_applied' }); } catch (e) {}
 
           document.getElementById('leave-reason').value = '';
           showToast(replacementId ? 'Leave sent to Principal. Your colleague has been asked to cover.' : 'Leave request submitted to Principal.');
@@ -3303,6 +3308,7 @@ function swDeviceLabel() {
       });
 
       document.getElementById('signout-btn').addEventListener('click', async () => {
+        try { await Promise.race([window.SwPush ? SwPush.forget(sb) : null, new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
         await sb.auth.signOut();
         if (clockTimer) clearInterval(clockTimer);
         if (replTimer) clearInterval(replTimer);
@@ -3410,6 +3416,7 @@ html[data-theme="dark"] .modal-backdrop,html[data-theme="dark"] .modal{backgroun
     else if(a==='theme-open'){document.body.classList.remove('tmenu-open');modal()}
     else if(a==='theme-mode'){window.SwTheme.set(t.dataset.mode);modal()}
     else if(a==='theme-set'){window.SwTheme.set('manual',t.dataset.val);modal()}
+    else if(a==='push-toggle'){document.body.classList.remove('tmenu-open');if(window.SwPush&&window.__swToast)window.SwPush.toggle(window.__swSb,window.__swToast)}
     else if(a==='theme-close'){var d=document.getElementById('theme-dlg');if(d)d.remove()}
   });
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#signout-btn,[data-pin-settings]'))document.body.classList.remove('tmenu-open')},true);
