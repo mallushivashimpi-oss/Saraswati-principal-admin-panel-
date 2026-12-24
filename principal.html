@@ -3054,6 +3054,7 @@ function swDeviceLabel() {
               }], { onConflict: 'teacher_id,class_id', ignoreDuplicates: true }); } catch (_) {}
             }
 
+            try { if (id && savedTeacherId && String(tc.assignedClass || '') !== String(assignedLabel)) window.SwPush && SwPush.notify(sb, { event: 'class_assigned', teacher_id: savedTeacherId }); } catch (e) {}
             await logSchoolAudit(
               id ? 'Updated teacher & synced class' : 'Added teacher & auto-generated class',
               'teachers',
@@ -3647,6 +3648,7 @@ function swDeviceLabel() {
                 const { error } = await sb.rpc('principal_assign_replacement', { p_leave_id: lv.rawId, p_teacher_id: rep.id });
                 if (error) { notify('Replacement update failed: ' + error.message, 'warning'); return; }
                 await logSchoolAudit('Assigned replacement teacher', 'teacher_leaves', lv.rawId, null, { replacement: rep.name }, `${rep.name} for ${lv.teacherName}`);
+                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
                 closeModal();
                 notify('Replacement assigned.');
                 await loadLiveSchoolData();
@@ -3689,6 +3691,7 @@ function swDeviceLabel() {
             }
 
             try { window.SwPush && SwPush.notify(sb, { event: 'leave_decided', id: lv.rawId }); } catch (e) {}
+            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
             await logSchoolAudit(`${dec.toUpperCase()} teacher leave`, 'teacher_leaves', lv.rawId, { status: lv.status }, { status: dec }, `${lv.teacherName} (${lv.id})`);
             notify(`Leave application ${dec}.`);
             await loadLiveSchoolData();
@@ -3712,6 +3715,7 @@ function swDeviceLabel() {
               created_by: currentUserId
             }], { onConflict: 'school_id,holiday_date' });
             if (error) { notify('Holiday save failed: ' + error.message, 'warning'); break; }
+            try { window.SwPush && SwPush.notify(sb, { event: 'holiday_added', title: ttl, date: dt }); } catch (e) {}
             await logSchoolAudit('Added school holiday', 'school_holidays', dt, null, { title: ttl, date: dt }, ttl);
             notify(`${ttl} is now a school holiday.`);
             await loadLiveSchoolData();
@@ -3740,6 +3744,7 @@ function swDeviceLabel() {
                   created_by: currentUserId
                 }], { onConflict: 'school_id,holiday_date' });
                 if (error) { notify('Holiday save failed: ' + error.message, 'warning'); return; }
+                try { window.SwPush && SwPush.notify(sb, { event: 'holiday_added', title: d.title.trim(), date: d.date }); } catch (e) {}
                 await logSchoolAudit('Added school holiday', 'school_holidays', d.date, null, d, d.title.trim());
                 closeModal();
                 notify('Holiday saved to school calendar.');
@@ -3750,8 +3755,10 @@ function swDeviceLabel() {
           }
           case 'delete-holiday': {
             if (!confirm('Remove this holiday?')) break;
+            const hdOld = db.holidays.find(h => String(h.id) === String(actEl.dataset.id));
             const { error: hdErr } = await sb.from('school_holidays').delete().eq('id', actEl.dataset.id).eq('school_id', currentSchoolId);
             if (hdErr) { notify('Holiday delete failed: ' + hdErr.message, 'warning'); break; }
+            try { window.SwPush && hdOld && SwPush.notify(sb, { event: 'holiday_removed', title: hdOld.title, date: String(hdOld.holiday_date).slice(0, 10) }); } catch (e) {}
             notify('Holiday removed.');
             await loadLiveSchoolData();
             break;
@@ -3794,6 +3801,7 @@ function swDeviceLabel() {
                   }
                 }
 
+                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
                 await logSchoolAudit('Published school notice', 'school_notices', ntcRow.id, null, d, `${d.title} (${d.target})`);
                 closeModal();
                 notify('Notice published live to all teachers!');
@@ -3875,6 +3883,7 @@ function swDeviceLabel() {
                     message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
                   });
                 }
+                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
                 await logSchoolAudit('Approved Saturday test paper', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
                 notify('Saturday test approved.');
@@ -3908,6 +3917,7 @@ function swDeviceLabel() {
                     message: `Principal rejected your ${t.subject} Saturday test. Reason: ${reason}`
                   });
                 }
+                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
                 await logSchoolAudit('Rejected Saturday test', 'saturday_tests', t.id, null, { reason }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
                 notify('Test rejected.');
@@ -3935,6 +3945,7 @@ function swDeviceLabel() {
                 message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
               });
             }
+            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
             await logSchoolAudit('Approved Saturday test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
             notify('Saturday test approved.');
             await loadLiveSchoolData();
@@ -3957,6 +3968,7 @@ function swDeviceLabel() {
                 message: `Principal deleted the ${t.subject} Saturday test dated ${t.test_date || '-'}.`
               });
             }
+            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
             await logSchoolAudit('Deleted Saturday test', 'saturday_tests', t.id, null, { deleted: true }, `${t.class_name}-${t.section} ${t.subject}`);
             detailId = '';
             notify('Saturday test deleted.');

@@ -2166,7 +2166,7 @@ function swDeviceLabel() {
             document.getElementById('rj-ok').disabled = true;
             const { error } = await sb.rpc('respond_replacement', { p_leave_id: id, p_accept: false, p_reason: why });
             if (error) { document.getElementById('rj-ok').disabled = false; document.getElementById('rj-err').textContent = error.message; return; }
-            txDlgClose(); showToast('Rejected. The Principal and the requesting teacher have been informed.'); await syncTeacherPortalData();
+            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {} txDlgClose(); showToast('Rejected. The Principal and the requesting teacher have been informed.'); await syncTeacherPortalData();
           };
           return;
         }
@@ -2174,6 +2174,7 @@ function swDeviceLabel() {
           document.querySelectorAll('[data-repl]').forEach(x => x.disabled = true);
           const { error } = await sb.rpc('respond_replacement', { p_leave_id: id, p_accept: true, p_reason: null });
           if (error) { showToast(error.message, 'error'); await syncTeacherPortalData(); return; }
+          try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           if (act === 'accept') {
             await loadCoverageState(true);
             const c = coverageList().find(r => r.leave_id === id);
@@ -2796,6 +2797,7 @@ function swDeviceLabel() {
           $x('txd-ok').disabled = true;
           const { error } = await sb.rpc('delete_saturday_test', { p_test_id: t.id });
           if (error) { $x('txd-ok').disabled = false; $x('txd-err').textContent = error.message; return; }
+          try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           txDlgClose(); showToast('Test deleted. Principal has been notified.'); await syncTeacherPortalData();
         };
       }
@@ -2904,6 +2906,7 @@ function swDeviceLabel() {
           const { error } = await sb.rpc('submit_saturday_test', { p_test_id: TX.test.id, p_paper: paperToText(P), p_paper_json: P });
           b.disabled = false; b.textContent = 'Submit to Principal';
           if (error) { showToast('Could not submit: ' + error.message, 'error'); return; }
+          try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           try { localStorage.removeItem('sat_draft_' + TX.test.id); } catch (e2) { }
           txClose('tx-set'); showToast('Paper submitted to the Principal.'); await syncTeacherPortalData(); return;
         } else return;
