@@ -3801,7 +3801,7 @@ function swDeviceLabel() {
                   }
                 }
 
-                try { window.SwPush && SwPush.notify(sb, { event: 'notice_published' }); } catch (e) {}
+                try { window.SwPush && SwPush.notify(sb, { event: 'notice_published', id: ntcRow.id }); } catch (e) {}
                 await logSchoolAudit('Published school notice', 'school_notices', ntcRow.id, null, d, `${d.title} (${d.target})`);
                 closeModal();
                 notify('Notice published live to all teachers!');
