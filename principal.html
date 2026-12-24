@@ -3801,7 +3801,7 @@ function swDeviceLabel() {
                   }
                 }
 
-                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+                try { window.SwPush && SwPush.notify(sb, { event: 'notice_published' }); } catch (e) {}
                 await logSchoolAudit('Published school notice', 'school_notices', ntcRow.id, null, d, `${d.title} (${d.target})`);
                 closeModal();
                 notify('Notice published live to all teachers!');
@@ -3883,7 +3883,7 @@ function swDeviceLabel() {
                     message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
                   });
                 }
-                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+                try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'approved' }); } catch (e) {}
                 await logSchoolAudit('Approved Saturday test paper', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
                 notify('Saturday test approved.');
@@ -3917,7 +3917,7 @@ function swDeviceLabel() {
                     message: `Principal rejected your ${t.subject} Saturday test. Reason: ${reason}`
                   });
                 }
-                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+                try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'rejected', reason }); } catch (e) {}
                 await logSchoolAudit('Rejected Saturday test', 'saturday_tests', t.id, null, { reason }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
                 notify('Test rejected.');
@@ -3945,7 +3945,7 @@ function swDeviceLabel() {
                 message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
               });
             }
-            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+            try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'approved' }); } catch (e) {}
             await logSchoolAudit('Approved Saturday test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
             notify('Saturday test approved.');
             await loadLiveSchoolData();
@@ -3968,7 +3968,7 @@ function swDeviceLabel() {
                 message: `Principal deleted the ${t.subject} Saturday test dated ${t.test_date || '-'}.`
               });
             }
-            try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+            try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'deleted' }); } catch (e) {}
             await logSchoolAudit('Deleted Saturday test', 'saturday_tests', t.id, null, { deleted: true }, `${t.class_name}-${t.section} ${t.subject}`);
             detailId = '';
             notify('Saturday test deleted.');
