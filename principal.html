@@ -758,7 +758,7 @@ function swDeviceLabel() {
           ['Holidays & Notices', 'notices', '⚑']
         ]],
         ['COMMUNICATION & ANALYTICS', [
-          ['Parent WhatsApp Monitor', 'whatsapp', '◌'],
+          ['Parent WhatsApp · Soon', 'whatsapp', '◌'],
           ['School Reports', 'reports', '▥'],
           ['Audit Log', 'audit', '⌁'],
           ['Privacy & Data', 'privacy', '⛨'],
@@ -2163,32 +2163,12 @@ function swDeviceLabel() {
       }
 
       function whatsappPage() {
-        const cats = ['All', 'present_instant', 'absent_11am', 'correction_update', 'leave_status', 'replacement_alert'];
-        const rows = db.waRecords.filter(w => filterA === 'All' || w.event_type === filterA);
         return `
-          ${banner('PARENT WHATSAPP MONITOR · VERSIONED IDEMPOTENT QUEUE')}
-          <div class="notice-box" style="margin:0 0 14px"><strong>WhatsApp Dispatch Rules:</strong> Present alerts send immediately; Absent alerts hold until 11:00 AM lock (for submitted classes only); superseded versions automatically cancel before dispatch.</div>
-          <div class="table-toolbar">
-            <select id="filter-a" class="field-control">
-              ${cats.map(c => `<option value="${esc(c)}" ${filterA === c ? 'selected' : ''}>${c === 'All' ? 'All Event Types' : esc(c)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Event Type</th><th>Version</th><th>Parent Phone</th><th>Message Body</th><th>Dispatch Status</th><th>Timestamp</th></tr></thead>
-              <tbody>
-                ${rows.length ? rows.map(w => `
-                  <tr>
-                    <td><strong>${esc(w.event_type)}</strong></td>
-                    <td>v${esc(w.status_version || 1)}</td>
-                    <td>${esc(maskPhone(w.parent_phone))}</td>
-                    <td style="max-width:300px">${esc(w.message_body)}</td>
-                    <td>${statusPill(w.dispatch_status)}</td>
-                    <td>${esc(fmtDateShort(w.created_at))}</td>
-                  </tr>
-                `).join('') : '<tr><td colspan="6"><div class="empty-state">No WhatsApp messages queued yet.</div></td></tr>'}
-              </tbody>
-            </table>
+          ${banner()}
+          <div class="panel" style="text-align:center;padding:36px 20px">
+            <div style="font-size:40px;margin-bottom:10px">&#128172;</div>
+            <div class="panel-title" style="font-size:20px">Parent WhatsApp alerts</div>
+            <div class="panel-sub" style="margin-top:8px;line-height:1.6">Coming soon. Attendance and test alerts to parents on WhatsApp will be available in a future update.</div>
           </div>
         `;
       }
@@ -2263,7 +2243,8 @@ function swDeviceLabel() {
         return pdfFromCanvases(pages);
       }
 
-      function buildReportPdf(label) {
+      function buildReportPdf(label, opts) {
+        opts = opts || {};
         const d = db.attendanceViewDate;
         const dShort = x => (x ? fmtDateShort(x) : '—');
         const stu = db.students.filter(x => x.status === 'Active').slice().sort((a, b) => String(a.grade).localeCompare(String(b.grade), undefined, { numeric: true }) || String(a.section).localeCompare(String(b.section)) || (Number(a.roll) || 0) - (Number(b.roll) || 0));
@@ -2289,16 +2270,18 @@ function swDeviceLabel() {
             rows: L.map(x => [x.className, x.assignedTeacher, x.submittedBy, x.submittedAt, x.present, x.absent, x.status]) });
         }
         if (label === 'Student Performance & Saturday Test Report') {
-          return reportToPdf({ title: label, subtitle: 'Saturday tests',
-            summary: [`Tests: ${db.tests.length}   Approved: ${db.tests.filter(t => t.principal_approved).length}`],
+          const tsel = db.tests.filter(t => { const x = String(t.test_date || '').slice(0, 10); return (!opts.from || x >= opts.from) && (!opts.to || x <= opts.to); });
+          return reportToPdf({ title: label, subtitle: 'Saturday tests' + (opts.from || opts.to ? ' (' + (opts.from ? dShort(opts.from) : 'start') + ' to ' + (opts.to ? dShort(opts.to) : 'today') + ')' : ' (all dates)'),
+            summary: [`Tests: ${tsel.length}   Approved: ${tsel.filter(t => t.principal_approved).length}`],
             cols: [['Class', 160], ['Subject', 220], ['Test date', 170], ['Max marks', 120], ['Status', 220]],
-            rows: db.tests.slice().sort((a, b) => String(b.test_date).localeCompare(String(a.test_date))).map(t => [`${t.class_name} - ${t.section}`, t.subject, dShort(t.test_date), t.max_marks ?? '—', t.principal_approved ? 'Approved' : t.teacher_reviewed ? 'Needs approval' : 'Teacher review']) });
+            rows: tsel.slice().sort((a, b) => String(b.test_date).localeCompare(String(a.test_date))).map(t => [`${t.class_name} - ${t.section}`, t.subject, dShort(t.test_date), t.max_marks ?? '—', t.principal_approved ? 'Approved' : t.teacher_reviewed ? 'Needs approval' : 'Teacher review']) });
         }
         if (label === 'Teacher Leave & Replacement Report') {
-          return reportToPdf({ title: label, subtitle: 'All leave records',
-            summary: [`Leave records: ${db.teacherLeaves.length}   Approved: ${db.teacherLeaves.filter(l => l.status === 'Approved').length}   Pending: ${db.teacherLeaves.filter(l => /Pending/.test(l.status)).length}`],
+          const lsel = db.teacherLeaves.filter(l => { const a = String(l.from || '').slice(0, 10), b = String(l.to || l.from || '').slice(0, 10); return (!opts.from || b >= opts.from) && (!opts.to || a <= opts.to); });
+          return reportToPdf({ title: label, subtitle: 'Leave records' + (opts.from || opts.to ? ' (' + (opts.from ? dShort(opts.from) : 'start') + ' to ' + (opts.to ? dShort(opts.to) : 'today') + ')' : ' (all dates)'),
+            summary: [`Leave records: ${lsel.length}   Approved: ${lsel.filter(l => l.status === 'Approved').length}   Pending: ${lsel.filter(l => /Pending/.test(l.status)).length}`],
             cols: [['Teacher', 230], ['Type', 130], ['From', 140], ['To', 140], ['Days', 70], ['Status', 200], ['Replacement', 200]],
-            rows: db.teacherLeaves.map(l => [l.teacherName, l.type, dShort(l.from), dShort(l.to), l.days, l.status, l.replacementName]) });
+            rows: lsel.map(l => [l.teacherName, l.type, dShort(l.from), dShort(l.to), l.days, l.status, l.replacementName]) });
         }
         // Monthly School Activity Summary
         const month = db.attendanceViewMonth || getISTDateParts().monthStr;
@@ -2313,10 +2296,21 @@ function swDeviceLabel() {
       }
       // ===== REPORT PDF END
 
+      const repOpts = {};
+      document.addEventListener('change', e => { const t = e.target; if (t && t.classList && t.classList.contains('rep-in')) repOpts[t.dataset.k] = t.value; });
       function reportsPage() {
         const activeStus = db.students.filter(s => s.status === 'Active');
         const presentStus = activeStus.filter(s => s.todayStatus === 'Present');
         const attRate = activeStus.length ? `${Math.round((presentStus.length / activeStus.length) * 100)}%` : '0%';
+        const ist0 = getISTDateParts();
+        const dIn = k => `<label style="font-size:11px;color:#626a61;font-weight:600;display:block;margin:0 0 10px">Date <input type="date" class="field-control rep-in" data-k="${k}" value="${esc(repOpts[k] || ist0.dateStr)}" max="${esc(ist0.dateStr)}"></label>`;
+        const rIn = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><label style="font-size:11px;color:#626a61;font-weight:600">From <input type="date" class="field-control rep-in" data-k="from" value="${esc(repOpts.from || '')}"></label><label style="font-size:11px;color:#626a61;font-weight:600">To <input type="date" class="field-control rep-in" data-k="to" value="${esc(repOpts.to || '')}"></label></div><div style="font-size:10px;color:#626a61;margin:-4px 0 10px">Leave empty for all dates.</div>`;
+        const mIn = `<label style="font-size:11px;color:#626a61;font-weight:600;display:block;margin:0 0 10px">Month <input type="month" class="field-control rep-in" data-k="month" value="${esc(repOpts.month || ist0.monthStr)}" max="${esc(ist0.monthStr)}"></label>`;
+        const todayNote = '<div style="font-size:11px;color:#626a61;font-weight:600;margin:0 0 10px">Date: today only</div>';
+        const ctl = {
+          'Student Attendance Report': dIn('date'), 'Class-wise Attendance Report': dIn('date'), 'Teacher Attendance Report': todayNote,
+          'Student Performance & Saturday Test Report': rIn, 'Teacher Leave & Replacement Report': rIn, 'Monthly School Activity Summary': mIn
+        };
         const reportTypes = [
           { title: 'Student Attendance Report', desc: 'Daily and monthly student presence percentages across active enrollment.', metric: `${attRate} Present (${fmtDateShort(db.attendanceViewDate)})` },
           { title: 'Teacher Attendance Report', desc: 'Morning duty status and leave ratio for all teaching staff.', metric: `${db.teachers.length} Live Faculty Records` },
@@ -2333,6 +2327,7 @@ function swDeviceLabel() {
                 <div class="panel-title">${esc(r.title)}</div>
                 <div class="panel-sub" style="margin-top:6px;line-height:1.55">${esc(r.desc)}</div>
                 <div class="kv-value" style="margin:14px 0 12px;color:var(--green)">${esc(r.metric)}</div>
+                ${ctl[r.title] || ''}
                 <button class="btn small" data-action="export-report" data-report="${esc(r.title)}">↓ Download PDF</button>
               </div>
             `).join('')}
@@ -4193,12 +4188,27 @@ function swDeviceLabel() {
 
           case 'export-report': {
             const label = actEl.dataset.report || 'School Report';
-            let blob;
-            try { blob = buildReportPdf(label); } catch (err) { notify('Could not make the report: ' + err.message, 'warning'); break; }
+            const ist1 = getISTDateParts();
+            const opts = { date: repOpts.date || ist1.dateStr, from: repOpts.from || '', to: repOpts.to || '', month: repOpts.month || ist1.monthStr };
+            if (opts.from && opts.to && opts.from > opts.to) { notify('"From" date is after "To" date.', 'warning'); break; }
+            const prevD = db.attendanceViewDate, prevM = db.attendanceViewMonth;
+            let blob, tag = '';
+            try {
+              if (label === 'Student Attendance Report' || label === 'Class-wise Attendance Report') {
+                if (opts.date !== prevD) await loadAttendanceForDate(opts.date, opts.date.slice(0, 7));
+                tag = opts.date;
+              } else if (label === 'Monthly School Activity Summary') {
+                if (opts.month !== prevM) await loadAttendanceForDate(prevD, opts.month);
+                tag = opts.month;
+              } else if (opts.from || opts.to) { tag = (opts.from || 'start') + '-to-' + (opts.to || 'today'); }
+              blob = buildReportPdf(label, opts);
+            } catch (err) { notify('Could not make the report: ' + err.message, 'warning'); }
+            finally { if (db.attendanceViewDate !== prevD || db.attendanceViewMonth !== prevM) { try { await loadAttendanceForDate(prevD, prevM); } catch (e2) {} } }
+            if (!blob) break;
             sb.rpc('log_access', { p_action: 'Exported data', p_target_table: 'report', p_target_id: label, p_reason: 'Report export (PDF)' }).then(() => {}, () => {});
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `${(db.school.school_code || 'school').toLowerCase()}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`;
+            a.download = `${(db.school.school_code || 'school').toLowerCase()}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}${tag ? '-' + tag : ''}.pdf`;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 60000);
             notify(`Downloaded ${label} (PDF).`);
