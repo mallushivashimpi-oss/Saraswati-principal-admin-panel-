@@ -29,7 +29,7 @@
         var size=Math.ceil(far/0.17);
         var kf={maskSize:['0px '+'0px',size+'px '+size+'px'],webkitMaskSize:['0px 0px',size+'px '+size+'px'],
                 maskPosition:[x+'px '+y+'px',(x-size/2)+'px '+(y-size/2)+'px'],webkitMaskPosition:[x+'px '+y+'px',(x-size/2)+'px '+(y-size/2)+'px']};
-        document.documentElement.animate(kf,{duration:950,easing:'cubic-bezier(.45,.05,.35,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'});
+        document.documentElement.animate(kf,{duration:2300,easing:'cubic-bezier(.33,.0,.25,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'});
       }).catch(function(){});
     }catch(e){fn()}
   }
@@ -1198,6 +1198,7 @@ function swDeviceLabel() {
               replacementStatus: l.replacement_status || '',
               replacementReason: l.replacement_reject_reason || '',
               replacementClass: l.replacement_class_name ? `${l.replacement_class_name}${l.replacement_section ? ' - ' + l.replacement_section : ''}` : '',
+              decidedAt: l.approved_at || l.updated_at || l.created_at || '',
               status: rawStatus === 'approved' ? 'Approved' : rawStatus === 'rejected' ? 'Rejected' : 'Pending Principal Approval'
             };
           });
@@ -1939,6 +1940,14 @@ function swDeviceLabel() {
           </div>`;
       }
 
+      let showPastLeaves = false;
+      /* Approved leave whose last day is over, and Rejected leave decided more than 24 h ago, leave the live list.
+         Nothing is deleted: they stay in the database, School Reports and audit log. */
+      function leaveIsPast(lv) {
+        if (lv.status === 'Approved') return String(lv.to || lv.from || '').slice(0, 10) < getISTDateParts().dateStr;
+        if (lv.status === 'Rejected') { const t = Date.parse(lv.decidedAt || ''); return !isNaN(t) && Date.now() - t > 86400000; }
+        return false;
+      }
       function leavesPage() {
         if (detailId) {
           const dl = db.teacherLeaves.find(x => String(x.rawId) === String(detailId));
@@ -1946,18 +1955,21 @@ function swDeviceLabel() {
           detailId = '';
         }
         const rejectedRepl = db.teacherLeaves.filter(l => l.replacementStatus === 'rejected' && l.status !== 'Rejected');
+        const pastN = db.teacherLeaves.filter(leaveIsPast).length;
+        const liveLeaves = showPastLeaves ? db.teacherLeaves : db.teacherLeaves.filter(l => !leaveIsPast(l));
         return `
           ${banner()}
           ${rejectedRepl.length ? `<div class="rule-strip" style="flex-direction:column;align-items:stretch;gap:8px">${rejectedRepl.map(l => `<div class="rule-pill" style="background:#f7e0df;color:#a83832;white-space:normal;border-radius:14px"><strong>Replacement Rejected — Reassign Required.</strong> ${esc(l.replacementName)} rejected ${esc(l.teacherName)}'s leave cover (${esc(fmtDateShort(l.from))}${l.to !== l.from ? ' to ' + esc(fmtDateShort(l.to)) : ''}). Reason: ${esc(l.replacementReason || '—')}</div>`).join('')}</div>` : ''}
           <div class="school-place" style="white-space:normal;margin:0 0 12px">Short sick leave = 1 day · Casual leave = multi-day · Replacement access ends after the leave date</div>
+          ${pastN ? `<div style="margin:0 0 12px"><button type="button" class="btn small" data-action="toggle-past-leaves">${showPastLeaves ? 'Hide past leaves' : 'Show past leaves (' + pastN + ')'}</button></div>` : ''}
           <div class="tm-list">
-            ${db.teacherLeaves.length ? db.teacherLeaves.map(lv => `
+            ${liveLeaves.length ? liveLeaves.map(lv => `
               <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(lv.rawId)}">
                 <span class="tm-av">${esc((lv.teacherName || '?').trim()[0] || '?').toUpperCase()}</span>
                 <span class="tm-main"><span class="tm-name">${esc(lv.teacherName)}</span><span class="tm-sub">${esc(lv.type)} • ${esc(lv.days)}d</span></span>
                 ${statusPill(lv.status)}
                 <span class="tm-chev" aria-hidden="true">›</span>
-              </button>`).join('') : '<div class="empty-state">No teacher leave requests recorded yet.</div>'}
+              </button>`).join('') : '<div class="empty-state">' + (db.teacherLeaves.length ? 'No current leave requests. Past leaves are hidden.' : 'No teacher leave requests recorded yet.') + '</div>'}
           </div>
         `;
       }
@@ -2086,25 +2098,40 @@ function swDeviceLabel() {
         }
       }, 60000);
 
+      let ntcSelectMode = false; const ntcSel = new Set();
+      let ntcHoldTimer = null, ntcHoldFired = false;
+      document.addEventListener('pointerdown', e => {
+        const row = e.target.closest && e.target.closest('.ntc-row');
+        if (!row || ntcSelectMode || e.target.closest('button')) return;
+        ntcHoldFired = false;
+        clearTimeout(ntcHoldTimer);
+        ntcHoldTimer = setTimeout(() => { ntcHoldFired = true; ntcSelectMode = true; ntcSel.clear(); ntcSel.add(String(row.dataset.ntc)); try { navigator.vibrate && navigator.vibrate(30); } catch (er) {} shell(); }, 550);
+      });
+      ['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(ntcHoldTimer), { passive: true }));
+      document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ntc-row')) e.preventDefault(); });
       function noticesPage() {
         return `
           ${banner()}
           <div class="detail-grid">
             ${calendarPanel()}
             <section class="panel">
-              <div class="panel-head"><div><div class="panel-title">Published School Notices (Live Synced to Teachers)</div><div class="panel-sub">Class-targeted notices and announcements</div></div><button class="btn small primary" data-action="notice-form">＋ New Notice</button></div>
+              <div class="panel-head"><div><div class="panel-title">Published School Notices (Live Synced to Teachers)</div><div class="panel-sub">Class-targeted notices and announcements</div></div><span style="display:flex;gap:6px;flex-wrap:wrap">${db.notices.length && !ntcSelectMode ? '<button type="button" class="btn small" data-action="notice-select-mode">Select</button>' : ''}<button class="btn small primary" data-action="notice-form">＋ New Notice</button></span></div>
               ${db.notices.length ? `<div class="simple-list">
-                ${db.notices.map(n => `
-                  <div class="activity-row" style="grid-template-columns:1fr auto;align-items:start">
+                ${db.notices.map(n => {
+                  const sel = ntcSelectMode, on = ntcSel.has(String(n.id));
+                  return `
+                  <div class="activity-row ntc-row" data-ntc="${esc(n.id)}" style="grid-template-columns:${sel ? 'auto ' : ''}1fr auto;align-items:start;${on ? 'background:rgba(58,79,160,.10);border-radius:12px' : ''}">
+                    ${sel ? `<button type="button" class="ntc-pick" data-action="notice-pick" data-id="${esc(n.id)}" aria-label="Select notice" style="width:22px;height:22px;margin-top:2px;border-radius:6px;border:2px solid #3a4fa0;background:${on ? '#3a4fa0' : 'transparent'};color:#fff;font-size:14px;line-height:1;padding:0">${on ? '&#10003;' : ''}</button>` : ''}
                     <div class="activity-text">
                       <strong>${esc(n.title)}</strong> · <span class="status info">${esc(n.target_audience)}</span>
                       <div style="margin-top:4px">${esc(n.body)}</div>
                       <div class="school-place">Published: ${esc(fmtDateWithDay(n.published_at))}</div>
                     </div>
-                    ${statusPill(n.status)}
-                  </div>
-                `).join('')}
+                    ${sel ? '' : `<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${statusPill(n.status)}<div style="display:flex;gap:6px"><button type="button" class="btn small" data-action="notice-edit" data-id="${esc(n.id)}">Edit</button><button type="button" class="btn small" style="color:#a83832" data-action="notice-delete" data-id="${esc(n.id)}">Delete</button></div></div>`}
+                  </div>`;
+                }).join('')}
               </div>` : '<div class="empty-state">No notices published yet.</div>'}
+              ${ntcSelectMode ? `<div class="ntc-bar" style="position:sticky;bottom:90px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:16px;background:#1b2350;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)"><span style="font-size:13px;font-weight:700">${ntcSel.size} selected</span><span style="display:flex;gap:8px"><button type="button" class="btn small" data-action="notice-select-all">${ntcSel.size === db.notices.length ? 'Clear' : 'Select all'}</button><button type="button" class="btn small" style="background:#c0392b;color:#fff" data-action="notice-delete-selected" ${ntcSel.size ? '' : 'disabled'}>Delete</button><button type="button" class="btn small" data-action="notice-select-cancel">Cancel</button></span></div>` : ''}
             </section>
 
             <section class="panel">
@@ -3787,6 +3814,56 @@ function swDeviceLabel() {
             try { window.SwPush && hdOld && SwPush.notify(sb, { event: 'holiday_removed', title: hdOld.title, date: String(hdOld.holiday_date).slice(0, 10) }); } catch (e) {}
             notify('Holiday removed.');
             await loadLiveSchoolData();
+            break;
+          }
+          case 'toggle-past-leaves': showPastLeaves = !showPastLeaves; shell(); break;
+          case 'notice-select-mode': ntcSelectMode = true; ntcSel.clear(); shell(); break;
+          case 'notice-select-cancel': ntcSelectMode = false; ntcSel.clear(); shell(); break;
+          case 'notice-pick': { const id = String(actEl.dataset.id); if (ntcSel.has(id)) ntcSel.delete(id); else ntcSel.add(id); shell(); break; }
+          case 'notice-select-all': {
+            if (ntcSel.size === db.notices.length) ntcSel.clear(); else db.notices.forEach(n => ntcSel.add(String(n.id)));
+            shell(); break;
+          }
+          case 'notice-delete':
+          case 'notice-delete-selected': {
+            const ids = actEl.dataset.action === 'notice-delete' ? [String(actEl.dataset.id)] : [...ntcSel];
+            if (!ids.length) break;
+            if (!confirm(ids.length === 1 ? 'Delete this notice? Teachers will not see it any more.' : `Delete ${ids.length} notices? Teachers will not see them any more.`)) break;
+            const { data: gone, error } = await sb.from('school_notices').delete().in('id', ids).eq('school_id', currentSchoolId).select('id');
+            if (error) { notify('Delete failed: ' + error.message, 'warning'); break; }
+            if (!gone || !gone.length) { notify('Nothing was deleted. The database did not allow it.', 'warning'); break; }
+            await logSchoolAudit('Deleted school notice', 'school_notices', ids.join(','), { count: gone.length }, null, `${gone.length} notice(s)`);
+            ntcSelectMode = false; ntcSel.clear();
+            notify(`${gone.length} notice${gone.length === 1 ? '' : 's'} deleted.`);
+            await loadLiveSchoolData();
+            break;
+          }
+          case 'notice-edit': {
+            const n = db.notices.find(x => String(x.id) === String(actEl.dataset.id));
+            if (!n) break;
+            openModal('Edit Notice', 'Teachers are not notified again for edits', `
+              <form id="ntc-edit-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label>Notice Title <span class="required">*</span></label><input name="title" required value="${esc(n.title)}"></div>
+                  <div class="form-field"><label>Target Audience</label><select name="target"><option ${n.target_audience === 'All Classes' ? 'selected' : ''}>All Classes</option>${db.classes.map(c => { const v = `${c.grade} - ${c.section}`; return `<option ${n.target_audience === v ? 'selected' : ''}>${esc(v)}</option>`; }).join('')}</select></div>
+                  <div class="form-field full"><label>Notice Message <span class="required">*</span></label><textarea name="body" required>${esc(n.body)}</textarea></div>
+                </div>
+              </form>
+            `, {
+              submitLabel: 'Save Changes',
+              onSubmit: async () => {
+                const f = document.getElementById('ntc-edit-form');
+                if (!validateForm(f)) return;
+                const d = Object.fromEntries(new FormData(f));
+                const { data: upd, error } = await sb.from('school_notices').update({ title: d.title.trim(), target_audience: d.target, body: d.body.trim() }).eq('id', n.id).eq('school_id', currentSchoolId).select('id');
+                if (error) { notify('Edit failed: ' + error.message, 'warning'); return; }
+                if (!upd || !upd.length) { notify('Nothing was changed. The database did not allow it.', 'warning'); return; }
+                await logSchoolAudit('Edited school notice', 'school_notices', n.id, { title: n.title }, { title: d.title.trim() }, d.title.trim());
+                closeModal();
+                notify('Notice updated.');
+                await loadLiveSchoolData();
+              }
+            });
             break;
           }
           case 'notice-form': {

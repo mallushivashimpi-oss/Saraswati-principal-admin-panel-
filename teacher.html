@@ -29,7 +29,7 @@
         var size=Math.ceil(far/0.17);
         var kf={maskSize:['0px '+'0px',size+'px '+size+'px'],webkitMaskSize:['0px 0px',size+'px '+size+'px'],
                 maskPosition:[x+'px '+y+'px',(x-size/2)+'px '+(y-size/2)+'px'],webkitMaskPosition:[x+'px '+y+'px',(x-size/2)+'px '+(y-size/2)+'px']};
-        document.documentElement.animate(kf,{duration:950,easing:'cubic-bezier(.45,.05,.35,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'});
+        document.documentElement.animate(kf,{duration:2300,easing:'cubic-bezier(.33,.0,.25,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'});
       }).catch(function(){});
     }catch(e){fn()}
   }
