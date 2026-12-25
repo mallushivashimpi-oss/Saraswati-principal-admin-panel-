@@ -1702,10 +1702,12 @@ function swDeviceLabel() {
           <div class="tm-detail">
             <div class="tm-head"><div style="min-width:0"><h2>Grievance Officer</h2><p>Shown in the Privacy Notice. Parents contact this person.</p></div></div>
             ${o._missing ? '<div class="notice-box">Privacy tables are missing. Run the DPDP SQL files in Supabase first.</div>' : ''}
-            <div class="form-field"><label>Name</label><input id="po-name" value="${esc(o.officer_name || '')}" maxlength="80"></div>
-            <div class="form-field"><label>Email</label><input id="po-email" type="email" value="${esc(o.officer_email || '')}" maxlength="120"></div>
-            <div class="form-field"><label>Phone (10 digits)</label><input id="po-phone" inputmode="numeric" maxlength="10" value="${esc(digitsOnly(o.officer_phone || ''))}"></div>
-            <div class="tm-actions"><button class="btn primary full" data-action="privacy-officer-save">Save Officer Details</button></div>
+            ${(o.officer_name || o.officer_email || o.officer_phone) ? `<div class="kv-grid" style="display:grid;gap:12px">
+              ${o.officer_name ? `<div><div class="kv-label">Name</div><div class="kv-value" style="white-space:normal">${esc(o.officer_name)}</div></div>` : ''}
+              ${o.officer_email ? `<div><div class="kv-label">Email</div><div class="kv-value" style="white-space:normal;word-break:break-all">${esc(o.officer_email)}</div></div>` : ''}
+              ${o.officer_phone ? `<div><div class="kv-label">Phone</div><div class="kv-value">${esc(digitsOnly(o.officer_phone))}</div></div>` : ''}
+            </div>` : '<div class="notice-box">Not set yet. SARASWATI support sets the Grievance Officer for your school.</div>'}
+            <div class="school-place" style="white-space:normal;margin-top:10px">To change these details, contact SARASWATI support.</div>
           </div>
           <div class="tm-detail" style="margin-top:14px">
             <div class="tm-head"><div style="min-width:0"><h2>Data Requests</h2><p>Parents asking to see, correct or erase their child's data.</p></div></div>
@@ -2249,11 +2251,17 @@ function swDeviceLabel() {
         const dShort = x => (x ? fmtDateShort(x) : '—');
         const stu = db.students.filter(x => x.status === 'Active').slice().sort((a, b) => String(a.grade).localeCompare(String(b.grade), undefined, { numeric: true }) || String(a.section).localeCompare(String(b.section)) || (Number(a.roll) || 0) - (Number(b.roll) || 0));
         if (label === 'Student Attendance Report') {
+          const cmp = (x, y) => String(x.grade).localeCompare(String(y.grade), undefined, { numeric: true }) || String(x.section).localeCompare(String(y.section)) || (Number(x.roll) || 0) - (Number(y.roll) || 0);
+          const marked = x => x.todayStatus === 'Present' || x.todayStatus === 'Absent';
+          // Students who were in school on that date: anyone with a record that day, plus active students admitted on or before it.
+          const [cg, cs] = (opts.cls || '').split('|');
+          const inCls = x => !cg || (x.grade === cg && (cs === '*' || x.section === cs));
+          const stu = db.students.filter(x => inCls(x) && (marked(x) || (x.status === 'Active' && (!x.created_at || new Date(new Date(x.created_at).getTime() + 19800000).toISOString().slice(0, 10) <= d)))).sort(cmp);
           const pr = stu.filter(x => x.todayStatus === 'Present').length, ab = stu.filter(x => x.todayStatus === 'Absent').length;
-          return reportToPdf({ title: label, subtitle: 'Date: ' + dShort(d),
-            summary: [`Active students: ${stu.length}   Present: ${pr}   Absent: ${ab}   Not marked: ${stu.length - pr - ab}`, `Attendance: ${stu.length ? Math.round(pr / stu.length * 100) : 0}%`],
+          return reportToPdf({ title: label, subtitle: 'Date: ' + dShort(d) + (cg ? '   ·   ' + cg + (cs && cs !== '*' ? ' - ' + cs : ' (all sections)') : ''),
+            summary: [`Students: ${stu.length}   Present: ${pr}   Absent: ${ab}   Not marked: ${stu.length - pr - ab}`, `Attendance: ${stu.length ? Math.round(pr / stu.length * 100) : 0}%`],
             cols: [['Class', 150], ['Roll', 80], ['Student', 380], ['Status', 170]],
-            rows: stu.map(x => [`${x.grade} - ${x.section}`, x.roll, x.name, x.todayStatus]) });
+            rows: stu.map(x => [`${x.grade} - ${x.section}`, x.roll, x.name + (x.status !== 'Active' ? ' (admission cancelled)' : ''), x.todayStatus]) });
         }
         if (label === 'Teacher Attendance Report') {
           const on = db.teachers.filter(t => t.presentToday).length;
@@ -2306,9 +2314,16 @@ function swDeviceLabel() {
         const dIn = k => `<label style="font-size:11px;color:#626a61;font-weight:600;display:block;margin:0 0 10px">Date <input type="date" class="field-control rep-in" data-k="${k}" value="${esc(repOpts[k] || ist0.dateStr)}" max="${esc(ist0.dateStr)}"></label>`;
         const rIn = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><label style="font-size:11px;color:#626a61;font-weight:600">From <input type="date" class="field-control rep-in" data-k="from" value="${esc(repOpts.from || '')}"></label><label style="font-size:11px;color:#626a61;font-weight:600">To <input type="date" class="field-control rep-in" data-k="to" value="${esc(repOpts.to || '')}"></label></div><div style="font-size:10px;color:#626a61;margin:-4px 0 10px">Leave empty for all dates.</div>`;
         const mIn = `<label style="font-size:11px;color:#626a61;font-weight:600;display:block;margin:0 0 10px">Month <input type="month" class="field-control rep-in" data-k="month" value="${esc(repOpts.month || ist0.monthStr)}" max="${esc(ist0.monthStr)}"></label>`;
+        const clsList = (db.classes || []).slice().sort((a, b) => String(a.grade).localeCompare(String(b.grade), undefined, { numeric: true }) || String(a.section).localeCompare(String(b.section)));
+        const gradeSet = [...new Set(clsList.map(c => c.grade))];
+        const clsOpts = ['<option value="">All classes</option>'].concat(gradeSet.map(g => {
+          const secs = clsList.filter(c => c.grade === g);
+          return (secs.length > 1 ? `<option value="${esc(g)}|*" ${repOpts.cls === g + '|*' ? 'selected' : ''}>${esc(g)} (all sections)</option>` : '') + secs.map(c => `<option value="${esc(g)}|${esc(c.section)}" ${repOpts.cls === g + '|' + c.section ? 'selected' : ''}>${esc(g)} - ${esc(c.section)}</option>`).join('');
+        })).join('');
+        const cIn = `<label style="font-size:11px;color:#626a61;font-weight:600;display:block;margin:0 0 10px">Class <select class="field-control rep-in" data-k="cls">${clsOpts}</select></label>`;
         const todayNote = '<div style="font-size:11px;color:#626a61;font-weight:600;margin:0 0 10px">Date: today only</div>';
         const ctl = {
-          'Student Attendance Report': dIn('date'), 'Class-wise Attendance Report': dIn('date'), 'Teacher Attendance Report': todayNote,
+          'Student Attendance Report': dIn('date') + cIn, 'Class-wise Attendance Report': dIn('date'), 'Teacher Attendance Report': todayNote,
           'Student Performance & Saturday Test Report': rIn, 'Teacher Leave & Replacement Report': rIn, 'Monthly School Activity Summary': mIn
         };
         const reportTypes = [
@@ -4189,14 +4204,14 @@ function swDeviceLabel() {
           case 'export-report': {
             const label = actEl.dataset.report || 'School Report';
             const ist1 = getISTDateParts();
-            const opts = { date: repOpts.date || ist1.dateStr, from: repOpts.from || '', to: repOpts.to || '', month: repOpts.month || ist1.monthStr };
+            const opts = { date: repOpts.date || ist1.dateStr, from: repOpts.from || '', to: repOpts.to || '', cls: repOpts.cls || '', month: repOpts.month || ist1.monthStr };
             if (opts.from && opts.to && opts.from > opts.to) { notify('"From" date is after "To" date.', 'warning'); break; }
             const prevD = db.attendanceViewDate, prevM = db.attendanceViewMonth;
             let blob, tag = '';
             try {
               if (label === 'Student Attendance Report' || label === 'Class-wise Attendance Report') {
                 if (opts.date !== prevD) await loadAttendanceForDate(opts.date, opts.date.slice(0, 7));
-                tag = opts.date;
+                tag = opts.date + (label === 'Student Attendance Report' && opts.cls ? '-' + opts.cls.replace('|*', '-all').replace('|', '-').replace(/[^A-Za-z0-9-]+/g, '') : '');
               } else if (label === 'Monthly School Activity Summary') {
                 if (opts.month !== prevM) await loadAttendanceForDate(prevD, opts.month);
                 tag = opts.month;
