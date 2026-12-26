@@ -1700,6 +1700,17 @@ function swDeviceLabel() {
 
           noticeList = ntcRes.data || [];
           notifList = notifRes.data || [];
+          // Hide alerts for notices the Principal has since deleted (other alerts are kept).
+          try {
+            const { data: liveN, error: liveErr } = await sb.from('school_notices').select('id').eq('school_id', schoolId);
+            if (!liveErr && Array.isArray(liveN)) {
+              const liveIds = new Set(liveN.map(r => String(r.id)));
+              notifList = notifList.filter(item => {
+                const m = /^notice:([^:]+):/.exec(String(item.event_key || ''));
+                return !m || liveIds.has(m[1]);
+              });
+            }
+          } catch (e) {}
 
           // 2. Fetch today's attendance records for active students in this section
           attendanceByStudent = {};
