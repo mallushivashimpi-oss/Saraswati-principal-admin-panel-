@@ -353,6 +353,17 @@
       display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
     }
 
+    .lv-tabs{display:flex;gap:6px;padding:5px;border-radius:16px;background:var(--accent-pale);margin-bottom:10px}
+    .lv-tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:8px 2px;border-radius:12px;cursor:pointer;line-height:1.25}
+    .lv-tab small{display:block;font-size:10px;font-weight:600;opacity:.85}
+    .lv-tab.on{background:var(--accent2);color:#fff}
+    .lv-flt{display:flex;gap:8px;margin-bottom:10px}
+    .lv-flt label{flex:1;font-size:10px;color:var(--muted);font-weight:600}
+    .lv-flt select{display:block;width:100%;margin-top:3px;padding:9px 8px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px}
+    .lv-bar{position:sticky;bottom:92px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:10px 12px;border-radius:16px;background:var(--accent2);color:#fff;font-size:12px;font-weight:600}
+    .lv-bar button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+    .lv-ck{width:22px;height:22px;border-radius:7px;border:2px solid #b9bfd8;flex:none;margin-right:10px;accent-color:var(--accent2)}
+    html[data-theme="dark"] .lv-flt select{background:#1b2236;color:#e8eaf3;border-color:#2b3350}
     .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
     .badge.ok { background: #dcf1e5; color: #1f6d46; }
     .badge.warn { background: #fbefd5; color: #966819; }
@@ -810,9 +821,12 @@ function swDeviceLabel() {
               <p class="panel-sub">Live status synced from Principal Admin Panel</p>
             </div>
           </div>
+          <div id="lv-tabs" class="lv-tabs"></div>
+          <div id="lv-filters" class="lv-flt"></div>
           <div id="my-leaves-container" class="item-stack">
             <div class="empty-box">No leave requests found.</div>
           </div>
+          <div id="lv-bar" class="lv-bar" style="display:none"></div>
         </div>
       </section>
 
@@ -2141,12 +2155,43 @@ function swDeviceLabel() {
         renderIncomingRepl();
 
         const container = document.getElementById('my-leaves-container');
+        const tabsEl = document.getElementById('lv-tabs'), fltEl = document.getElementById('lv-filters'), barEl = document.getElementById('lv-bar');
         if (!leaveList.length) {
+          tabsEl.innerHTML = ''; fltEl.innerHTML = ''; barEl.style.display = 'none';
           container.innerHTML = `<div class="empty-box">No leave requests submitted yet.</div>`;
           return;
         }
+        const stOf = lv => { const x = String(lv.status || 'pending').toLowerCase(); return x === 'approved' ? 'approved' : x === 'rejected' ? 'rejected' : 'pending'; };
+        const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const nowD = getISTNow().dateStr;
+        if (!lvUi.init) { lvUi.init = true; lvUi.year = nowD.slice(0, 4); lvUi.month = nowD.slice(5, 7); }
+        const cnt = { approved: 0, pending: 0, rejected: 0 };
+        leaveList.forEach(l => cnt[stOf(l)]++);
+        const years = [...new Set(leaveList.map(l => String(l.leave_date || '').slice(0, 4)).filter(Boolean).concat([nowD.slice(0, 4)]))].sort().reverse();
+        if (lvUi.year !== 'all' && !years.includes(lvUi.year)) lvUi.year = 'all';
+        const inYM = l => { const d = String(l.leave_date || ''); return (lvUi.year === 'all' || d.slice(0, 4) === lvUi.year) && (lvUi.month === 'all' || d.slice(5, 7) === lvUi.month); };
+        const tabLeaves = leaveList.filter(l => stOf(l) === lvUi.tab);
+        const shown = lvUi.tab === 'pending' ? tabLeaves : tabLeaves.filter(inYM);
+        tabsEl.innerHTML = ['approved','pending','rejected'].map(k => `<button type="button" class="lv-tab ${lvUi.tab === k ? 'on' : ''}" data-lv-tab="${k}">${k[0].toUpperCase() + k.slice(1)}<small>${cnt[k]}</small></button>`).join('');
+        if (lvUi.tab === 'pending') { fltEl.innerHTML = ''; }
+        else {
+          const yearLeaves = tabLeaves.filter(l => lvUi.year === 'all' || String(l.leave_date || '').slice(0, 4) === lvUi.year);
+          const mc = {}; yearLeaves.forEach(l => { const m = String(l.leave_date || '').slice(5, 7); mc[m] = (mc[m] || 0) + 1; });
+          fltEl.innerHTML = `<label>Year<select id="lv-year"><option value="all" ${lvUi.year === 'all' ? 'selected' : ''}>All</option>${years.map(y => `<option value="${y}" ${lvUi.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
+            <label>Month<select id="lv-month"><option value="all" ${lvUi.month === 'all' ? 'selected' : ''}>All months (${yearLeaves.length})</option>${MN.map((n, i) => { const m = String(i + 1).padStart(2, '0'); return `<option value="${m}" ${lvUi.month === m ? 'selected' : ''}>${n} (${mc[m] || 0})</option>`; }).join('')}</select></label>`;
+        }
+        if (lvUi.tab !== 'pending') { lvUi.sel = {}; lvUi.mode = false; }
+        const nSel = Object.keys(lvUi.sel).length;
+        if (lvUi.tab === 'pending' && lvUi.mode) {
+          barEl.style.display = 'flex';
+          barEl.innerHTML = `<span>${nSel} selected</span><span style="display:flex;gap:6px"><button type="button" data-lv-act="all" style="background:#fff;color:#101a3d">Select all</button><button type="button" data-lv-act="cancel" style="background:rgba(255,255,255,.18);color:#fff">Cancel</button><button type="button" data-lv-act="delete" ${nSel ? '' : 'disabled'} style="background:#c24b44;color:#fff;${nSel ? '' : 'opacity:.5'}">Delete</button></span>`;
+        } else barEl.style.display = 'none';
+        if (!shown.length) {
+          container.innerHTML = `<div class="empty-box">${lvUi.tab === 'pending' ? 'No pending leave requests.' : 'No ' + lvUi.tab + ' leaves for this month. Change the Year or Month above.'}</div>`;
+          return;
+        }
 
-        container.innerHTML = leaveList.map(lv => {
+        container.innerHTML = shown.map(lv => {
           const rawSt = String(lv.status || 'pending').toLowerCase();
           const badgeCls = rawSt === 'approved' ? 'ok' : rawSt === 'rejected' ? 'bad' : 'warn';
           const labelSt = rawSt === 'approved' ? 'Approved' : rawSt === 'rejected' ? 'Rejected' : 'Pending';
@@ -2160,7 +2205,8 @@ function swDeviceLabel() {
               : rs === 'awaiting_principal' ? `<div class="stu-meta"><span class="badge warn">Proposed</span> ${escapeHtml(repName || 'Colleague')} will be asked after the Principal accepts your leave.</div>`
               : `<div class="stu-meta">Replacement: <strong>${escapeHtml(repName || '')}</strong></div>`;
           return `
-            <div class="item-card ${rs === 'rejected' ? 'repl-flag' : ''}" style="flex-wrap:wrap">
+            <div class="item-card ${rs === 'rejected' ? 'repl-flag' : ''}" style="flex-wrap:wrap" ${lvUi.tab === 'pending' ? `data-lv-row="${escapeHtml(lv.id)}"` : ''}>
+              ${lvUi.tab === 'pending' && lvUi.mode ? `<input type="checkbox" class="lv-ck" data-lv-pick="${escapeHtml(lv.id)}" ${lvUi.sel[lv.id] ? 'checked' : ''}>` : ''}
               <div style="min-width:0;flex:1">
                 <div class="stu-name">${escapeHtml(lv.leave_type || 'Leave')} · ${escapeHtml(lv.leave_date)}${lv.to_date && lv.to_date !== lv.leave_date ? ` → ${escapeHtml(lv.to_date)}` : ''}</div>
                 <div class="stu-meta">${escapeHtml(lv.reason || '')}</div>
@@ -2169,8 +2215,49 @@ function swDeviceLabel() {
               <span class="badge ${badgeCls}">${escapeHtml(labelSt)}</span>
             </div>
           `;
-        }).join('');
+        }).join('') + (lvUi.tab === 'pending' && !lvUi.mode ? `<div class="stu-meta" style="text-align:center;margin-top:6px">Press and hold a pending leave to select and delete it.</div>` : '');
       }
+
+      const lvUi = { tab: 'pending', init: false, year: 'all', month: 'all', mode: false, sel: {} };
+      document.addEventListener('change', e => {
+        if (e.target.id === 'lv-year') { lvUi.year = e.target.value; renderLeaveView(); }
+        else if (e.target.id === 'lv-month') { lvUi.month = e.target.value; renderLeaveView(); }
+        else if (e.target.matches && e.target.matches('[data-lv-pick]')) {
+          const id = e.target.dataset.lvPick; if (e.target.checked) lvUi.sel[id] = 1; else delete lvUi.sel[id];
+          renderLeaveView();
+        }
+      });
+      document.addEventListener('click', async e => {
+        const t = e.target.closest('[data-lv-tab]');
+        if (t) { lvUi.tab = t.dataset.lvTab; lvUi.sel = {}; lvUi.mode = false; renderLeaveView(); return; }
+        const a = e.target.closest('[data-lv-act]'); if (!a) return;
+        const act = a.dataset.lvAct;
+        if (act === 'cancel') { lvUi.mode = false; lvUi.sel = {}; renderLeaveView(); }
+        else if (act === 'all') { leaveList.filter(l => String(l.status || 'pending').toLowerCase() === 'pending').forEach(l => lvUi.sel[l.id] = 1); renderLeaveView(); }
+        else if (act === 'delete') {
+          const ids = Object.keys(lvUi.sel); if (!ids.length) return;
+          if (!confirm('Delete ' + ids.length + ' pending leave request' + (ids.length > 1 ? 's' : '') + '? The Principal will no longer see ' + (ids.length > 1 ? 'them' : 'it') + '.')) return;
+          a.disabled = true;
+          const { data, error } = await sb.from('teacher_leaves').delete().in('id', ids).ilike('status', 'pending').select('id');
+          if (error) { showToast('Could not delete: ' + error.message, 'error'); a.disabled = false; return; }
+          const n = (data || []).length;
+          if (!n) showToast('Nothing was deleted. These leaves may already be decided, or the database did not allow it.', 'error');
+          else if (n < ids.length) showToast(n + ' deleted. ' + (ids.length - n) + ' could not be deleted because the Principal already decided.', 'info');
+          else showToast(n + ' pending leave' + (n > 1 ? 's' : '') + ' deleted.');
+          lvUi.mode = false; lvUi.sel = {};
+          await syncTeacherPortalData();
+        }
+      });
+      (function () {
+        let tm = null, row = null;
+        const cancel = () => { clearTimeout(tm); tm = null; };
+        document.addEventListener('pointerdown', e => {
+          row = e.target.closest('[data-lv-row]'); if (!row || lvUi.mode || e.target.closest('input,button')) return;
+          const id = row.dataset.lvRow;
+          tm = setTimeout(() => { lvUi.mode = true; lvUi.sel = {}; lvUi.sel[id] = 1; renderLeaveView(); }, 550);
+        });
+        ['pointerup','pointercancel','pointermove','scroll'].forEach(ev => document.addEventListener(ev, cancel, true));
+      })();
 
       // ---- Accept / Reject / Switch / Choose another ----
       document.addEventListener('click', async e => {
