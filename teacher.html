@@ -1566,6 +1566,7 @@ function swDeviceLabel() {
 
         renderHeader();
         startClock();
+        startSessionGuard();
         await syncTeacherPortalData();
         loadCandidates();
       }
@@ -3365,6 +3366,37 @@ function swDeviceLabel() {
         });
       });
 
+      // Session guard: if the Principal changed this teacher's email/password or switched the account Off, sign out automatically.
+      let guardTimer = null;
+      async function kickOut(msg) {
+        try { if (clockTimer) clearInterval(clockTimer); if (replTimer) clearInterval(replTimer); if (guardTimer) clearInterval(guardTimer); } catch (e) {}
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+        goLogin(msg);
+      }
+      function startSessionGuard() {
+        if (guardTimer) return;
+        const check = async () => {
+          if (!teacherRow || document.hidden) return;
+          try {
+            const { error } = await sb.auth.getUser();
+            if (error) {
+              const msg = String(error.message || '');
+              const net = /fetch|network|timeout|load failed/i.test(msg) || error.status === 0 || error.status >= 500;
+              if (!net && (error.status === 401 || error.status === 403 || /session|jwt|not found|invalid|expired/i.test(msg))) {
+                await kickOut('Your login was changed or removed. Please sign in again.');
+              }
+              return;
+            }
+            const { data: t, error: te } = await sb.from('teachers').select('status').eq('id', teacherRow.id).maybeSingle();
+            if (!te && t && String(t.status || 'active').toLowerCase() === 'inactive') {
+              await kickOut('Access denied: Your teacher account is inactive. Contact your Principal.');
+            }
+          } catch (e) { /* offline or temporary problem: do nothing */ }
+        };
+        guardTimer = setInterval(check, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      }
+
       function startClock() {
         if (clockTimer) clearInterval(clockTimer);
         const tick = () => {
@@ -3450,6 +3482,7 @@ function swDeviceLabel() {
         await sb.auth.signOut();
         if (clockTimer) clearInterval(clockTimer);
         if (replTimer) clearInterval(replTimer);
+        if (guardTimer) { clearInterval(guardTimer); guardTimer = null; }
         incomingRepl = []; viewKey = 'own'; candidateList = null; renderReplBadges();
         sessionUser = null;
         teacherRow = null;

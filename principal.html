@@ -3110,6 +3110,7 @@ function swDeviceLabel() {
                   notify('Login email was not changed: ' + (out.error || res.statusText) + '. Nothing was saved.', 'warning');
                   return;
                 }
+                await forceLogoutTeacher(id);
               } catch (e) {
                 if (btn) { btn.disabled = false; btn.textContent = 'Update Teacher & Sync Class'; }
                 notify('Could not change the login email. Check internet and the update-teacher-email function. Nothing was saved.', 'warning');
@@ -3295,6 +3296,11 @@ function swDeviceLabel() {
       }
 
       /* Always use a fresh login token (installed app may keep an expired one in the background) */
+      // Remove a teacher's old phone logins (after email / password change). Silent if the SQL is not installed yet.
+      async function forceLogoutTeacher(teacherId) {
+        try { await sb.rpc('force_logout_teacher', { p_teacher_id: teacherId }); } catch (e) {}
+      }
+
       async function freshSession() {
         try {
           const r = await sb.auth.refreshSession();
@@ -3347,6 +3353,7 @@ function swDeviceLabel() {
                   notify('Reset failed: ' + (out.error || res.statusText), 'warning');
                   return;
                 }
+                await forceLogoutTeacher(tc.id);
                 await logSchoolAudit('Reset teacher password', 'teachers', tc.id, null, null, tc.name);
                 closeModal();
                 notify(`Password reset for ${tc.name}.`);
