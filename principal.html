@@ -1606,6 +1606,13 @@ function swDeviceLabel() {
       const fmtDT = v => v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
       const downloadJson = (obj, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = name; a.click(); };
 
+      const secSupportStatus = ev => {
+        const st = ev.support_status || 'none';
+        if (st === 'reported') return `<div class="rule-pill" style="white-space:normal">Reported to SARASWATI support ${esc(fmtDT(ev.support_reported_at))}. Waiting for review.</div>`;
+        if (st === 'confirmed') return `<div class="rule-pill" style="white-space:normal;background:#f7e0df;color:#a83832">Leak confirmed by SARASWATI support${ev.reviewed_note ? ': ' + esc(ev.reviewed_note) : ''}. Please inform the affected parents.</div>`;
+        if (st === 'false_alert') return `<div class="rule-pill" style="white-space:normal;background:#dcf1e5;color:#1f6d46">Reviewed by SARASWATI support: False alert${ev.reviewed_note ? '. ' + esc(ev.reviewed_note) : ''}. Nothing to do.</div>`;
+        return '';
+      };
       function privacyDetailPage(id) {
         if (id.startsWith('sec:')) {
           const ev = (securityEvents || []).find(x => x.id === id.slice(4));
@@ -1625,9 +1632,11 @@ function swDeviceLabel() {
                 <div><div class="kv-label">Affected parents informed</div><div class="kv-value">${ev.users_notified_at ? esc(fmtDT(ev.users_notified_at)) : 'Not yet'}</div></div>
                 ${ev.note ? `<div style="grid-column:1/-1"><div class="kv-label">Note</div><div class="kv-value" style="white-space:normal">${esc(ev.note)}</div></div>` : ''}
               </div>
-              <div class="tm-actions">
-                ${ev.board_notified_at ? '' : `<button class="btn" data-action="sec-update" data-id="${esc(ev.id)}" data-board="1">Mark Board informed</button>`}
-                ${ev.users_notified_at ? '' : `<button class="btn" data-action="sec-update" data-id="${esc(ev.id)}" data-users="1">Mark parents informed</button>`}
+              <div class="tm-actions" style="display:grid;grid-template-columns:1fr;gap:8px">
+                ${secSupportStatus(ev)}
+                ${ev.support_status === 'none' ? `<button class="btn primary" data-action="sec-support" data-id="${esc(ev.id)}">Report to SARASWATI support</button>` : ''}
+                ${ev.users_notified_at ? '' : `<button class="btn" ${ev.support_status === 'confirmed' ? `data-action="sec-update" data-id="${esc(ev.id)}" data-users="1"` : 'disabled aria-disabled="true" style="opacity:.45;cursor:not-allowed"'}>Mark parents informed</button>`}
+                <div class="school-place" style="white-space:normal;margin:0">(Report to SARASWATI support: use this if you think data was leaked. Nothing is sent to the Data Protection Board or parents automatically. SARASWATI support will contact you and check. After the leak is confirmed, Mark parents informed turns on.)</div>
               </div>
             </div>`;
         }
@@ -1730,10 +1739,10 @@ function swDeviceLabel() {
           <div class="tm-detail" style="margin-top:14px">
             <div class="tm-head"><div style="min-width:0"><h2>Security Log</h2><p>Alerts for repeated failed sign-ins and many exports. A breach must be reported within 72 hours.</p></div></div>
             <div class="tm-list">
-              ${evs.length ? evs.map(ev => `
-                <button type="button" class="tm-card" data-action="detail-open" data-id="sec:${esc(ev.id)}">
+              ${evs.length ? [...evs].sort((x, y) => (x.support_status === 'false_alert') - (y.support_status === 'false_alert')).map(ev => `
+                <button type="button" class="tm-card" data-action="detail-open" data-id="sec:${esc(ev.id)}" ${ev.support_status === 'false_alert' ? 'style="opacity:.6"' : ''}>
                   <span class="tm-main"><span class="tm-name">${esc(evLabel(ev.event_type))}</span><span class="tm-sub">${esc(fmtDT(ev.created_at))}</span></span>
-                  <span class="status ${ev.severity === 'high' ? 'critical' : 'due'}">${esc(ev.severity)}</span><span class="tm-chev" aria-hidden="true">›</span>
+                  <span class="status ${ev.support_status === 'false_alert' ? 'active' : ev.severity === 'high' ? 'critical' : 'due'}">${esc(ev.support_status === 'false_alert' ? 'closed' : ev.support_status === 'confirmed' ? 'confirmed' : ev.support_status === 'reported' ? 'reported' : ev.severity)}</span><span class="tm-chev" aria-hidden="true">›</span>
                 </button>`).join('') : '<div class="empty-state">No security alerts.</div>'}
             </div>
             <div class="tm-actions"><button class="btn full" data-action="sec-report">Report a Security Incident</button></div>
@@ -4164,10 +4173,18 @@ function swDeviceLabel() {
             const d = prompt('Describe the incident (what happened, what data, when):', ''); if (!d || !d.trim()) return;
             const { error } = await sb.rpc('report_breach', { p_detail: d.trim(), p_severity: 'high' });
             if (error) { notify('Could not save: ' + error.message, 'warning'); return; }
-            notify('Incident recorded. Inform the Data Protection Board and parents within 72 hours.'); securityEvents = null; shell();
+            notify('Incident recorded and sent to SARASWATI support. They will contact you.'); securityEvents = null; shell();
+            break;
+          }
+          case 'sec-support': {
+            if (!confirm('Send this alert to SARASWATI support? Nothing goes to the Data Protection Board or parents. Support will contact you.')) return;
+            const { error } = await sb.rpc('report_to_support', { p_id: actEl.dataset.id });
+            if (error) { notify('Could not report: ' + error.message, 'warning'); return; }
+            notify('Reported to SARASWATI support. They will contact you.'); securityEvents = null; shell();
             break;
           }
           case 'sec-update': {
+            if (actEl.dataset.users && !confirm('Mark that the affected parents have been informed?')) return;
             const { error } = await sb.rpc('update_security_event', { p_id: actEl.dataset.id, p_board: !!actEl.dataset.board, p_users: !!actEl.dataset.users, p_note: null });
             if (error) { notify('Could not update: ' + error.message, 'warning'); return; }
             securityEvents = null; shell();
@@ -4319,7 +4336,7 @@ function swDeviceLabel() {
             } catch (err) { notify('Could not make the report: ' + err.message, 'warning'); }
             finally { if (db.attendanceViewDate !== prevD || db.attendanceViewMonth !== prevM) { try { await loadAttendanceForDate(prevD, prevM); } catch (e2) {} } }
             if (!blob) break;
-            sb.rpc('log_access', { p_action: 'Exported data', p_target_table: 'report', p_target_id: label, p_reason: 'Report export (PDF)' }).then(() => {}, () => {});
+            sb.rpc('log_access', { p_action: 'Exported report', p_target_table: 'report', p_target_id: label, p_reason: 'Report export (PDF)' }).then(() => {}, () => {});
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `${(db.school.school_code || 'school').toLowerCase()}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}${tag ? '-' + tag : ''}.pdf`;
