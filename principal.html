@@ -1033,7 +1033,7 @@ function swDeviceLabel() {
 
         const win = getPrincipalWindowState();
         db.attendanceLogs = db.classes.map((c, i) => {
-          const ct = db.teachers.find(t => t.id === c.classTeacherId);
+          const ct = classTeacherOf(c);
           const clsStudents = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section);
           const clsAttRows = attRows.filter(a => a.class_name === c.grade && a.section === c.section);
           const sess = sessMap.get(`${c.grade}|${c.section}`);
@@ -1789,8 +1789,16 @@ function swDeviceLabel() {
         `;
       }
 
+      // Class teacher = the active teacher whose Assigned Class matches this class (same source the Teacher app uses); falls back to the saved class teacher.
+      function classTeacherOf(c) {
+        const n = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const key = n(c.grade) + '|' + n(c.section);
+        const m = (db.teachers || []).find(t => String(t.status || 'Active').toLowerCase() === 'active' && String(t.assignedClass || '').split('-').map(n).join('|') === key);
+        return m || (db.teachers || []).find(t => t.id === c.classTeacherId);
+      }
+
       function classDetailPage(c) {
-        const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
+        const ct = classTeacherOf(c)?.name || 'Unassigned';
         const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
         const pct = Math.min(100, Math.round((enrolled / Math.max(1, c.capacity)) * 100));
         return `
@@ -1821,7 +1829,7 @@ function swDeviceLabel() {
           <div class="notice-box" style="margin:0 0 14px"><strong>Auto-Sync Active:</strong> Adding or editing a teacher with Class, Section, and Seat Capacity automatically syncs this section here.</div>
           <div class="tm-list">
             ${db.classes.length ? db.classes.map(c => {
-              const ct = db.teachers.find(t => t.id === c.classTeacherId)?.name || 'Unassigned';
+              const ct = classTeacherOf(c)?.name || 'Unassigned';
               const enrolled = db.students.filter(s => s.status === 'Active' && s.grade === c.grade && s.section === c.section).length;
               return `
               <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(c.id)}">
@@ -3086,6 +3094,28 @@ function swDeviceLabel() {
             }
             const btn = document.getElementById('modal-submit-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+            // If this teacher already has an app login, change the login email too (old email stops working).
+            if (id && tc.user_id && String(tc.email || '').trim().toLowerCase() !== cleanEmail) {
+              try {
+                const session = await freshSession();
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/update-teacher-email`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Authorization': `Bearer ${session?.access_token || ''}` },
+                  body: JSON.stringify({ teacher_record_id: id, email: cleanEmail })
+                });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok || out.error) {
+                  if (btn) { btn.disabled = false; btn.textContent = 'Update Teacher & Sync Class'; }
+                  notify('Login email was not changed: ' + (out.error || res.statusText) + '. Nothing was saved.', 'warning');
+                  return;
+                }
+              } catch (e) {
+                if (btn) { btn.disabled = false; btn.textContent = 'Update Teacher & Sync Class'; }
+                notify('Could not change the login email. Check internet and the update-teacher-email function. Nothing was saved.', 'warning');
+                return;
+              }
+            }
 
             const clsName = d.className.trim();
             const secName = d.section.trim().toUpperCase();
