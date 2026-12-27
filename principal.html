@@ -650,6 +650,7 @@ html,body{background:linear-gradient(170deg,#e9edf8 0%,#fbf3ea 100%) fixed!impor
 .head-actions .btn{border-radius:999px!important}
 .btn.subtle{background:#e6eaf6!important;color:var(--sw-navy)!important}
 .notif-star{color:var(--sw-maroon)!important}
+.notif-count{background:#d63b33;color:#fff!important;font-style:normal;font-size:10px!important;font-weight:800;min-width:16px;height:16px;padding:0 4px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .rule-pill{background:#e6eaf6!important;color:var(--sw-navy2)!important}
 .tm-card,.tm-detail{border-radius:24px!important;border:0!important;box-shadow:var(--raise)!important;background:#fff!important}
 .tm-av{background:linear-gradient(145deg,#e6eaf6,#f5dde1)!important;color:var(--sw-navy)!important;box-shadow:none!important}
@@ -1309,7 +1310,7 @@ function swDeviceLabel() {
             <main class="main">
               <header class="topbar">
                 <div style="display:flex;align-items:center;gap:12px">
-                  <button class="icon-button menu-toggle" data-action="menu" aria-label="Open menu">${ico('☰')}${unreadNotifs ? '<span class="notif-star">★</span>' : ''}</button>
+                  <button class="icon-button menu-toggle" data-action="menu" aria-label="Open menu">${ico('☰')}${unreadNotifs ? '<span class="notif-star notif-count">'+(unreadNotifs>99?'99+':unreadNotifs)+'</span>' : ''}</button>
                   <div class="crumb"><strong>${esc(title)}</strong></div>
                 </div>
                 <span class="workspace-tag">${esc(win.label)}</span>
@@ -1328,8 +1329,8 @@ function swDeviceLabel() {
             
               <nav class="dock" aria-label="Quick actions">
                 ${[['Home','dashboard','◫'],['Teachers','teachers','♙'],['Attendance','attendance','◉']].map(([l,k,g]) => `<button type="button" class="${route === k ? 'on' : ''}" data-route="${k}">${ico(g)}<span>${l}</span></button>`).join('')}
-                <button type="button" data-action="open-notifications">${ico('⚑')}<span>Alerts</span>${unreadNotifs ? '<i class="notif-star">★</i>' : ''}</button>
                 <button type="button" class="${route === 'tests' ? 'on' : ''}" data-route="tests">${ico('◈')}<span>Tests</span></button>
+                <button type="button" data-action="open-notifications">${ico('⚑')}<span>Alerts</span>${unreadNotifs ? '<i class="notif-star notif-count">'+(unreadNotifs>99?'99+':unreadNotifs)+'</i>' : ''}</button>
               </nav>
             </main>
           </div>
@@ -3952,10 +3953,9 @@ function swDeviceLabel() {
               <form id="tst-form" novalidate>
                 <div class="form-grid">
                   <div class="form-field"><label>Test Date <span class="required">*</span></label><input type="date" name="date" value="${esc(ist.dateStr)}" required></div>
-                  <div class="form-field"><label>Class Name <span class="required">*</span></label><input name="className" value="${esc(db.classes[0]?.grade || 'Class 8')}" required></div>
-                  <div class="form-field"><label>Section <span class="required">*</span></label><input name="section" value="${esc(db.classes[0]?.section || 'A')}" required></div>
+                  <div class="form-field full"><label>Class <span class="required">*</span></label><select name="classId" required>${(db.classes||[]).slice().sort((x,y)=>String(x.grade).localeCompare(String(y.grade),undefined,{numeric:true})||String(x.section).localeCompare(String(y.section))).map(c=>`<option value="${esc(c.id)}">${esc(c.grade)} - ${esc(c.section)}</option>`).join('')}</select></div>
                   <div class="form-field"><label>Subject <span class="required">*</span></label><input name="subject" value="Mathematics" required></div>
-                  <div class="form-field full"><label>Chapters & Page Numbers <span class="required">*</span></label><input name="chapters" required placeholder="e.g., Ch 11 & Ch 12 (Pages 150–182)"></div>
+                  <div class="form-field full"><label>Chapters & Page Numbers (optional)</label><input name="chapters" placeholder="e.g., Ch 11 & Ch 12 (Pages 150–182)"></div>
                   <div class="form-field full"><label>Question Paper (optional)</label><textarea name="paper" rows="6" placeholder="Write the questions here to publish the test right away. Leave empty to let the class teacher prepare it."></textarea><span class="hint">If you write the questions here, the test is published immediately and needs no approval.</span></div>
                 </div>
               </form>
@@ -3966,7 +3966,9 @@ function swDeviceLabel() {
                 if (!validateForm(f)) return;
                 const d = Object.fromEntries(new FormData(f));
                 const paper = String(d.paper || '').trim();
-                const cn = d.className.trim(), sc = d.section.trim().toUpperCase();
+                const selCls = (db.classes || []).find(c => String(c.id) === String(d.classId));
+                if (!selCls) { notify('Please select a class.', 'warning'); return; }
+                const cn = String(selCls.grade).trim(), sc = String(selCls.section).trim().toUpperCase();
                 const clsTeacher = db.teachers.find(t => t.status === 'Active' && String(t.assignedClass || '').split('-').map(x => normCls(x)).join('|') === normCls(cn) + '|' + normCls(sc));
                 const row = {
                   school_id: currentSchoolId,
@@ -3974,12 +3976,12 @@ function swDeviceLabel() {
                   class_name: cn,
                   section: sc,
                   subject: d.subject.trim(),
-                  chapters_pages: d.chapters.trim(),
+                  chapters_pages: String(d.chapters || '').trim(),
                   max_marks: 25,
                   teacher_reviewed: false,
                   principal_approved: !!paper,
                   status_label: paper ? 'Approved & Published' : 'Awaiting Teacher',
-                  question_paper: paper || `Draft Saturday test generated for ${d.chapters.trim()}.`
+                  question_paper: paper || (String(d.chapters || '').trim() ? `Draft Saturday test generated for ${String(d.chapters).trim()}.` : `Draft Saturday test for ${cn}-${sc} ${d.subject.trim()}.`)
                 };
                 if (clsTeacher) row.teacher_id = clsTeacher.id;
                 let ins = await sb.from('saturday_tests').insert([row]);
