@@ -597,6 +597,14 @@
     }
     /* ---------- Teacher Management: list -> detail ---------- */
     .tm-list { display: flex; flex-direction: column; gap: 12px; }
+    .lv-tabs{display:flex;gap:6px;padding:5px;border-radius:16px;background:var(--accent-pale,#e6eaf6);margin-bottom:10px}
+    .lv-tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:8px 2px;border-radius:12px;cursor:pointer;line-height:1.25}
+    .lv-tab small{display:block;font-size:10px;font-weight:600;opacity:.85}
+    .lv-tab.on{background:var(--accent2,#101a3d);color:#fff}
+    .lv-flt{display:flex;gap:8px;margin-bottom:12px}
+    .lv-flt label{flex:1;font-size:10px;color:var(--muted);font-weight:600}
+    .lv-flt select{display:block;width:100%;margin-top:3px;padding:9px 8px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px}
+    html[data-theme="dark"] .lv-flt select{background:#1b2236;color:#e8eaf3;border-color:#2b3350}
     .tm-card { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: left; background: var(--card); border-radius: 20px; padding: 11px 14px; box-shadow: var(--raise-sm); color: var(--ink); }
     .tm-card:active { box-shadow: var(--inset); }
     .tm-av { width: 44px; height: 44px; border-radius: 50%; flex: none; overflow: hidden; background: var(--pale); color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: 17px; box-shadow: var(--inset); }
@@ -1941,6 +1949,8 @@ function swDeviceLabel() {
       }
 
       let showPastLeaves = false;
+      const lvP = { tab: 'pending', init: false, year: 'all', month: 'all' };
+      document.addEventListener('change', e => { if (e.target.id === 'lvp-year') { lvP.year = e.target.value; shell(); } else if (e.target.id === 'lvp-month') { lvP.month = e.target.value; shell(); } });
       /* Approved leave whose last day is over, and Rejected leave decided more than 24 h ago, leave the live list.
          Nothing is deleted: they stay in the database, School Reports and audit log. */
       function leaveIsPast(lv) {
@@ -1955,13 +1965,25 @@ function swDeviceLabel() {
           detailId = '';
         }
         const rejectedRepl = db.teacherLeaves.filter(l => l.replacementStatus === 'rejected' && l.status !== 'Rejected');
-        const pastN = db.teacherLeaves.filter(leaveIsPast).length;
-        const liveLeaves = showPastLeaves ? db.teacherLeaves : db.teacherLeaves.filter(l => !leaveIsPast(l));
+        const stOf = l => l.status === 'Approved' ? 'approved' : l.status === 'Rejected' ? 'rejected' : 'pending';
+        const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const nowD = getISTDateParts().dateStr;
+        if (!lvP.init) { lvP.init = true; lvP.year = nowD.slice(0, 4); lvP.month = nowD.slice(5, 7); }
+        const cntP = { approved: 0, pending: 0, rejected: 0 };
+        db.teacherLeaves.forEach(l => cntP[stOf(l)]++);
+        const yearsP = [...new Set(db.teacherLeaves.map(l => String(l.from || '').slice(0, 4)).filter(Boolean).concat([nowD.slice(0, 4)]))].sort().reverse();
+        if (lvP.year !== 'all' && !yearsP.includes(lvP.year)) lvP.year = 'all';
+        const tabLv = db.teacherLeaves.filter(l => stOf(l) === lvP.tab);
+        const yrLv = tabLv.filter(l => lvP.year === 'all' || String(l.from || '').slice(0, 4) === lvP.year);
+        const liveLeaves = lvP.tab === 'pending' ? tabLv : yrLv.filter(l => lvP.month === 'all' || String(l.from || '').slice(5, 7) === lvP.month);
+        const mcP = {}; yrLv.forEach(l => { const m = String(l.from || '').slice(5, 7); mcP[m] = (mcP[m] || 0) + 1; });
+        const lvTabsHtml = `<div class="lv-tabs">${['approved','pending','rejected'].map(k => `<button type="button" class="lv-tab ${lvP.tab === k ? 'on' : ''}" data-action="lv-tab" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}<small>${cntP[k]}</small></button>`).join('')}</div>`
+          + (lvP.tab === 'pending' ? '' : `<div class="lv-flt"><label>Year<select id="lvp-year"><option value="all" ${lvP.year === 'all' ? 'selected' : ''}>All</option>${yearsP.map(y => `<option value="${y}" ${lvP.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select></label><label>Month<select id="lvp-month"><option value="all" ${lvP.month === 'all' ? 'selected' : ''}>All months (${yrLv.length})</option>${MN.map((n, i) => { const m = String(i + 1).padStart(2, '0'); return `<option value="${m}" ${lvP.month === m ? 'selected' : ''}>${n} (${mcP[m] || 0})</option>`; }).join('')}</select></label></div>`);
         return `
           ${banner()}
           ${rejectedRepl.length ? `<div class="rule-strip" style="flex-direction:column;align-items:stretch;gap:8px">${rejectedRepl.map(l => `<div class="rule-pill" style="background:#f7e0df;color:#a83832;white-space:normal;border-radius:14px"><strong>Replacement Rejected — Reassign Required.</strong> ${esc(l.replacementName)} rejected ${esc(l.teacherName)}'s leave cover (${esc(fmtDateShort(l.from))}${l.to !== l.from ? ' to ' + esc(fmtDateShort(l.to)) : ''}). Reason: ${esc(l.replacementReason || '—')}</div>`).join('')}</div>` : ''}
           <div class="school-place" style="white-space:normal;margin:0 0 12px">Short sick leave = 1 day · Casual leave = multi-day · Replacement access ends after the leave date</div>
-          ${pastN ? `<div style="margin:0 0 12px"><button type="button" class="btn small" data-action="toggle-past-leaves">${showPastLeaves ? 'Hide past leaves' : 'Show past leaves (' + pastN + ')'}</button></div>` : ''}
+          ${lvTabsHtml}
           <div class="tm-list">
             ${liveLeaves.length ? liveLeaves.map(lv => `
               <button type="button" class="tm-card" data-action="detail-open" data-id="${esc(lv.rawId)}">
@@ -1969,7 +1991,7 @@ function swDeviceLabel() {
                 <span class="tm-main"><span class="tm-name">${esc(lv.teacherName)}</span><span class="tm-sub">${esc(lv.type)} • ${esc(lv.days)}d</span></span>
                 ${statusPill(lv.status)}
                 <span class="tm-chev" aria-hidden="true">›</span>
-              </button>`).join('') : '<div class="empty-state">' + (db.teacherLeaves.length ? 'No current leave requests. Past leaves are hidden.' : 'No teacher leave requests recorded yet.') + '</div>'}
+              </button>`).join('') : '<div class="empty-state">' + (db.teacherLeaves.length ? (lvP.tab === 'pending' ? 'No pending leave requests.' : 'No ' + lvP.tab + ' leaves for this month. Change the Year or Month above.') : 'No teacher leave requests recorded yet.') + '</div>'}
           </div>
         `;
       }
@@ -3816,6 +3838,7 @@ function swDeviceLabel() {
             await loadLiveSchoolData();
             break;
           }
+          case 'lv-tab': lvP.tab = actEl.dataset.k; shell(); break;
           case 'toggle-past-leaves': showPastLeaves = !showPastLeaves; shell(); break;
           case 'notice-select-mode': ntcSelectMode = true; ntcSel.clear(); shell(); break;
           case 'notice-select-cancel': ntcSelectMode = false; ntcSel.clear(); shell(); break;
