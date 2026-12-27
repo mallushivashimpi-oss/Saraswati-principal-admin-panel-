@@ -614,8 +614,8 @@ function swDeviceLabel() {
           </div>
 
           <div class="topbar-actions">
-            <button id="refresh-btn" type="button" class="icon-btn" aria-label="Refresh">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+            <button id="bell-btn" type="button" class="icon-btn" aria-label="Notices">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
             </button>
             <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" data-action="tmenu">
               <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -937,7 +937,7 @@ function swDeviceLabel() {
           <svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>
           <span>Tests</span>
         </button>
-        <button type="button" class="tab-btn" data-tab="notices">
+        <button type="button" class="tab-btn" data-tab="notices" hidden style="display:none!important">
           <svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
           <span>Notices</span>
         </button>
@@ -3417,9 +3417,49 @@ function swDeviceLabel() {
         document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
       }
 
-      document.getElementById('refresh-btn').addEventListener('click', async () => {
-        await syncTeacherPortalData();
-        showToast('Synced with live school database.');
+      // Pull down to refresh (like Instagram)
+      (function () {
+        const ind = document.createElement('div');
+        ind.id = 'ptr-ind';
+        ind.style.cssText = 'position:fixed;top:0;left:50%;z-index:70;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(16,26,61,.25);display:grid;place-items:center;transform:translateY(-60px);pointer-events:none;opacity:0';
+        ind.innerHTML = '<svg id="ptr-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#101a3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>';
+        document.body.appendChild(ind);
+        const ic = ind.querySelector('#ptr-ic');
+        let y0 = null, dy = 0, busy = false;
+        const TH = 80;
+        const setPos = (d) => { ind.style.opacity = d > 8 ? '1' : '0'; ind.style.transform = 'translateY(' + (Math.min(d, 110) - 50 + 12) + 'px)'; ic.style.transform = 'rotate(' + (d * 3) + 'deg)'; };
+        const blocked = () => document.body.classList.contains('tmenu-open') || !!document.querySelector('.modal-backdrop:not([hidden])') || document.querySelector('dialog[open]');
+        document.addEventListener('touchstart', (e) => {
+          if (busy || e.touches.length !== 1 || window.scrollY > 0 || blocked()) { y0 = null; return; }
+          y0 = e.touches[0].clientY; dy = 0;
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (y0 === null) return;
+          const d = e.touches[0].clientY - y0;
+          if (d <= 0 || window.scrollY > 0) { dy = 0; setPos(0); return; }
+          dy = d * 0.5; setPos(dy);
+        }, { passive: true });
+        document.addEventListener('touchend', async () => {
+          if (y0 === null) return;
+          const go = dy >= TH * 0.5 && !busy;
+          y0 = null;
+          if (!go) { ind.style.transition = 'transform .2s, opacity .2s'; setPos(0); setTimeout(() => ind.style.transition = '', 220); return; }
+          busy = true;
+          ind.style.transition = 'transform .2s'; setPos(70);
+          ic.style.animation = 'ptrspin .7s linear infinite';
+          try { await syncTeacherPortalData(); showToast('Refreshed successfully.'); }
+          catch (e) { showToast('Could not refresh. Check your internet.', 'warning'); }
+          ic.style.animation = ''; setPos(0);
+          setTimeout(() => { ind.style.transition = ''; busy = false; }, 250);
+        });
+        const st = document.createElement('style');
+        st.textContent = '@keyframes ptrspin{to{transform:rotate(360deg)}} html,body{overscroll-behavior-y:contain}';
+        document.head.appendChild(st);
+      })();
+
+      document.getElementById('bell-btn').addEventListener('click', () => {
+        document.querySelector('.tab-btn[data-tab="notices"]')?.click();
+        window.scrollTo({ top: 0 });
       });
 
       document.getElementById('signout-btn').addEventListener('click', async () => {

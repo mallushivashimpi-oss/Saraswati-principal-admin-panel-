@@ -1265,12 +1265,12 @@ function swDeviceLabel() {
         `).join('');
 
         const headActionHtml = {
-          dashboard: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-route="attendance">${ico('◉')}&nbsp; Review Attendance</button>`,
-          students: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn" data-action="student-import">⬆ &nbsp;Import</button><button class="btn primary" data-action="student-form">＋ &nbsp;Add Student</button>`,
-          teachers: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="teacher-form">＋ &nbsp;Add Teacher</button>`,
-          classes: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="class-form">＋ &nbsp;Add Class / Section</button>`,
+          dashboard: '',
+          students: `<button class="btn" data-action="student-import">⬆ &nbsp;Import</button><button class="btn primary" data-action="student-form">＋ &nbsp;Add Student</button>`,
+          teachers: `<button class="btn primary" data-action="teacher-form">＋ &nbsp;Add Teacher</button>`,
+          classes: `<button class="btn primary" data-action="class-form">＋ &nbsp;Add Class / Section</button>`,
           attendance: `<button class="btn ${win.canPrincipalEdit ? 'primary' : ''}" data-action="attendance-correction" ${!win.canPrincipalEdit ? 'disabled title="Principal edit unlocks after 11:00 AM IST"' : ''}>✎ &nbsp;Authorized Correction</button>`,
-          leaves: `<button class="btn" data-action="refresh-live">${ico('↻')}&nbsp; Refresh</button><button class="btn primary" data-action="leave-form">＋ &nbsp;Log Leave Application</button>`,
+          leaves: `<button class="btn primary" data-action="leave-form">＋ &nbsp;Log Leave Application</button>`,
           notices: `<button class="btn" data-action="holiday-form">＋ &nbsp;Add Holiday</button><button class="btn primary" data-action="notice-form">＋ &nbsp;Publish Notice</button>`,
           tests: `<button class="btn primary" data-action="test-form">＋ &nbsp;Create Saturday Test</button>`
         }[route] || '';
@@ -2655,6 +2655,42 @@ function swDeviceLabel() {
         modalSubmitFn = onSubmit;
       }
 
+      // Pull down to refresh (like Instagram)
+      (function () {
+        const ind = document.createElement('div');
+        ind.style.cssText = 'position:fixed;top:0;left:50%;z-index:2000;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(16,26,61,.25);display:grid;place-items:center;transform:translateY(-60px);pointer-events:none;opacity:0';
+        ind.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#101a3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>';
+        const ic = ind.firstChild;
+        const st = document.createElement('style');
+        st.textContent = '@keyframes ptrspin{to{transform:rotate(360deg)}} html,body{overscroll-behavior-y:contain}';
+        document.head.appendChild(st);
+        document.body.appendChild(ind);
+        let y0 = null, dy = 0, busy = false;
+        const setPos = d => { ind.style.opacity = d > 8 ? '1' : '0'; ind.style.transform = 'translateY(' + (Math.min(d, 110) - 38) + 'px)'; ic.style.transform = 'rotate(' + (d * 3) + 'deg)'; };
+        const blocked = () => document.body.classList.contains('mobile-open') || !!document.querySelector('.modal-backdrop');
+        document.addEventListener('touchstart', e => {
+          if (busy || e.touches.length !== 1 || window.scrollY > 0 || blocked() || !currentUserId) { y0 = null; return; }
+          y0 = e.touches[0].clientY; dy = 0;
+        }, { passive: true });
+        document.addEventListener('touchmove', e => {
+          if (y0 === null) return;
+          const d = e.touches[0].clientY - y0;
+          if (d <= 0 || window.scrollY > 0) { dy = 0; setPos(0); return; }
+          dy = d * 0.5; setPos(dy);
+        }, { passive: true });
+        document.addEventListener('touchend', async () => {
+          if (y0 === null) return;
+          const go = dy >= 40 && !busy; y0 = null;
+          ind.style.transition = 'transform .2s, opacity .2s';
+          if (!go) { setPos(0); setTimeout(() => ind.style.transition = '', 220); return; }
+          busy = true; setPos(70); ic.style.animation = 'ptrspin .7s linear infinite';
+          try { await loadLiveSchoolData(); notify('Refreshed successfully.'); }
+          catch (e) { notify('Could not refresh. Check your internet.', 'warning'); }
+          ic.style.animation = ''; setPos(0);
+          setTimeout(() => { ind.style.transition = ''; busy = false; }, 250);
+        });
+      })();
+
       function validateForm(form) {
         let ok = true;
         form.querySelectorAll('[required]').forEach(el => {
@@ -3513,7 +3549,7 @@ function swDeviceLabel() {
           case 'theme-mode': { window.SwTheme.set(actEl.dataset.mode); themeModal(); break; }
           case 'theme-set': { window.SwTheme.set('manual', actEl.dataset.val); themeModal(); break; }
           case 'close-menu': document.body.classList.remove('mobile-open'); break;
-          case 'refresh-live': notify('Refreshing live school data…'); await loadLiveSchoolData(); break;
+          case 'refresh-live': await loadLiveSchoolData(); break;
           case 'close-modal': closeModal(); break;
           case 'backdrop': if (e.target === actEl) closeModal(); break;
           case 'modal-submit': if (typeof modalSubmitFn === 'function') modalSubmitFn(); break;
