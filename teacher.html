@@ -671,24 +671,6 @@ function swDeviceLabel() {
           <svg class="ic today-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
         </button>
 
-        <div>
-          <h3 class="quick-title">Quick actions</h3>
-          <div class="quick-grid">
-            <button type="button" class="quick-item" data-quick="markall">
-              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>All Present
-            </button>
-            <button type="button" class="quick-item" data-quick="leave">
-              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="leave-quick-badge" class="dot-badge" hidden></span></span>Leave
-            </button>
-            <button type="button" class="quick-item" data-quick="academics">
-              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></span>Syllabus
-            </button>
-            <button type="button" class="quick-item" data-quick="notices">
-              <span class="q-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>Notices
-            </button>
-          </div>
-        </div>
-
         <div id="window-banner" class="notice-banner">
           Checking IST morning attendance window (08:30 AM – 11:00 AM IST)...
         </div>
@@ -724,6 +706,7 @@ function swDeviceLabel() {
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button id="mark-all-present-btn" type="button" class="btn small subtle">Mark All Present</button>
+              <button id="prev-att-btn" type="button" class="btn small subtle">Previous (view only)</button>
               <button id="submit-attendance-btn" type="button" class="btn small primary">Submit Attendance</button>
             </div>
           </div>
@@ -3479,6 +3462,53 @@ function swDeviceLabel() {
         setLoginError('');
         showToast('Signed out.');
         goLogin('You have signed out.');
+      });
+
+
+      // ---------------- Previous attendance (view only) ----------------
+      document.getElementById('prev-att-btn').addEventListener('click', async () => {
+        const schoolId = teacherRow && teacherRow.school_id;
+        const today = getISTNow().dateStr;
+        if (!schoolId || !activeStudents.length) { showToast('No students in your class yet.'); return; }
+        const ids = activeStudents.map(x => x.id);
+        const fmtD = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } };
+        const dlg = txDialog('<div class="empty-box">Loading previous attendance...</div>');
+        const shell = (dateVal, body) => {
+          dlg.innerHTML = '<div class="modal-card" style="max-height:88vh;overflow:auto">' +
+            '<div class="modal-head"><h3 class="modal-title">Previous attendance</h3><button type="button" class="btn small subtle" id="pa-close">Close</button></div>' +
+            '<p class="panel-sub" style="margin:6px 0 10px">View only. Past attendance cannot be edited here.</p>' +
+            '<input type="date" id="pa-date" value="' + escapeHtml(dateVal) + '" max="' + escapeHtml(today) + '" style="width:100%;margin-bottom:10px">' +
+            '<div id="pa-body">' + body + '</div></div>';
+          dlg.querySelector('#pa-close').onclick = txDlgClose;
+          dlg.onclick = ev => { if (ev.target === dlg) txDlgClose(); };
+          dlg.querySelector('#pa-date').onchange = ev => loadDay(ev.target.value);
+        };
+        const pill = st => {
+          const m = { present: ['Present', '#1f6d46', '#e1f3e8'], absent: ['Absent', '#b83b35', '#f9e1df'], late: ['Late', '#a57827', '#f8efd9'] }[st];
+          return m ? '<span style="padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;color:' + m[1] + ';background:' + m[2] + '">' + m[0] + '</span>'
+                   : '<span style="padding:4px 10px;border-radius:999px;font-size:12px;color:#6b7088;background:#eef0f6">Not marked</span>';
+        };
+        async function loadDay(d) {
+          if (!d) return;
+          if (d >= today) { shell(d, '<div class="empty-box">Pick a date before today. Today is marked on the Home page.</div>'); return; }
+          shell(d, '<div class="empty-box">Loading...</div>');
+          const { data, error } = await sb.from('student_attendance').select('student_id, status').eq('school_id', schoolId).eq('attendance_date', d).in('student_id', ids);
+          if (error) { shell(d, '<div class="empty-box">Could not load. Check your internet.</div>'); return; }
+          const map = {};
+          (data || []).forEach(r => { const x = String(r.status || '').toLowerCase(); map[r.student_id] = x === 'absent' ? 'absent' : x === 'late' ? 'late' : 'present'; });
+          if (!Object.keys(map).length) { shell(d, '<div class="empty-box">No attendance was recorded on ' + escapeHtml(fmtD(d)) + '.</div>'); return; }
+          const c = { present: 0, absent: 0, late: 0 };
+          Object.values(map).forEach(v => c[v]++);
+          const rows = activeStudents.map(x => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(0,0,0,.06)"><div style="min-width:0"><b>#' + escapeHtml(x.roll_no == null ? '' : x.roll_no) + ' ' + escapeHtml(x.full_name || x.name || 'Student') + '</b></div>' + pill(map[x.id]) + '</div>').join('');
+          shell(d, '<div style="font-weight:700;margin-bottom:6px">' + escapeHtml(fmtD(d)) + '</div><div class="panel-sub" style="margin-bottom:6px">Present ' + c.present + ' · Absent ' + c.absent + ' · Late ' + c.late + '</div>' + rows);
+        }
+        let last = null;
+        try {
+          const { data } = await sb.from('student_attendance').select('attendance_date').eq('school_id', schoolId).in('student_id', ids).lt('attendance_date', today).order('attendance_date', { ascending: false }).limit(1);
+          last = data && data[0] && data[0].attendance_date;
+        } catch (e) {}
+        if (!last) { shell(today, '<div class="empty-box">No previous attendance has been recorded yet.</div>'); dlg.querySelector('#pa-date').value = ''; return; }
+        loadDay(last);
       });
 
       document.getElementById('today-card').addEventListener('click', () => {
