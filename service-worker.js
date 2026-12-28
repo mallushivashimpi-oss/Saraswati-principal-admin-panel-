@@ -1,10 +1,10 @@
-/* SARASWATI service worker (v6) - made for slow internet.
+/* SARASWATI service worker (v7) - made for slow internet.
    - App pages: try the network for max 3 seconds, then use the saved copy (so the app opens fast on weak data).
-   - Logo, icons, supabase library and fonts: saved copy opens instantly, refreshed quietly in the background.
+   - Logo, icons and the supabase library: saved copy opens instantly, refreshed quietly in the background.
    - Supabase API calls (data) are never cached. */
-const CACHE = 'saraswati-shell-v6';
+const CACHE = 'saraswati-shell-v7';
 const SLOW_MS = 3000;
-const STATIC_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const STATIC_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com'];
 
 self.addEventListener('install', () => { self.skipWaiting(); });
 
