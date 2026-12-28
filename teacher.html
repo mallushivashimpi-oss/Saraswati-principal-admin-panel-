@@ -1202,7 +1202,23 @@ function swDeviceLabel() {
       // =====================================================================
       const SUPABASE_URL = 'https://mfywdmtdrnlkflsqctxo.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zl3gmN63TvvZZUUeU8Xt5w_WkDUtBWh';
-      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      // Network resilience: safe (GET/HEAD) requests are retried twice with growing waits; writes are never repeated.
+      const retryFetch = async (input, init) => {
+        const m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        const safe = m === 'GET' || m === 'HEAD';
+        let wait = 600;
+        for (let i = 0; ; i++) {
+          try {
+            const r = await fetch(input, init);
+            if (!(safe && r.status >= 502 && r.status <= 504 && i < 2)) return r;
+          } catch (e) {
+            if (!safe || i >= 2 || (e && e.name === 'AbortError')) throw e;
+          }
+          await new Promise(res => setTimeout(res, wait));
+          wait *= 2.5;
+        }
+      };
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { global: { fetch: retryFetch } });
       window.__swSb = sb; window.__swToast = (m) => showToast(m);
       window.SaraswatiPin?.init({ client: sb, label: 'Teacher Portal', signOut: async () => { document.getElementById('signout-btn')?.click(); } });
 
@@ -3431,6 +3447,23 @@ function swDeviceLabel() {
         replTimer = setInterval(poll, 60000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
       }
+
+      // Global safety net: unexpected errors never leave a blank screen; the user gets a gentle message.
+      (function () {
+        let last = 0;
+        const soft = () => { const n = Date.now(); if (n - last < 8000) return; last = n; showToast('Something went wrong. Pull down to refresh and try again.', 'warning'); };
+        window.addEventListener('unhandledrejection', e => {
+          const m = String((e.reason && e.reason.message) || e.reason || '');
+          if (/ResizeObserver|AbortError|Failed to fetch|Load failed|NetworkError|network/i.test(m)) return;
+          soft();
+        });
+        window.addEventListener('error', e => {
+          if (!e.message || /ResizeObserver|Script error/i.test(e.message)) return;
+          soft();
+        });
+        window.addEventListener('offline', () => showToast('No internet connection.', 'warning'));
+        window.addEventListener('online', () => showToast('Back online.'));
+      })();
 
       // Pull down to refresh (like Instagram)
       (function () {
