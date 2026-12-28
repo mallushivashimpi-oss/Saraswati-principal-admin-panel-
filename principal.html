@@ -592,7 +592,6 @@
       .table-actions button{width:100%;height:42px;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700}
       [data-action="teacher-form"].icon-action::after{content:"Edit"}
       [data-action="reset-teacher-password"]::after{content:"Password"}
-      [data-action="toggle-teacher"]::after{content:"On / Off"}
       .t-add-student{grid-column:1/-1}
     }
     /* ---------- Teacher Management: list -> detail ---------- */
@@ -1572,7 +1571,7 @@ function swDeviceLabel() {
               ${t.status === 'Active' ? `<button class="btn primary" data-action="student-form" data-teacher="${esc(t.id)}">＋ Add Student</button>` : '<span></span>'}
               <button class="btn" data-action="teacher-form" data-id="${esc(t.id)}">Edit</button>
               ${t.user_id ? `<button class="btn" data-action="reset-teacher-password" data-id="${esc(t.id)}"></button>` : '<span></span>'}
-              <button class="btn full" data-action="toggle-teacher" data-id="${esc(t.id)}">On / Off</button>
+              <button class="btn full" data-action="toggle-teacher" data-id="${esc(t.id)}">${t.status === 'Active' ? 'Turn Off (stop login)' : 'Turn On'}</button>
             </div>
           </div>`;
       }
@@ -3705,18 +3704,58 @@ function swDeviceLabel() {
                 const f = document.getElementById('cls-form');
                 if (!validateForm(f)) return;
                 const d = Object.fromEntries(new FormData(f));
+                const nrm = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                const keyOf = (g, sc) => nrm(g) + '|' + nrm(sc);
+                const lblKey = t => { const pp = String(t.assignedClass || '').split('-'); return keyOf(pp[0], pp.slice(1).join('-')); };
+                const newGrade = d.grade.trim(), newSec = d.section.trim().toUpperCase();
+                const label = `${newGrade} - ${newSec}`;
+                const T = d.classTeacherId ? db.teachers.find(x => x.id === d.classTeacherId) : null;
+                const holder = actEl.dataset.id
+                  ? classTeacherOf(db.classes.find(x => x.id === actEl.dataset.id))
+                  : db.teachers.find(x => String(x.status).toLowerCase() === 'active' && lblKey(x) === keyOf(newGrade, newSec));
+                if (T && String(T.status).toLowerCase() !== 'active') { notify(`${T.name} is switched Off. Turn the teacher On first.`, 'warning'); return; }
+                const sameTeacher = T && holder && holder.id === T.id;
+                const lines = [];
+                if (!sameTeacher) {
+                  if (T) {
+                    lines.push(`${T.name} will become the class teacher of ${label}.`);
+                    const oldKey = lblKey(T);
+                    const oldCls = db.classes.find(x => x.id !== actEl.dataset.id && keyOf(x.grade, x.section) === oldKey);
+                    if (oldCls) lines.push(`${oldCls.grade} - ${oldCls.section} will have NO class teacher until you choose one.`);
+                  }
+                  if (holder && (!T || holder.id !== T.id)) lines.push(`${holder.name} will have no class.`);
+                  if (lines.length && !confirm(lines.join('\n') + '\n\nContinue?')) return;
+                }
                 const payload = {
                   school_id: currentSchoolId,
-                  class_name: d.grade.trim(),
-                  section: d.section.trim().toUpperCase(),
+                  class_name: newGrade,
+                  section: newSec,
                   academic_year: '2026-27',
-                  class_teacher_id: d.classTeacherId || null,
+                  class_teacher_id: T ? T.id : null,
                   capacity: Number(d.capacity)
                 };
                 const res = actEl.dataset.id
                   ? await sb.from('classes').update(payload).eq('id', actEl.dataset.id).eq('school_id', currentSchoolId)
                   : await sb.from('classes').upsert([payload], { onConflict: 'school_id,class_name,section,academic_year' });
                 if (res.error) { notify('Class save failed: ' + res.error.message, 'warning'); return; }
+                // Keep the Teacher app in sync: the teacher's Assigned Class is what the Teacher app uses.
+                try {
+                  const setAssigned = async (tid, val) => {
+                    let r = await sb.from('teachers').update({ assigned_class: val }).eq('id', tid).eq('school_id', currentSchoolId);
+                    if (r.error && val === null) r = await sb.from('teachers').update({ assigned_class: '' }).eq('id', tid).eq('school_id', currentSchoolId);
+                    if (r.error) throw r.error;
+                  };
+                  if (holder && (!T || holder.id !== T.id)) await setAssigned(holder.id, null);
+                  if (T) {
+                    const oldKey = lblKey(T);
+                    if (String(T.assignedClass || '') !== label) {
+                      await setAssigned(T.id, label);
+                      const oldCls = db.classes.find(x => x.id !== actEl.dataset.id && keyOf(x.grade, x.section) === oldKey);
+                      if (oldCls) await sb.from('classes').update({ class_teacher_id: null }).eq('id', oldCls.id).eq('school_id', currentSchoolId);
+                      try { window.SwPush && SwPush.notify(sb, { event: 'class_assigned', teacher_id: T.id }); } catch (e) {}
+                    }
+                  }
+                } catch (e) { notify('Class saved, but the teacher update failed: ' + (e.message || e), 'warning'); }
                 await logSchoolAudit('Saved class configuration', 'classes', actEl.dataset.id || `${payload.class_name}-${payload.section}`, null, payload, `${payload.class_name} - ${payload.section}`);
                 closeModal();
                 notify('Class saved!');
