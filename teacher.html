@@ -212,6 +212,8 @@
     }
 
     .icon-btn:active { box-shadow: var(--inset); }
+    #bell-btn{position:relative}
+    .bell-count{position:absolute;top:-4px;right:-4px;background:#d63b33;color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;box-shadow:0 0 0 2px #fff}
 
     .greet { padding: 4px 2px 0; }
     .greet-line { font-size: 15px; color: #5f6580; }
@@ -1365,6 +1367,30 @@ function swDeviceLabel() {
       let testList = [];
       let noticeList = [];
       let notifList = [];
+      let hiddenNotifIds = new Set();
+      const seenKey = () => 'sw_seen_notifs_' + (sessionUser && sessionUser.id);
+      const loadSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (e) { return new Set(); } };
+      const saveSeen = set => { try { localStorage.setItem(seenKey(), JSON.stringify([...set].slice(-300))); } catch (e) {} };
+      function unreadAlertCount() {
+        const seen = loadSeen();
+        return notifList.filter(n => !n.is_read && !seen.has(String(n.id))).length;
+      }
+      function paintBell() {
+        const n = unreadAlertCount();
+        const b = document.getElementById('bell-btn');
+        if (b) {
+          b.querySelectorAll('.bell-count').forEach(x => x.remove());
+          if (n) { const el = document.createElement('span'); el.className = 'bell-count'; el.textContent = n > 99 ? '99+' : String(n); b.appendChild(el); }
+        }
+        try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
+      }
+      async function markAlertsSeen() {
+        const seen = loadSeen();
+        notifList.forEach(n => seen.add(String(n.id)));
+        saveSeen(seen);
+        paintBell();
+        try { await sb.from('user_notifications').update({ is_read: true }).eq('user_id', sessionUser.id).eq('is_read', false); } catch (e) {}
+      }
       let clockTimer = null;
 
       function parseAssignedClassSection(rawAssigned) {
@@ -1716,9 +1742,12 @@ function swDeviceLabel() {
             const { data: liveN, error: liveErr } = await sb.from('school_notices').select('id').eq('school_id', schoolId);
             if (!liveErr && Array.isArray(liveN)) {
               const liveIds = new Set(liveN.map(r => String(r.id)));
+              hiddenNotifIds = new Set();
               notifList = notifList.filter(item => {
                 const m = /^notice:([^:]+):/.exec(String(item.event_key || ''));
-                return !m || liveIds.has(m[1]);
+                const keep = !m || liveIds.has(m[1]);
+                if (!keep) hiddenNotifIds.add(String(item.id));
+                return keep;
               });
             }
           } catch (e) {}
@@ -3255,6 +3284,7 @@ function swDeviceLabel() {
       // NOTICES & NOTIFICATIONS
       // =====================================================================
       function renderNoticesView() {
+        paintBell();
         const ntcEl = document.getElementById('notices-list-container');
         if (!noticeList.length) {
           ntcEl.innerHTML = `<div class="empty-box">No school notices published yet.</div>`;
@@ -3373,6 +3403,7 @@ function swDeviceLabel() {
         btn.addEventListener('click', () => {
           const target = btn.dataset.tab;
           document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+          if (target === 'notices') markAlertsSeen();
           document.querySelectorAll('.tab-panel').forEach(panel => {
             panel.style.display = panel.id === `tab-${target}` ? 'flex' : 'none';
           });
@@ -3400,6 +3431,14 @@ function swDeviceLabel() {
               }
               return;
             }
+            try {
+              const { data: fresh } = await sb.from('user_notifications').select('*').eq('user_id', sessionUser.id).order('created_at', { ascending: false }).limit(25);
+              if (Array.isArray(fresh)) {
+                notifList = fresh.filter(x => !hiddenNotifIds.has(String(x.id)));
+                const nv = document.getElementById('tab-notices');
+                if (nv && nv.style.display !== 'none' && nv.style.display !== '') renderNoticesView(); else paintBell();
+              }
+            } catch (e) {}
             const { data: t, error: te } = await sb.from('teachers').select('status').eq('id', teacherRow.id).maybeSingle();
             if (!te && t && String(t.status || 'active').toLowerCase() === 'inactive') {
               await kickOut('Access denied: Your teacher account is inactive. Contact your Principal.');
