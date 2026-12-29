@@ -74,6 +74,35 @@
     @keyframes pulse{50%{transform:scale(1.06)}}
   </style>
 <script src="push.js"></script>
+<style id="sw-icons">
+.sw-ic{display:inline-block;vertical-align:-3px;flex:none}
+.sw-trash{width:17px;height:17px;margin-right:5px;overflow:visible}
+.sw-trash .lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .22s ease}
+button:hover .sw-trash .lid,button:active .sw-trash .lid,button:focus-visible .sw-trash .lid{transform:rotate(-24deg) translate(-1px,-2px)}
+button:active .sw-trash{animation:swShake .3s}
+@keyframes swShake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.sw-eyebtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.sw-eye{width:26px;height:26px;overflow:visible}
+.sw-eye .opn,.sw-eye .cls{transition:opacity .15s}
+.sw-eyebtn[data-shown="0"] .opn{opacity:0}
+.sw-eyebtn[data-shown="1"] .cls{opacity:0}
+.sw-eyebtn.blink .sw-eye{animation:swBlink .38s ease}
+@keyframes swBlink{0%{transform:scaleY(1)}40%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.sw-eyebtn.blink .sw-eye,button:active .sw-trash{animation:none}.sw-trash .lid{transition:none}}
+</style>
+<script>
+var SW_TRASH='<svg class="sw-ic sw-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="lid"><path d="M3.5 6.5h17"/><path d="M9 6.5V4.2h6v2.3"/></g><path d="M6 9.5l.9 10.2c.1.9.7 1.3 1.5 1.3h7.2c.8 0 1.4-.4 1.5-1.3L18 9.5"/><path d="M10 12.5v5M14 12.5v5"/></svg>';
+var SW_EYE='<svg class="sw-ic sw-eye" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="opn"><path d="M4 16Q24 -2 44 16Q24 34 4 16Z"/><circle cx="24" cy="16" r="5.5" fill="#e8391d" stroke="none"/></g><g class="cls"><path d="M6 12Q24 30 42 12"/><path d="M13 21l-3 4M24 24.5v5M35 21l3 4"/></g></svg>';
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-sw-eye]'); if(!b) return;
+  e.preventDefault();
+  var i=b.parentElement.querySelector('input'); if(!i) return;
+  var show=i.type==='password'; i.type=show?'text':'password';
+  b.setAttribute('data-shown',show?'1':'0'); b.setAttribute('aria-label',show?'Hide password':'Show password');
+  b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink');
+});
+</script>
+<style>.pw .eye{padding:0 12px}.pw .inp{padding-right:60px}</style>
 </head>
 <body>
 
@@ -134,7 +163,7 @@
         <label for="pass">Password</label>
         <div class="pw">
           <input class="inp" id="pass" type="password" autocomplete="current-password" placeholder="Your password" maxlength="72">
-          <button type="button" class="eye" id="eye">Show</button>
+          <button type="button" class="eye sw-eyebtn" data-sw-eye data-shown="0" aria-label="Show password"><svg class="sw-ic sw-eye" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="opn"><path d="M4 16Q24 -2 44 16Q24 34 4 16Z"/><circle cx="24" cy="16" r="5.5" fill="#e8391d" stroke="none"/></g><g class="cls"><path d="M6 12Q24 30 42 12"/><path d="M13 21l-3 4M24 24.5v5M35 21l3 4"/></g></svg></button>
         </div>
       </div>
       <div class="agree" id="agree-row" hidden>
@@ -338,10 +367,6 @@ window.__swMain = () => {
     knob.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); } });
   }
 
-  $('eye').addEventListener('click', () => {
-    const p = $('pass'); const on = p.type === 'password';
-    p.type = on ? 'text' : 'password'; $('eye').textContent = on ? 'Hide' : 'Show';
-  });
 
   // Terms and Privacy: ask once on this phone (again only if the version changes)
   const TERMS_KEY = 'saraswati_terms_v1';
