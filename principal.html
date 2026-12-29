@@ -704,7 +704,7 @@ function swDeviceLabel() {
 .sw-ic{display:inline-block;vertical-align:-3px;flex:none}
 .sw-trash{width:17px;height:17px;margin-right:5px;overflow:visible}
 .sw-trash .lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .22s ease}
-button:hover .sw-trash .lid,button:active .sw-trash .lid,button:focus-visible .sw-trash .lid{transform:rotate(-24deg) translate(-1px,-2px)}
+button:hover .sw-trash .lid,button:active .sw-trash .lid,button:focus-visible .sw-trash .lid{transform:rotate(-30deg) translate(-1px,-2px)}
 button:active .sw-trash{animation:swShake .3s}
 @keyframes swShake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 .sw-eyebtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -713,7 +713,7 @@ button:active .sw-trash{animation:swShake .3s}
 .sw-eyebtn[data-shown="0"] .opn{opacity:0}
 .sw-eyebtn[data-shown="1"] .cls{opacity:0}
 .sw-eyebtn.blink .sw-eye{animation:swBlink .38s ease}
-.sw-eyebtn.blink[data-shown="1"] .pup{animation:swLook 1s ease .3s both}
+.sw-eyebtn.blink[data-shown="1"] .pup{animation:swLook 2.4s ease-in-out .35s both}
 @keyframes swLook{0%{transform:translateX(0)}25%{transform:translateX(-9px)}60%{transform:translateX(9px)}85%,100%{transform:translateX(0)}}
 @keyframes swBlink{0%{transform:scaleY(1)}40%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.sw-eyebtn.blink .sw-eye,button:active .sw-trash,.sw-eyebtn.blink .pup{animation:none}.sw-trash .lid{transition:none}}
@@ -736,14 +736,12 @@ document.addEventListener('click',function(e){
 .swd-box{width:150px;height:150px;border-radius:28px;background:#fff;position:relative;overflow:hidden;box-shadow:0 18px 50px rgba(10,16,40,.35);animation:swdPop .2s ease}
 .swd-bin{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-34px 0 0 -42px;color:#c0392b;overflow:visible;animation:swdBump 1.25s ease both}
 .swd-bin .lid2{transform-box:fill-box;transform-origin:0% 100%;animation:swdLid 1.25s ease both}
-.swd-doc{position:absolute;left:50%;top:50%;width:34px;height:42px;margin:-21px 0 0 -17px;border:2.5px solid #2b3c7a;border-radius:6px;background:#fff;animation:swdDoc 1.25s ease both}
-.swd-doc:before,.swd-doc:after{content:"";position:absolute;left:5px;right:5px;height:3px;border-radius:2px;background:#9aa6d4}
-.swd-doc:before{top:9px}.swd-doc:after{top:18px}
-@keyframes swdLid{0%{transform:rotate(0)}14%{transform:rotate(-38deg) translate(-2px,-3px)}68%{transform:rotate(-38deg) translate(-2px,-3px)}82%,100%{transform:rotate(0)}}
-@keyframes swdDoc{0%{transform:translateY(-90px) rotate(-8deg) scale(1);opacity:0}12%{opacity:1}55%{transform:translateY(-34px) rotate(6deg) scale(.9);opacity:1}72%{transform:translateY(6px) rotate(0) scale(.45);opacity:.9}78%,100%{transform:translateY(12px) scale(.3);opacity:0}}
+.swd-dot{position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7px 0 0 -7px;border-radius:50%;background:#e53935;animation:swdDot 1.25s ease both}
+@keyframes swdLid{0%{transform:rotate(0)}12%{transform:rotate(-30deg) translate(-1px,-3px)}74%{transform:rotate(-30deg) translate(-1px,-3px)}88%,100%{transform:rotate(0)}}
+@keyframes swdDot{0%,14%{transform:translate(26px,-40px) scale(1);opacity:0}22%{transform:translate(24px,-34px) scale(1);opacity:1}46%{transform:translate(8px,-16px) scale(.8);opacity:1}60%{transform:translate(-2px,-4px) scale(.45);opacity:.8}66%,100%{transform:translate(-4px,2px) scale(.2);opacity:0}}
 @keyframes swdBump{0%,84%{transform:scale(1)}92%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes swdPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.swd-box,.swd-bin,.swd-bin .lid2,.swd-doc{animation:none}.swd-doc{display:none}}
+@media (prefers-reduced-motion:reduce){.swd-box,.swd-bin,.swd-bin .lid2,.swd-dot{animation:none}.swd-dot{display:none}}
 
 .swc-bd{position:fixed;inset:0;z-index:100000;background:rgba(16,22,48,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;animation:swcF .15s ease}
 .swc{width:100%;max-width:420px;background:#fff;color:#1a2140;border-radius:22px;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(10,16,40,.35);animation:swcU .2s ease;font-family:inherit}
@@ -769,7 +767,7 @@ function swDeleteFx(parent){
     var own=!parent, bd=parent||document.createElement('div');
     if(own){bd.className='swd-bd';document.body.appendChild(bd);}
     var box=document.createElement('div');box.className='swd-box';
-    box.innerHTML='<div class="swd-doc"></div>'+SW_BIN;
+    box.innerHTML='<div class="swd-dot"></div>'+SW_BIN;
     bd.appendChild(box);
     setTimeout(function(){box.remove();if(own)bd.remove();res();},1300);
   });
