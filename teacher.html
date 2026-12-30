@@ -362,7 +362,7 @@
     .lv-bar{position:sticky;bottom:92px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:10px 12px;border-radius:16px;background:var(--accent2);color:#fff;font-size:12px;font-weight:600}
     .lv-bar button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
     .lv-ck{width:22px;height:22px;border-radius:7px;border:2px solid #b9bfd8;flex:none;margin-right:10px;accent-color:var(--accent2)}
-    html[data-theme="dark"] .lv-flt select{background:#1b2236;color:#e8eaf3;border-color:#2b3350}
+    html[data-theme="dark"] .lv-flt select{background:#1C1F26;color:#F5F5F5;border-color:#333844}
     .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
     .badge.ok { background: #dcf1e5; color: #1f6d46; }
     .badge.warn { background: #fbefd5; color: #966819; }
@@ -577,9 +577,9 @@ document.addEventListener('click',function(e){
 .swc .swc-yes{background:#2b3c7a;color:#fff}
 .swc.danger .swc-yes{background:#c0392b}
 @media (min-width:600px){.swc-bd{align-items:center}}
-html[data-theme="dark"] .swc{background:#222844;color:#eef0ff}
-html[data-theme="dark"] .swc h3{color:#fff}html[data-theme="dark"] .swc p{color:#c9cfee}
-html[data-theme="dark"] .swc .swc-no{background:#323a5e;color:#e3e7ff}
+html[data-theme="dark"] .swc{background:#1C1F26;color:#F5F5F5}
+html[data-theme="dark"] .swc h3{color:#fff}html[data-theme="dark"] .swc p{color:#A8A8A8}
+html[data-theme="dark"] .swc .swc-no{background:#262A31;color:#F5F5F5}
 @keyframes swcU{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes swcF{from{opacity:0}to{opacity:1}}
 </style>
@@ -3763,7 +3763,7 @@ html[data-theme="dark"] .sw-theme{background:#3a3a40}
 .sw-switch[aria-checked="true"] .sw-knob{transform:translateX(17px)}
 .sw-knob svg{width:11px;height:11px}
 .nav-scroll .sw-lbl{color:#6b7088}
-html[data-theme="dark"] .nav-scroll .sw-lbl{color:#c4cbe3}
+html[data-theme="dark"] .nav-scroll .sw-lbl{color:#F5F5F5}
 .tmenu .sw-row{padding:10px 12px}
 </style>
 
@@ -3816,26 +3816,26 @@ body.tmenu-open .tmenu-ov{opacity:1;pointer-events:auto}
 .theme-opt.on{border-color:#2b3c7a;background:rgba(43,60,122,.08)}
 .theme-sub{display:flex;flex-direction:column;gap:8px;margin-left:14px;padding-left:12px;border-left:3px solid var(--line)}
 /* ===== DARK THEME ===== */
-html[data-theme="dark"]{color-scheme:dark;--ink:#e8ebf5;--muted:#a0a0a0;--line:#2b2b2b;--canvas:#000000;--card:#141414;--accent:#8fa2ee;--accent2:#aebdf5;--accent-soft:#262626;--accent-pale:#1f1f1f;--green:#aebdf5;--pale:#1f1f1f;--mint:#262626;--sh-dark:rgba(0,0,0,.35);--raise:0 10px 28px rgba(0,0,0,.35);--raise-sm:0 4px 12px rgba(0,0,0,.3);--inset:inset 0 0 0 1.5px rgba(255,255,255,.08);color:#e8ebf5}
-html[data-theme="dark"],html[data-theme="dark"] body{background:linear-gradient(170deg,#000000 0%,#0a0a0a 100%) fixed!important;color:var(--ink)}
-html[data-theme="dark"] .tmenu,html[data-theme="dark"] .auth-card,html[data-theme="dark"] .modal-card,html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .kpi-card,html[data-theme="dark"] .item-card,html[data-theme="dark"] .roster-row,html[data-theme="dark"] .repl-card,html[data-theme="dark"] .tx-card,html[data-theme="dark"] .tx-kpi,html[data-theme="dark"] .cover-banner,html[data-theme="dark"] .notice-banner{background:#141414!important;color:var(--ink)!important;border-color:#2b2b2b!important}
-html[data-theme="dark"] .tmenu-btn,html[data-theme="dark"] .icon-btn,html[data-theme="dark"] .btn,html[data-theme="dark"] .att-btn,html[data-theme="dark"] .cs-btn,html[data-theme="dark"] .quick-item .q-ic,html[data-theme="dark"] .ist-strip,html[data-theme="dark"] .pwd-toggle{background:#1f1f1f!important;color:#dfe5fa!important}
+html[data-theme="dark"]{color-scheme:dark;--ink:#F5F5F5;--muted:#A8A8A8;--line:#262A31;--canvas:#0C0F14;--card:#1C1F26;--accent:#7F96F5;--accent2:#F5F5F5;--accent-soft:#262A31;--accent-pale:#262A31;--green:#F5F5F5;--pale:#262A31;--mint:#262A31;--sh-dark:rgba(0,0,0,.35);--raise:0 10px 28px rgba(0,0,0,.35);--raise-sm:0 4px 12px rgba(0,0,0,.3);--inset:inset 0 0 0 1.5px rgba(255,255,255,.08);color:#F5F5F5}
+html[data-theme="dark"],html[data-theme="dark"] body{background:linear-gradient(170deg,#0C0F14 0%,#0C0F14 100%) fixed!important;color:var(--ink)}
+html[data-theme="dark"] .tmenu,html[data-theme="dark"] .auth-card,html[data-theme="dark"] .modal-card,html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .kpi-card,html[data-theme="dark"] .item-card,html[data-theme="dark"] .roster-row,html[data-theme="dark"] .repl-card,html[data-theme="dark"] .tx-card,html[data-theme="dark"] .tx-kpi,html[data-theme="dark"] .cover-banner,html[data-theme="dark"] .notice-banner{background:#1C1F26!important;color:var(--ink)!important;border-color:#262A31!important}
+html[data-theme="dark"] .tmenu-btn,html[data-theme="dark"] .icon-btn,html[data-theme="dark"] .btn,html[data-theme="dark"] .att-btn,html[data-theme="dark"] .cs-btn,html[data-theme="dark"] .quick-item .q-ic,html[data-theme="dark"] .ist-strip,html[data-theme="dark"] .pwd-toggle{background:#262A31!important;color:#F5F5F5!important}
 html[data-theme="dark"] .tmenu-btn.out{color:#ff9aa8!important}
-html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn-primary,html[data-theme="dark"] button.primary{background:linear-gradient(145deg,#3a4fa0,#26346f)!important;color:#fff!important}
-html[data-theme="dark"] .greet-name{color:#eef1fb!important}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn-primary,html[data-theme="dark"] button.primary{background:#4F6BED!important;color:#fff!important}
+html[data-theme="dark"] .greet-name{color:#F5F5F5!important}
 html[data-theme="dark"] .greet-line{color:#ff9aa8!important}
 html[data-theme="dark"] .class-pill{background:#3b3420!important;color:#e8cd8d!important}
-html[data-theme="dark"] .quick-item{color:#dfe5fa}
-html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .auth-input{background:#0d0d0d!important;color:#e8ebf5!important;border-color:#363636!important}
+html[data-theme="dark"] .quick-item{color:#F5F5F5}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .auth-input{background:#12151B!important;color:#F5F5F5!important;border-color:#333844!important}
 html[data-theme="dark"] ::placeholder{color:#777}
-html[data-theme="dark"] .bottom-nav-inner{background:rgba(20,20,20,.96)!important}
-html[data-theme="dark"] .tab-btn{color:#aab3d1!important}
-html[data-theme="dark"] .tab-btn.active{background:#3a4fa0!important;color:#fff!important}
-html[data-theme="dark"] .theme-opt.on{background:rgba(120,140,230,.16);border-color:#7f93e6}
+html[data-theme="dark"] .bottom-nav-inner{background:rgba(28,31,38,.98)!important}
+html[data-theme="dark"] .tab-btn{color:#A8A8A8!important}
+html[data-theme="dark"] .tab-btn.active{background:#4F6BED!important;color:#fff!important}
+html[data-theme="dark"] .theme-opt.on{background:rgba(120,140,230,.16);border-color:#4F6BED}
 html[data-theme="dark"] .kpi-label,html[data-theme="dark"] .kpi-sub,html[data-theme="dark"] .quick-title{color:var(--muted)}
-html[data-theme="dark"] .kpi-val,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3{color:#eef1fb}
+html[data-theme="dark"] .kpi-val,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3{color:#F5F5F5}
 html[data-theme="dark"] .window-badge.locked,html[data-theme="dark"] .badge{filter:brightness(.9)}
-html[data-theme="dark"] label,html[data-theme="dark"] .field label,html[data-theme="dark"] .field-label,html[data-theme="dark"] .panel-sub,html[data-theme="dark"] p{color:#b4bcd6!important}
+html[data-theme="dark"] label,html[data-theme="dark"] .field label,html[data-theme="dark"] .field-label,html[data-theme="dark"] .panel-sub,html[data-theme="dark"] p{color:#A8A8A8!important}
 html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td{color:var(--ink);border-color:var(--line)!important}
 html[data-theme="dark"] .modal-backdrop,html[data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
 
