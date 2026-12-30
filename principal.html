@@ -5244,15 +5244,20 @@ html[data-theme="dark"] .hero-card{background:linear-gradient(135deg,#26346f 0%,
       o.hidden=true;return true;
     }
     if(document.body.classList.contains('tmenu-open')){document.body.classList.remove('tmenu-open');return true;}
-    if(document.body.classList.contains('mobile-open')){document.body.classList.remove('mobile-open');return true;}
+    if(document.body.classList.contains('mobile-open')){
+      document.body.classList.remove('mobile-open');window.__swViaMenu=false;
+      var d0=document.querySelector('[data-route="dashboard"]'),a0=document.querySelector('.dock .on[data-route],.nav-link.active[data-route]');
+      if(d0&&a0&&a0.getAttribute('data-route')!=='dashboard')d0.click();
+      return true;}
     var home=document.querySelector('#portal-view .tab-btn[data-tab="attendance"]');
     var act=document.querySelector('.tab-btn.active');
     if(home&&act&&act!==home&&shown(document.getElementById('portal-view'))){home.click();return true;}
     var pr=document.querySelector('[data-route="dashboard"]');
     var pa=document.querySelector('.dock .on[data-route],.nav-link.active[data-route]');
-    if(pr&&pa&&pa.getAttribute('data-route')!=='dashboard'){pr.click();return true;}
+    if(pr&&pa&&pa.getAttribute('data-route')!=='dashboard'){if(window.__swViaMenu){window.__swViaMenu=false;document.body.classList.add('mobile-open');return true;}pr.click();return true;}
     return false;
   }
+  document.addEventListener('click',function(e){var l=e.target.closest&&e.target.closest('[data-route]');if(l)window.__swViaMenu=!!(l.closest('.sidebar')&&l.getAttribute('data-route')!=='dashboard');},true);
   window.addEventListener('popstate',function(){
     if(closeTop()){history.pushState({sw:1},'');return;}
     var now=Date.now();
