@@ -1486,7 +1486,7 @@ function swConfirm(msg){
               <header class="topbar">
                 <div style="display:flex;align-items:center;gap:12px">
                   <button class="icon-button menu-toggle" data-action="menu" aria-label="Open menu">${ico('☰')}${unreadNotifs ? '<span class="notif-star notif-count">'+(unreadNotifs>99?'99+':unreadNotifs)+'</span>' : ''}</button>
-                  <div class="crumb"><strong>${esc(title)}</strong></div>
+                  <div class="crumb"></div>
                 </div>
                 <span class="workspace-tag">${esc(win.label)}</span>
               </header>
@@ -5293,6 +5293,31 @@ html[data-theme="dark"] .sidebar{background:#0C1014!important}
 html[data-theme="dark"] .stat-card .stat-icon{color:#F5F5F5!important}
 .stat-card .stat-icon svg{width:26px;height:26px;stroke-width:1.8}
 html[data-theme="dark"] body .stat-card.stat-card.stat-card .stat-icon.stat-icon{background:transparent!important;box-shadow:none!important;color:#F5F5F5!important}
+/* dim and blue text to white */
+html[data-theme="dark"] .notice-box,html[data-theme="dark"] .school-place{color:#F5F5F5!important}
+html[data-theme="dark"] .auth-subtitle,
+html[data-theme="dark"] .school-badge span,
+html[data-theme="dark"] .nav-link,
+html[data-theme="dark"] .crumb strong,
+html[data-theme="dark"] .icon-button,
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .stat-label,
+html[data-theme="dark"] .status.info,
+html[data-theme="dark"] .sub-tab,
+html[data-theme="dark"] .field-control,
+html[data-theme="dark"] .notice-box,
+html[data-theme="dark"] .notice-box strong,
+html[data-theme="dark"] .activity-text,
+html[data-theme="dark"] .mini-table td,
+html[data-theme="dark"] .page-btn,
+html[data-theme="dark"] .settings-tab,
+html[data-theme="dark"] .dock button,
+html[data-theme="dark"] .sp-sub,
+html[data-theme="dark"] .sp-state.off,
+html[data-theme="dark"] .nav-scroll .sw-lbl{color:#F5F5F5!important}
+.topbar .crumb{visibility:hidden}
+html[data-theme="dark"] .table-toolbar[style*="background:#fff"]{background:#161A20!important;border-color:#262A31!important;color:#F5F5F5!important}
+html[data-theme="dark"] .table-toolbar[style*="background:#fff"] :is(strong,span,label){color:#F5F5F5!important}
 </style>
 <script id="sw-back">
 (function(){
