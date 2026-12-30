@@ -540,7 +540,11 @@
     .modal-subtitle { font-size: 11px; }
     .modal-close { color: var(--green); }
     .modal-foot { background: transparent; border-top: 1px solid rgba(16,26,61,.3); border-radius: 0 0 28px 28px; }
-    .toast { background: #252a45; border-radius: 14px; font-size: 12px; padding: 12px 16px; }
+    .toast { display: flex; align-items: center; gap: 12px; background: #fff; color: #1a2140; border-radius: 16px; border-left: 5px solid #1f9d63; font-size: 13px; font-weight: 600; line-height: 1.35; padding: 12px 14px; max-width: min(92vw, 440px); box-shadow: 0 8px 24px rgba(20, 30, 70, .16); }
+    .toast .ti { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; background: #dff5ea; color: #1f9d63; }
+    .toast.error { border-left-color: #d93b34; }
+    .toast.error .ti { background: #fde4e2; color: #d93b34; }
+    @media (max-width: 820px) { .toast { top: 14px; bottom: auto; left: 50%; right: auto; margin-left: calc(min(92vw, 440px) / -2); width: min(92vw, 440px); transform: translateY(-20px); } .toast.show { transform: translateY(0); } }
 
     /* Charts */
     .chart-grid { stroke: rgba(16,26,61,.35); }
@@ -1065,9 +1069,17 @@ function swConfirm(msg){
       function notify(msg, tone = 'success') {
         const el = document.getElementById('toast');
         if (!el) return;
-        el.textContent = msg;
-        el.style.background = tone === 'warning' ? '#8a3c36' : '#20382c';
-        el.className = 'toast show';
+        const bad = tone === 'warning' || /fail|error|cannot|unable|not allowed|invalid/i.test(String(msg));
+        el.textContent = '';
+        const ic = document.createElement('span');
+        ic.className = 'ti';
+        ic.textContent = bad ? '!' : '\u2713';
+        const tx = document.createElement('span');
+        tx.textContent = msg;
+        el.appendChild(ic);
+        el.appendChild(tx);
+        el.style.background = '';
+        el.className = 'toast show' + (bad ? ' error' : '');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => { el.className = 'toast'; }, 3600);
       }

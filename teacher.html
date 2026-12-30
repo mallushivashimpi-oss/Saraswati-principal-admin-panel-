@@ -450,9 +450,12 @@
       display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
 
-    .toast-msg { background: #3a2a22; color: #fff; border-radius: 14px; padding: 11px 15px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); pointer-events: auto; }
-    .toast-msg.error { background: #9e2f29; }
-    .toast-msg.warn { background: #8c5e14; }
+    .toast-msg { display: flex; align-items: center; gap: 12px; background: #fff; color: #1a2140; border-radius: 16px; border-left: 5px solid #1f9d63; padding: 12px 14px; font-size: 13px; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 24px rgba(20, 30, 70, .16); pointer-events: auto; }
+    .toast-msg .ti { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; background: #dff5ea; color: #1f9d63; }
+    .toast-msg.error { border-left-color: #d93b34; }
+    .toast-msg.error .ti { background: #fde4e2; color: #d93b34; }
+    .toast-msg.warn { border-left-color: #e39a14; }
+    .toast-msg.warn .ti { background: #fdf0d6; color: #b87708; }
 
     @media (max-width: 720px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1340,8 +1343,16 @@ function swConfirm(msg){
         const stack = document.getElementById('toast-stack');
         if (!stack) return;
         const el = document.createElement('div');
-        el.className = `toast-msg ${tone === 'error' ? 'error' : tone === 'warn' ? 'warn' : ''}`;
-        el.textContent = message;
+        let kind = tone === 'error' ? 'error' : tone === 'warn' ? 'warn' : '';
+        if (!kind && /fail|error|cannot|unable|not allowed|invalid/i.test(String(message))) kind = 'error';
+        el.className = 'toast-msg' + (kind ? ' ' + kind : '');
+        const ic = document.createElement('span');
+        ic.className = 'ti';
+        ic.textContent = kind === 'error' ? '!' : kind === 'warn' ? 'i' : '\u2713';
+        const tx = document.createElement('span');
+        tx.textContent = message;
+        el.appendChild(ic);
+        el.appendChild(tx);
         stack.appendChild(el);
         setTimeout(() => {
           el.remove();
