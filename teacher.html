@@ -844,6 +844,19 @@ function swConfirm(msg){
           <div id="incoming-repl-list" class="item-stack"></div>
         </div>
 
+        <form id="emerg-panel" class="panel" hidden novalidate>
+          <div class="panel-head"><div>
+            <h2 class="panel-title">Emergency Leave</h2>
+            <p class="panel-sub" id="emerg-sub"></p>
+          </div></div>
+          <div class="form-grid">
+            <div class="field"><label for="emerg-from">From (today)</label><input id="emerg-from" type="date" readonly /></div>
+            <div class="field"><label for="emerg-to">To Date *</label><input id="emerg-to" type="date" required /></div>
+            <div class="field full"><label for="emerg-reason">Reason *</label><textarea id="emerg-reason" maxlength="300" placeholder="Enter reason..."></textarea></div>
+          </div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end"><button id="emerg-btn" type="submit" class="btn danger">Send Emergency Request</button></div>
+        </form>
+
         <form id="leave-request-form" class="panel" novalidate>
           <div class="panel-head">
             <div>
@@ -2267,9 +2280,57 @@ function swConfirm(msg){
         }).join('');
       }
 
+      // ---- Emergency leave (only while covering another class) ----
+      function emergencyCover() {
+        const today = getISTNow().dateStr;
+        return coverageList().find(r => r.from_date <= today && r.to_date >= today) || null;
+      }
+      function renderEmergencyPanel() {
+        const f = document.getElementById('emerg-panel'); if (!f) return;
+        const c = emergencyCover();
+        const today = getISTNow().dateStr;
+        const busy = (leaveList || []).some(l => l.is_emergency && String(l.status || 'pending').toLowerCase() === 'pending');
+        if (!c || busy) { f.hidden = true; return; }
+        f.hidden = false;
+        const cls = `${c.class_name || ''}${c.section ? ' - ' + c.section : ''}`;
+        document.getElementById('emerg-sub').textContent = `You are covering ${cls} for ${c.requester_name || 'a colleague'} until ${c.to_date}. If the Principal approves, your cover of ${cls} ends for the whole remaining period and he will arrange replacements for both classes.`;
+        document.getElementById('emerg-from').value = today;
+        const to = document.getElementById('emerg-to');
+        to.min = today;
+        if (!to.value || to.value < today) to.value = today;
+      }
+      document.getElementById('emerg-panel').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const c = emergencyCover();
+        const to = document.getElementById('emerg-to').value;
+        const reason = document.getElementById('emerg-reason').value.trim();
+        const today = getISTNow().dateStr;
+        if (!c) { showToast('You are not covering another class today.', 'warn'); return; }
+        if (!to || to < today) { showToast('Please select a valid To Date.', 'warn'); return; }
+        if (reason.length < 3) { showToast('Please enter the reason.', 'warn'); return; }
+        const cls = `${c.class_name || ''}${c.section ? ' - ' + c.section : ''}`;
+        if (!(await swConfirm(`Send an emergency leave request to the Principal? If approved, you will stop covering ${cls}.`))) return;
+        const btn = document.getElementById('emerg-btn');
+        btn.disabled = true; btn.textContent = 'Sending...';
+        try {
+          const { error } = await sb.rpc('request_emergency_leave', { p_from: today, p_to: to, p_reason: reason });
+          if (error) throw error;
+          try { window.SwPush && SwPush.notify(sb, { event: 'leave_applied' }); } catch (e2) {}
+          try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e2) {}
+          document.getElementById('emerg-reason').value = '';
+          showToast('Emergency request sent to the Principal.');
+          await syncTeacherPortalData();
+        } catch (err) {
+          showToast(`Emergency request failed: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Send Emergency Request';
+        }
+      });
+
       function renderLeaveView() {
         renderReplacementSelect();
         renderIncomingRepl();
+        renderEmergencyPanel();
 
         const container = document.getElementById('my-leaves-container');
         const tabsEl = document.getElementById('lv-tabs'), fltEl = document.getElementById('lv-filters'), barEl = document.getElementById('lv-bar');
@@ -2325,8 +2386,9 @@ function swConfirm(msg){
             <div class="item-card ${rs === 'rejected' ? 'repl-flag' : ''}" style="flex-wrap:wrap" ${lvUi.tab === 'pending' ? `data-lv-row="${escapeHtml(lv.id)}"` : ''}>
               ${lvUi.tab === 'pending' && lvUi.mode ? `<input type="checkbox" class="lv-ck" data-lv-pick="${escapeHtml(lv.id)}" ${lvUi.sel[lv.id] ? 'checked' : ''}>` : ''}
               <div style="min-width:0;flex:1">
-                <div class="stu-name">${escapeHtml(lv.leave_type || 'Leave')} · ${escapeHtml(lv.leave_date)}${lv.to_date && lv.to_date !== lv.leave_date ? ` → ${escapeHtml(lv.to_date)}` : ''}</div>
+                <div class="stu-name">${lv.is_emergency ? '<span class="badge bad" style="margin-right:6px">Emergency</span>' : ''}${escapeHtml(lv.leave_type || 'Leave')} · ${escapeHtml(lv.leave_date)}${lv.to_date && lv.to_date !== lv.leave_date ? ` → ${escapeHtml(lv.to_date)}` : ''}</div>
                 <div class="stu-meta">${escapeHtml(lv.reason || '')}</div>
+                ${lv.is_emergency && rawSt === 'pending' ? '<div class="stu-meta"><span class="badge warn">Waiting</span> The Principal will choose replacements for both classes.</div>' : ''}
                 ${rsHtml}
               </div>
               <span class="badge ${badgeCls}">${escapeHtml(labelSt)}</span>

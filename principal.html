@@ -1357,6 +1357,8 @@ function swConfirm(msg){
               to: toDate,
               days,
               reason: l.reason || '—',
+              isEmergency: Boolean(l.is_emergency),
+              coversLeaveId: l.covers_leave_id || '',
               replacementId: l.replacement_teacher_id || '',
               replacementUserId: rep?.user_id || null,
               replacementName: rep ? rep.name : 'Unassigned',
@@ -2121,7 +2123,7 @@ function swConfirm(msg){
           <div style="margin-bottom:12px"><button class="btn small" data-action="detail-back">← Back to Leaves</button></div>
           <div class="tm-detail">
             <div class="tm-head"><span class="tm-av lg">${esc((lv.teacherName || '?').trim()[0] || '?').toUpperCase()}</span>
-              <div style="min-width:0"><h2>${esc(lv.teacherName)}</h2><p>${esc(lv.type)} (${esc(lv.days)}d)</p></div>
+              <div style="min-width:0"><h2>${esc(lv.teacherName)}</h2><p>${lv.isEmergency ? '<span class="status critical">Emergency</span> ' : ''}${esc(lv.type)} (${esc(lv.days)}d)</p></div>
             </div>
             <div class="detail-kv">
               <div><div class="kv-label">Dates</div><div class="kv-value">${esc(fmtDateWithDay(lv.from))}${lv.to && lv.to !== lv.from ? `<div class="school-place">→ ${esc(fmtDateWithDay(lv.to))}</div>` : ''}</div></div>
@@ -2130,11 +2132,16 @@ function swConfirm(msg){
               <div style="grid-column:1/-1"><div class="kv-label">Replacement Teacher</div><div class="kv-value">${repl}</div></div>
             </div>
             <div class="tm-actions">
+              ${lv.isEmergency && lv.status.includes('Pending') ? `
+                <button class="btn primary full" data-action="emergency-review" data-id="${esc(lv.rawId)}">Review &amp; Assign Replacements</button>
+                <button class="btn danger full" data-action="leave-decision" data-decision="rejected" data-id="${esc(lv.rawId)}">Reject</button>
+              ` : `
               <button class="btn ${lv.replacementStatus === 'rejected' ? 'primary' : ''} full" data-action="assign-replacement" data-id="${esc(lv.rawId)}">${lv.replacementStatus === 'rejected' ? 'Assign New Replacement' : 'Replacement'}</button>
               ${lv.status.includes('Pending') ? `
                 <button class="btn primary" data-action="leave-decision" data-decision="approved" data-id="${esc(lv.rawId)}">Accept</button>
                 <button class="btn danger" data-action="leave-decision" data-decision="rejected" data-id="${esc(lv.rawId)}">Reject</button>
               ` : '<span class="panel-utility full" style="text-align:center">Finalized</span>'}
+              `}
             </div>
           </div>`;
       }
@@ -4072,6 +4079,51 @@ function swConfirm(msg){
             });
             break;
           }
+          case 'emergency-review': {
+            const lv = db.teacherLeaves.find(x => x.rawId === actEl.dataset.id);
+            if (!lv) return;
+            const cov = db.teacherLeaves.find(x => x.rawId === lv.coversLeaveId);
+            if (!cov) { notify('The covered class could not be found. Please reject this request.', 'warning'); return; }
+            const me = db.teachers.find(t => t.id === lv.teacherId);
+            const hasOwn = Boolean(me && String(me.assignedClass || '').trim() && String(me.assignedClass).toLowerCase() !== 'unassigned');
+            const { data: cands, error: cErr } = await sb.rpc('emergency_candidates', { p_leave_id: lv.rawId });
+            if (cErr) { notify('Could not load teachers: ' + cErr.message, 'warning'); return; }
+            const opts = (ok, why) => t => `<option value="${esc(t.id)}" ${t[ok] ? '' : 'disabled'}>${esc(t.full_name)} (${esc(t.assigned_class || 'Faculty')})${t[ok] ? '' : ' — ' + esc(t[why] || 'Not available')}</option>`;
+            const coverCls = cov.replacementClass || 'covered class';
+            openModal('Emergency Leave', `${lv.teacherName} · ${fmtDateWithDay(lv.from)}${lv.to !== lv.from ? ' – ' + fmtDateWithDay(lv.to) : ''}`, `
+              <form id="em-form">
+                <div class="school-place" style="white-space:normal;margin-bottom:8px">Reason: ${esc(lv.reason)}</div>
+                <div class="form-field" style="margin-bottom:10px"><label>Replacement for ${esc(coverCls)} (covered for ${esc(cov.teacherName)}, until ${esc(fmtDateShort(cov.to))})</label>
+                  <select name="coverId"><option value="">Select teacher</option>${(cands || []).map(opts('cover_ok', 'cover_reason')).join('')}</select>
+                </div>
+                ${hasOwn ? `<div class="form-field"><label>Replacement for ${esc(me.assignedClass)} (${esc(lv.teacherName)}'s own class)</label>
+                  <select name="ownId"><option value="">Select teacher</option>${(cands || []).map(opts('own_ok', 'own_reason')).join('')}</select>
+                </div>` : ''}
+                <div class="school-place" style="white-space:normal">Both are required. The leave is approved only after you choose them. ${esc(lv.teacherName)} stops covering ${esc(coverCls)} once approved.</div>
+              </form>
+            `, {
+              submitLabel: 'Approve & Assign Both',
+              onSubmit: async () => {
+                const fd = new FormData(document.getElementById('em-form'));
+                const coverId = fd.get('coverId'), ownId = hasOwn ? fd.get('ownId') : null;
+                if (!coverId || (hasOwn && !ownId)) { notify('Please choose a replacement for both classes.', 'warning'); return; }
+                if (hasOwn && coverId === ownId) { notify('The two classes need two different teachers.', 'warning'); return; }
+                const { error } = await sb.rpc('principal_decide_emergency', { p_leave_id: lv.rawId, p_cover_teacher: coverId, p_own_teacher: ownId || null });
+                if (error) { notify('Emergency leave failed: ' + error.message, 'warning'); return; }
+                await logSchoolAudit('Approved emergency leave', 'teacher_leaves', lv.rawId, { status: lv.status }, { cover: coverId, own: ownId }, `${lv.teacherName} (${lv.id})`);
+                try { window.SwPush && SwPush.notify(sb, { event: 'leave_decided', id: lv.rawId }); } catch (e) {}
+                try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+                closeModal();
+                notify('Emergency leave approved. Both replacements have been asked.');
+                await loadLiveSchoolData();
+              }
+            });
+            const sb2 = document.getElementById('modal-submit-btn');
+            const em = document.getElementById('em-form');
+            const sync = () => { if (sb2) sb2.disabled = !(em.elements.coverId.value && (!em.elements.ownId || em.elements.ownId.value)); };
+            if (sb2) { sb2.disabled = true; em.addEventListener('change', sync); }
+            break;
+          }
           case 'repl-history': {
             const { data: hist, error: hErr } = await sb.from('leave_replacement_history').select('*').eq('leave_id', actEl.dataset.id).order('created_at', { ascending: true });
             if (hErr) { notify('Could not load history: ' + hErr.message, 'warning'); return; }
@@ -5240,6 +5292,7 @@ html[data-theme="dark"] .sidebar{background:#0C1014!important}
 .stat-card .stat-icon,html[data-theme] .stat-card .stat-icon{background:transparent!important;box-shadow:none!important;color:#111318!important}
 html[data-theme="dark"] .stat-card .stat-icon{color:#F5F5F5!important}
 .stat-card .stat-icon svg{width:26px;height:26px;stroke-width:1.8}
+html[data-theme="dark"] body .stat-card.stat-card.stat-card .stat-icon.stat-icon{background:transparent!important;box-shadow:none!important;color:#F5F5F5!important}
 </style>
 <script id="sw-back">
 (function(){
