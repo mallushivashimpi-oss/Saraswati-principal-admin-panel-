@@ -1651,12 +1651,6 @@ async function swConfirmDel(msg,run,label){
         const teachersOnLeave = activeTeachers.filter(t => !t.presentToday).length;
         const pendingLeaves = db.teacherLeaves.filter(l => l.status.includes('Pending')).length;
 
-        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const stuTrend = [94, 92, 95, 91, 93, activeStudents.length ? attPct : 95];
-        const tchTrend = [98, 96, 100, 96, 98, activeTeachers.length ? Math.round(((activeTeachers.length - teachersOnLeave) / activeTeachers.length) * 100) : 100];
-        const w = 560, h = 185, l = 36, r = 14, t = 12, b = 24, pw = w - l - r, ph = h - t - b;
-        const pts = arr => arr.map((v, i) => `${(l + i * pw / (arr.length - 1)).toFixed(1)},${(t + ph - ((Math.max(70, v) - 70) / 30) * ph).toFixed(1)}`).join(' ');
-
         const heroHour = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false })) % 24;
         const greet = heroHour < 12 ? 'Good morning' : heroHour < 17 ? 'Good afternoon' : 'Good evening';
         const heroDate = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' });
@@ -1680,39 +1674,13 @@ async function swConfirmDel(msg,run,label){
             ${statCard('Total Students', activeStudents.length, '♧', `${db.students.filter(s => s.status === 'Inactive').length} inactive records`)}
             ${statCard('Total Teachers', activeTeachers.length, '♙', `${activeTeachers.length - teachersOnLeave} on duty today`, 'positive')}
             ${statCard('Total Classes', db.classes.length, '▤', 'Auto-synced sections')}
-            ${statCard('Selected Day Attendance', activeStudents.length ? `${attPct}%` : '0%', '◉', `${presentCount} present · ${absentCount} absent`, 'positive')}
             ${statCard('Absent Students', absentCount, '⚠', 'Submitted classes only', absentCount ? 'warn' : '')}
             ${statCard('Teachers on Leave', teachersOnLeave, '◷', 'Approved leave coverage', teachersOnLeave ? 'warn' : '')}
-            ${statCard('Pending Leave Requests', pendingLeaves, '⚑', 'Awaiting Principal action', pendingLeaves ? 'warn' : '')}
             ${statCard('Holidays & Tests', db.holidays.length + db.tests.filter(x => !x.principal_approved).length, '◈', 'Active calendar & reviews')}
           </div>
 
           <div class="dashboard-grid">
-            <section class="panel">
-              <div class="panel-head">
-                <div><div class="panel-title">Weekly Morning Attendance Overview</div><div class="panel-sub">${esc(fmtDateWithDay(ist.dateStr))}</div></div>
-                <span class="panel-utility">This Week</span>
-              </div>
-              <div class="chart-wrap" id="att-chart">
-                <div class="chart-tooltip" id="chart-tooltip"></div>
-                <svg viewBox="0 0 ${w} ${h}">
-                  ${[70, 80, 90, 100].map(y => `
-                    <line x1="${l}" x2="${w - r}" y1="${t + ph - ((y - 70) / 30) * ph}" y2="${t + ph - ((y - 70) / 30) * ph}" class="chart-grid"/>
-                    <text x="${l - 8}" y="${t + ph - ((y - 70) / 30) * ph + 3}" class="chart-axis" text-anchor="end">${y}%</text>
-                  `).join('')}
-                  ${days.map((d, i) => `<text x="${l + i * pw / 5}" y="${h - 4}" class="chart-axis" text-anchor="middle">${esc(d)}</text>`).join('')}
-                  <polyline points="${pts(stuTrend)}" fill="none" stroke="#101a3d" stroke-width="2.4" stroke-linecap="round"/>
-                  <polyline points="${pts(tchTrend)}" fill="none" stroke="#1d2b5c" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round"/>
-                  ${stuTrend.map((v, i) => `<circle class="chart-point" data-tip="${esc(days[i])} · Students: ${v}% · Teachers: ${tchTrend[i]}%" cx="${l + i * pw / 5}" cy="${t + ph - ((Math.max(70, v) - 70) / 30) * ph}" r="4.2" fill="#101a3d" stroke="#fff" stroke-width="2"/>`).join('')}
-                </svg>
-                <div class="chart-legend">
-                  <span class="legend-item"><i class="legend-dot"></i>Student Attendance %</span>
-                  <span class="legend-item"><i class="legend-dot orange"></i>Teacher Presence %</span>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel">
+            <section class="panel" style="grid-column:1/-1">
               <div class="panel-head">
                 <div><div class="panel-title">Class-wise Attendance Snapshot</div><div class="panel-sub">${esc(fmtDateWithDay(db.attendanceViewDate))}</div></div>
                 <button class="btn small" data-route="attendance">Details</button>
@@ -1748,21 +1716,6 @@ async function swConfirmDel(msg,run,label){
 
             ${calendarPanel({ withNotice: true })}
 
-            <section class="panel">
-              <div class="panel-head"><div><div class="panel-title">Saturday Test Schedule</div><div class="panel-sub">Weekly QR-evaluated assessments</div></div><button class="btn small" data-route="tests">All Tests</button></div>
-              ${db.tests.length ? `<table class="mini-table">
-                <thead><tr><th>Class & Subject</th><th>Date</th><th>Status</th></tr></thead>
-                <tbody>
-                  ${db.tests.slice(0, 4).map(t => `
-                    <tr>
-                      <td><div class="school-title">${esc(t.class_name)} - ${esc(t.section)} · ${esc(t.subject)}</div></td>
-                      <td>${esc(fmtDateShort(t.test_date))}</td>
-                      <td>${statusPill(t.principal_approved ? 'Approved' : t.teacher_reviewed ? 'Needs Approval' : 'Teacher Review')}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>` : '<div class="empty-state">No Saturday tests scheduled yet.</div>'}
-            </section>
           </div>
         `;
       }
