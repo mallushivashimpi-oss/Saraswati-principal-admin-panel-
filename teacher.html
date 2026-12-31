@@ -3902,7 +3902,41 @@ html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"]
 html[data-theme="dark"] .modal-backdrop,html[data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
 
 html[data-theme="dark"] .tmenu{background:#0C1014!important}
+/* dim and blue text to white */
+html[data-theme="dark"] .notice-box,html[data-theme="dark"] .school-place{color:#F5F5F5!important}
+html[data-theme="dark"] .auth-helper,
+html[data-theme="dark"] .greet-line,
+html[data-theme="dark"] .today-sub,
+html[data-theme="dark"] .today-chev,
+html[data-theme="dark"] .quick-item,
+html[data-theme="dark"] .att-btn,
+html[data-theme="dark"] .tab-btn,
+html[data-theme="dark"] .cs-btn,
+html[data-theme="dark"] .sp-sub,
+html[data-theme="dark"] .sp-state.off,
+html[data-theme="dark"] .nav-scroll .sw-lbl{color:#F5F5F5!important}
 </style>
+<style id="sw-design">
+/* 4 type sizes: 28 / 20 / 16 / 13 */
+.greet-name{font-size:28px!important;line-height:32px!important}
+.panel-title,.modal-title,.kpi-val{font-size:20px!important;line-height:24px!important}
+.today-title,.school-title-line,.stu-name{font-size:16px!important;line-height:24px!important}
+.panel-sub,.stu-meta,.kpi-label,.kpi-sub,.today-sub,.badge,.class-pill{font-size:13px!important;line-height:16px!important}
+/* 8-point grid */
+.panel,.kpi-card,.item-card,.tx-card,.repl-card{padding:16px!important;border-radius:16px!important}
+.panel,.today-card{margin-bottom:16px!important}
+.item-stack{gap:8px!important}
+/* visual hierarchy: today's attendance card first */
+.today-card{padding:24px!important;border-radius:24px!important}
+.today-card .today-title{font-size:20px!important}
+/* ambient light */
+html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent),#0C1014!important;background-attachment:fixed!important}
+html[data-theme="dark"] main.container{background:transparent!important}
+/* layered glass */
+html[data-theme="dark"] :is(.today-card,.bottom-nav-inner){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="dark"] .bottom-nav-inner{background:rgba(28,34,46,.72)!important}
+</style>
+
 <script>
 (function(){
   function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}

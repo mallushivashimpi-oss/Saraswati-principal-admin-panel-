@@ -5319,6 +5319,30 @@ html[data-theme="dark"] .nav-scroll .sw-lbl{color:#F5F5F5!important}
 html[data-theme="dark"] .table-toolbar[style*="background:#fff"]{background:#161A20!important;border-color:#262A31!important;color:#F5F5F5!important}
 html[data-theme="dark"] .table-toolbar[style*="background:#fff"] :is(strong,span,label){color:#F5F5F5!important}
 </style>
+<style id="sw-design">
+/* 8-point grid + 4 type sizes (28/20/16/13) */
+.page-head h1,.hero-card h2{font-size:28px!important;line-height:32px!important}
+.stat-value,.hero-stats b{font-size:20px!important;line-height:24px!important}
+.page-head p,.hero-card p,.dock button{font-size:16px!important;line-height:24px!important}
+.eyebrow,.stat-label,.stat-card small,.hero-top,.hero-stats span{font-size:13px!important;line-height:16px!important}
+.stats-grid{gap:8px!important;margin-bottom:24px!important}
+.stat-card{padding:16px!important;border-radius:16px!important}
+.stat-value{margin-top:8px!important}
+.hero-card{padding:24px 16px!important;margin-bottom:24px!important;border-radius:24px!important}
+.hero-card p{margin-bottom:16px!important}
+.hero-stats{gap:8px!important}
+.hero-stats div{padding:16px 8px!important;border-radius:16px!important}
+/* visual hierarchy: attendance first and biggest */
+.hero-stats div:first-child{grid-column:1/-1;padding:16px!important}
+.hero-stats div:first-child b{font-size:28px!important;line-height:32px!important}
+/* ambient light */
+html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent),#0C1014!important;background-attachment:fixed!important}
+html[data-theme="dark"] :is(.app,.app-shell,.main,.content,main){background:transparent!important}
+/* layered glass */
+html[data-theme="dark"] :is(.hero-card,.dock){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="dark"] .dock{background:rgba(28,34,46,.72)!important}
+</style>
+
 <script id="sw-back">
 (function(){
   if(window.__swBack) return; window.__swBack=1;
