@@ -557,6 +557,111 @@ document.addEventListener('click',function(e){
 });
 </script>
 <style>.pwd-toggle{padding:4px 8px!important}.pwd-wrap .auth-input{padding-right:56px}</style>
+<style id="sw-eat">
+/* ===== button: copy from here ===== */
+.eat{--c1:#e53945;--c2:#98101c;--ring:#b91c2c;position:relative;display:inline-flex;align-items:center;height:64px;padding:0 34px 0 78px;border:0;background:none;color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eat.dark{--c1:#2b3650;--c2:#070a12;--ring:#1b2338}
+.eat-bg{position:absolute;inset:0;border-radius:99px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 20px -8px var(--c2)}
+.eat-bin,.eat-ring,.eat-dot{position:absolute;pointer-events:none}
+.eat-bin{left:34px;top:16px;width:32px;height:32px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;z-index:2}
+.eat-bin{transition:rotate .25s}
+.eat.open .eat-bin{rotate:6deg}
+.eat-fill{fill:currentColor;stroke:none;transform:scaleY(0);transform-box:fill-box;transform-origin:50% 100%;transition:transform .18s}
+.eat-lid{transform-origin:4.5px 6px;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}
+.eat.open .eat-lid{transform:translateY(-1px) rotate(-38deg)}
+.eat-letters{position:relative;z-index:3;white-space:pre}
+.eat-letters i{display:inline-block;font-style:normal}
+.eat-ring{left:calc(50% - 41px);top:-9px;width:82px;height:82px;fill:none;stroke:var(--ring);stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);opacity:0}
+.eat-dot{width:4px;height:4px;border-radius:2px;background:#fff;z-index:3}
+/* keep the button exactly as designed: the app's popup button styles must not change it */
+html body button.eat.eat{flex:none;width:auto;height:64px;min-height:0;margin:0;padding:0 34px 0 78px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:#fff!important;font:700 22px/1 system-ui,sans-serif!important;text-transform:none;letter-spacing:normal}
+.swc .swc-row{align-items:center}
+.swc button.swc-no:disabled{opacity:.45}
+</style>
+<script id="sw-eat-js">
+/* ===== code: copy from here ===== */
+const EAT_LEN = 2 * Math.PI * 38;
+
+function makeEatButton(btn) {
+  if (btn.querySelector('.eat-bg')) return;
+  const text = btn.textContent.trim();
+  btn.setAttribute('aria-label', text);
+  btn.innerHTML = `<span class="eat-bg"></span>
+  <svg class="eat-ring" viewBox="0 0 82 82" aria-hidden="true"><circle cx="41" cy="41" r="38" opacity=".2"/><circle class="eat-progress" cx="41" cy="41" r="38" stroke-dasharray="${EAT_LEN}" stroke-dashoffset="${EAT_LEN}"/></svg>
+  <svg class="eat-bin" viewBox="0 0 24 24" aria-hidden="true"><path class="eat-fill" d="M6.5 8.5h11l-.9 11a1.6 1.6 0 01-1.6 1.5H9a1.6 1.6 0 01-1.6-1.5z"/><path d="M6.5 8.5h11l-.9 11a1.6 1.6 0 01-1.6 1.5H9a1.6 1.6 0 01-1.6-1.5z"/><g class="eat-lid"><path d="M4.5 6h15M9.5 6V4.5a1 1 0 011-1h3a1 1 0 011 1V6"/></g></svg>
+  <span class="eat-letters" aria-hidden="true">${[...text].map(c => `<i>${c === ' ' ? ' ' : c.replace('&', '&amp;').replace('<', '&lt;')}</i>`).join('')}</span>`;
+}
+
+/* action = your real delete (may be async). Returns true if it worked. */
+async function eatDelete(btn, action) {
+  makeEatButton(btn);
+  if (btn.dataset.busy) return false;
+  btn.dataset.busy = '1';
+  let ok = true;
+  const run = async () => { try { await action(); } catch (e) { ok = false; console.error(e); } };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { await run(); delete btn.dataset.busy; return ok; }
+
+  const $ = s => btn.querySelector(s);
+  const bin = $('.eat-bin'), fill = $('.eat-fill'), bg = $('.eat-bg'), ring = $('.eat-ring'), bar = $('.eat-progress');
+  const letters = [...btn.querySelectorAll('.eat-letters i')];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const play = (el, frames, duration, more) => el.animate(frames, { duration, fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)', ...more });
+
+  // 1. lid opens, letters jump into the bin one by one
+  btn.classList.add('open');
+  const gap = Math.min(140, 900 / letters.length);
+  await Promise.all(letters.map((l, i) => {
+    // from the letter's place: up in an arc to the bin's mouth, then straight down inside
+    const box = l.parentElement; // offsets of a letter are measured from the label, so add the label's own
+    const x = 50 - (box.offsetLeft + l.offsetLeft + l.offsetWidth / 2), cy = box.offsetTop + l.offsetTop + l.offsetHeight / 2;
+    const mouth = 22 - cy, floor = Math.max(31, 39 - 14 * i / letters.length) - cy;
+    const frames = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12, u = 1 - t;
+      frames.push({ offset: t * .7, opacity: 1,
+        transform: `translate(${2 * u * t * x * .4 + t * t * x}px,${2 * u * t * (mouth - 18) + t * t * mouth}px) rotate(${-40 * Math.sin(t * Math.PI)}deg) scale(${1 - .4 * t})` });
+    }
+    frames.push({ offset: .92, opacity: 1, transform: `translate(${x}px,${floor}px) rotate(12deg) scale(.55)` });
+    frames.push({ offset: 1, opacity: 0, transform: `translate(${x}px,${floor + 3}px) rotate(12deg) scale(.4)` });
+    return play(l, frames, 540, { delay: 200 + i * gap, easing: 'linear' }).finished.then(() => {
+      fill.style.transform = `scaleY(${(i + 1) / letters.length})`;
+      play(bin, [{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], 160);
+      for (const side of [-1, 1]) {
+        const d = document.createElement('span');
+        d.className = 'eat-dot'; d.style.cssText = 'left:48px;top:22px'; btn.append(d);
+        play(d, [{ translate: '0 0', opacity: 1 }, { translate: `${side * 10}px -14px`, opacity: 0 }], 300).finished.then(() => d.remove());
+      }
+    });
+  }));
+
+  // 2. lid shuts, pill becomes a circle
+  btn.classList.remove('open');
+  await wait(220);
+  const side = (btn.offsetWidth - 64) / 2 + 'px', move = (btn.offsetWidth / 2 - 50) + 'px 0';
+  play(bin, [{ translate: '0 0' }, { translate: move }], 420);
+  await play(bg, [{ left: 0, right: 0 }, { left: side, right: side }], 420).finished;
+
+  // 3. ring goes round; it only completes when the delete has worked
+  play(ring, [{ opacity: 0 }, { opacity: 1 }], 150);
+  const part = play(bar, [{ strokeDashoffset: EAT_LEN }, { strokeDashoffset: EAT_LEN * .15 }], 800);
+  await Promise.all([run(), part.finished]);
+  if (ok) await play(bar, [{ strokeDashoffset: EAT_LEN * .15 }, { strokeDashoffset: 0 }], 200).finished;
+  fill.style.transition = 'transform .4s';
+  fill.style.transform = 'scaleY(0)';
+  await wait(600);
+
+  // 4. back to a normal button
+  play(ring, [{ opacity: 1 }, { opacity: 0 }], 200);
+  play(bin, [{ translate: move }, { translate: '0 0' }], 420);
+  await play(bg, [{ left: side, right: side }, { left: 0, right: 0 }], 420).finished;
+  btn.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  fill.style.transition = '';
+  letters.forEach((l, i) => l.animate([{ opacity: 0, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: i * 30, fill: 'backwards' }));
+  delete btn.dataset.busy;
+  return ok;
+}
+
+</script>
 <style id="sw-confirm">
 .sw-trash .dot{opacity:0}
 .sw-trash.swfx{animation:swGrow 1s ease both}
@@ -584,18 +689,11 @@ html[data-theme="dark"] .swc .swc-no{background:#262A31;color:#F5F5F5}
 @keyframes swcF{from{opacity:0}to{opacity:1}}
 </style>
 <script>
-function swDeleteFx(btn){
+/* act = the real delete: the Yes button becomes the bin-eats-letters button */
+function swConfirm(msg,act,label){
   return new Promise(function(res){
-    var ic=btn&&btn.querySelector&&btn.querySelector('.sw-trash');
-    if(!ic||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){res();return;}
-    ic.classList.remove('swfx');void ic.getBoundingClientRect();ic.classList.add('swfx');
-    setTimeout(function(){ic.classList.remove('swfx');res();},1050);
-  });
-}
-function swConfirm(msg){
-  return new Promise(function(res){
-    var trig=document.activeElement;var lines=String(msg).split('\n').filter(function(x){return x.trim()});
-    var danger=/delete|erase|remove|withdraw|permanent|cannot be undone/i.test(msg);
+    var busy=false;var lines=String(msg).split('\n').filter(function(x){return x.trim()});
+    var danger=!!act||/delete|erase|remove|withdraw|permanent|cannot be undone/i.test(msg);
     var bd=document.createElement('div');bd.className='swc-bd';
     var c=document.createElement('div');c.className='swc'+(danger?' danger':'');c.setAttribute('role','alertdialog');c.setAttribute('aria-modal','true');
     var h=document.createElement('h3');h.textContent=danger?'Are you sure?':'Please confirm';c.appendChild(h);
@@ -603,14 +701,26 @@ function swConfirm(msg){
     var row=document.createElement('div');row.className='swc-row';
     var no=document.createElement('button');no.type='button';no.className='swc-no';no.textContent='Cancel';
     var yes=document.createElement('button');yes.type='button';yes.className='swc-yes';yes.textContent=danger?'Yes, continue':'Continue';
+    if(act){yes.className='eat';yes.textContent=label||'Delete';}
     row.appendChild(no);row.appendChild(yes);c.appendChild(row);bd.appendChild(c);document.body.appendChild(bd);
     function done(v){document.removeEventListener('keydown',kd,true);bd.remove();res(v);}
-    function kd(e){if(e.key==='Escape'){e.stopPropagation();done(false);}}
+    function kd(e){if(e.key==='Escape'){e.stopPropagation();if(!busy)done(false);}}
     document.addEventListener('keydown',kd,true);
-    no.onclick=function(){done(false)};yes.onclick=async function(){if(danger){bd.remove();await swDeleteFx(trig&&trig.closest?trig.closest('button'):null);}done(true)};
-    bd.addEventListener('click',function(e){if(e.target===bd)done(false)});
+    no.onclick=function(){done(false)};yes.onclick=async function(){if(busy)return;if(act){busy=true;no.disabled=true;await eatDelete(yes,act);}done(true)};
+    bd.addEventListener('click',function(e){if(e.target===bd&&!busy)done(false)});
+    if(act)makeEatButton(yes);
     no.focus();
   });
+}
+/* confirm + delete. Returns null if cancelled, else the database result. The ring completes only if the delete worked. */
+async function swConfirmDel(msg,run,label){
+  var r=null;
+  var ok=await swConfirm(msg,async function(){
+    try{r=await run();}catch(e){r={error:{message:String(e&&e.message||e)}};}
+    if(r&&r.error)throw r.error;
+    if(r&&Array.isArray(r.data)&&!r.data.length)throw new Error('Nothing was deleted');
+  },label);
+  return ok?(r||{error:{message:'Not done. Please try again.'}}):null;
 }
 </script>
 </head>
@@ -2525,9 +2635,9 @@ function swConfirm(msg){
         else if (act === 'all') { leaveList.filter(l => String(l.status || 'pending').toLowerCase() === 'pending').forEach(l => lvUi.sel[l.id] = 1); renderLeaveView(); }
         else if (act === 'delete') {
           const ids = Object.keys(lvUi.sel); if (!ids.length) return;
-          if (!await swConfirm('Delete ' + ids.length + ' pending leave request' + (ids.length > 1 ? 's' : '') + '? The Principal will no longer see ' + (ids.length > 1 ? 'them' : 'it') + '.')) return;
-          a.disabled = true;
-          const { data, error } = await sb.from('teacher_leaves').delete().in('id', ids).ilike('status', 'pending').select('id');
+          const lvRes = await swConfirmDel('Delete ' + ids.length + ' pending leave request' + (ids.length > 1 ? 's' : '') + '? The Principal will no longer see ' + (ids.length > 1 ? 'them' : 'it') + '.', () => sb.from('teacher_leaves').delete().in('id', ids).ilike('status', 'pending').select('id'));
+          if (!lvRes) return;
+          const { data, error } = lvRes;
           if (error) { showToast('Could not delete: ' + error.message, 'error'); a.disabled = false; return; }
           const n = (data || []).length;
           if (!n) showToast('Nothing was deleted. These leaves may already be decided, or the database did not allow it.', 'error');
@@ -3193,11 +3303,14 @@ function swConfirm(msg){
         txDialog(`<div class="modal-head"><h2 class="modal-title">Delete this test?</h2></div>
           <p style="margin:0;font-size:13px;line-height:1.6">${escapeHtml(t.subject)} · ${escapeHtml(t.class_name)} - ${escapeHtml(t.section)} · ${escapeHtml(t.test_date || '')}<br>The paper will be removed from your list and the <b>Principal will be notified</b> that you deleted it.</p>
           <div class="tx-err" id="txd-err"></div>
-          <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Keep</button><button id="txd-ok" type="button" class="btn primary">${SW_TRASH}Yes, delete</button></div>`);
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" onclick="txDlgClose()">Keep</button><button id="txd-ok" type="button" class="eat">Delete</button></div>`);
+        makeEatButton($x('txd-ok'));
         $x('txd-ok').onclick = async () => {
-          $x('txd-ok').disabled = true; await swDeleteFx($x('txd-ok'));
-          const { error } = await sb.rpc('delete_saturday_test', { p_test_id: t.id });
-          if (error) { $x('txd-ok').disabled = false; $x('txd-err').textContent = error.message; return; }
+          const btn = $x('txd-ok'); if (btn.dataset.busy) return;
+          $x('txd-err').textContent = '';
+          let error = null;
+          await eatDelete(btn, async () => { ({ error } = await sb.rpc('delete_saturday_test', { p_test_id: t.id })); if (error) throw error; });
+          if (error) { $x('txd-err').textContent = error.message; return; }
           try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           txDlgClose(); showToast('Test deleted. Principal has been notified.'); await syncTeacherPortalData();
         };
@@ -3292,7 +3405,7 @@ function swConfirm(msg){
         else if (a === 'delsec') {
           if (P.sections.length <= 1) { showToast('At least one section is needed.', 'warn'); return; }
           const sec = P.sections[+b.dataset.s];
-          if (sec.items.some(x => String(x.q).trim()) && !await swConfirm(`Remove Section ${sec.key}? Its questions will be lost.`)) return;
+          if (sec.items.some(x => String(x.q).trim()) && !await swConfirm(`Remove Section ${sec.key}? Its questions will be lost.`, async () => { }, 'Remove')) return;
           P.sections.splice(+b.dataset.s, 1);
         }
         else if (a === 'addsec') {
@@ -4161,7 +4274,7 @@ html body .modal-backdrop:not(:has(textarea,input:not([type=checkbox]):not([type
 var still=matchMedia('(prefers-reduced-motion:reduce)').matches, phone=matchMedia('(max-width:700px)'), ease='cubic-bezier(.32,.72,0,1)', drag=null;
 /* press feedback */
 document.addEventListener('pointerdown',function(e){
-  var b=e.target.closest&&e.target.closest('button,[role="button"]'); if(!b||b.disabled||still||!b.animate)return;
+  var b=e.target.closest&&e.target.closest('button,[role="button"]'); if(!b||b.disabled||still||!b.animate||b.classList.contains('eat'))return;
   var a=b.animate({scale:'.96'},{duration:90,fill:'forwards',easing:'ease-out'});
   function up(){a.reverse();a.onfinish=function(){a.cancel()};removeEventListener('pointerup',up);removeEventListener('pointercancel',up)}
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
