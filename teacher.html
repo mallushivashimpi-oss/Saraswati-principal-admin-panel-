@@ -737,6 +737,7 @@ function swConfirm(msg){
       </div>
       <div class="tmenu-body">
         <div class="sw-rows">
+<div class="sw-row" data-action="my-profile" role="button" tabindex="0" style="cursor:pointer"><span class="sw-lbl"><svg class="sw-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> My Profile</span><span aria-hidden="true" style="font-size:20px;opacity:.5">&#8250;</span></div>
 <div class="sw-row"><span class="sw-lbl"><svg class="sw-ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> App PIN lock</span><button type="button" id="sw-pin" class="sw-switch" role="switch" aria-checked="false" aria-label="App PIN lock" data-pin-settings><i class="sw-knob"></i></button></div>
 <div class="sw-row"><span class="sw-lbl"><span><svg class="sw-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg> Dark mode <button type="button" id="sw-auto" class="sw-chip" data-action="theme-auto" title="Light in the day, dark at night">Auto</button></span></span><button type="button" id="sw-theme" class="sw-switch sw-theme" role="switch" aria-checked="false" aria-label="Dark mode" data-action="theme-toggle"><i class="sw-knob"><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></i></button></div>
 </div>
@@ -2324,6 +2325,115 @@ function swConfirm(msg){
           showToast(`Emergency request failed: ${err.message}`, 'error');
         } finally {
           btn.disabled = false; btn.textContent = 'Send Emergency Request';
+        }
+      });
+
+      // ---- My Profile ----
+      const mpMask = v => v ? '\u2022'.repeat(6) + String(v).slice(-2) : '\u2014';
+      const mpMaskEmail = v => { const s = String(v || ''); const at = s.indexOf('@'); return at > 0 ? mpMask(s.slice(0, at)) + s.slice(at) : '\u2014'; };
+      let mpView = 'main', mpEmail = '';
+      function mpBox() {
+        let el = document.getElementById('mp-dlg');
+        if (!el) {
+          el = document.createElement('div'); el.id = 'mp-dlg'; el.className = 'modal-backdrop';
+          el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:15px;background:rgba(10,14,30,.55)';
+          document.body.appendChild(el);
+        }
+        return el;
+      }
+      function mpRender(view) {
+        mpView = view;
+        const t = teacherRow || {};
+        const fld = (id, label, type, extra) => `<div class="field full"><label for="${id}">${label}</label><input id="${id}" type="${type}" ${extra || ''} /></div>`;
+        const row = (label, value, edit) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e5e7ee)"><div style="min-width:0"><div style="font-size:12px;color:var(--muted)">${label}</div><div style="font-weight:700;overflow-wrap:anywhere">${escapeHtml(value || '\u2014')}</div></div>${edit ? `<button type="button" class="btn" data-mp="${edit}">Change</button>` : ''}</div>`;
+        let title = 'My Profile', body = '';
+        if (view === 'main') {
+          body = row('Name', t.full_name) + row('Class', t.assigned_class) + row('Education', t.qualification, 'edu')
+            + row('Email', mpMaskEmail(mpEmail || t.email), 'email') + row('Mobile', mpMask(t.phone), 'phone')
+            + '<button type="button" class="btn primary" data-mp="password" style="width:100%;margin-top:14px">Change Password</button>';
+        } else {
+          let fields = '';
+          if (view === 'edu') { title = 'Change Education'; fields = fld('mp-edu', 'Education', 'text', 'maxlength="100"'); }
+          if (view === 'phone') { title = 'Change Mobile Number'; fields = fld('mp-phone', 'New mobile number (10 digits)', 'tel', 'inputmode="numeric" maxlength="10"'); }
+          if (view === 'email') { title = 'Change Email'; fields = fld('mp-email', 'New Gmail', 'email', 'autocomplete="off"') + fld('mp-email2', 'Type new Gmail again', 'email', 'autocomplete="off"') + fld('mp-pass', 'Your password', 'password', 'autocomplete="current-password"'); }
+          if (view === 'password') { title = 'Change Password'; fields = fld('mp-old', 'Old password', 'password', 'autocomplete="current-password"') + fld('mp-new', 'New password (8 or more)', 'password', 'autocomplete="new-password" maxlength="72"') + fld('mp-new2', 'Confirm new password', 'password', 'autocomplete="new-password" maxlength="72"'); }
+          body = `<form id="mp-form" novalidate><div class="form-grid">${fields}</div>${view === 'password' ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0">Forgot the old password? Ask your Principal to reset it.</p>' : ''}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-mp="main">Back</button><button type="submit" id="mp-save" class="btn primary">Save</button></div></form>`;
+        }
+        mpBox().innerHTML = `<div class="modal-card" style="width:min(420px,100%);padding:20px;max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:17px">${title}</strong><button type="button" data-mp="close" ${view === 'main' ? 'data-close' : ''} class="icon-btn" style="width:34px;height:34px">\u00d7</button></div>${body}</div>`;
+        if (view === 'edu') document.getElementById('mp-edu').value = t.qualification || '';
+      }
+      async function mpOpen() {
+        document.body.classList.remove('tmenu-open');
+        mpEmail = '';
+        mpRender('main');
+        try { const { data } = await sb.auth.getUser(); mpEmail = (data && data.user && data.user.email) || ''; if (mpView === 'main' && document.getElementById('mp-dlg')) mpRender('main'); } catch (e) {}
+      }
+      async function mpSave(view) {
+        const val = id => document.getElementById(id).value;
+        if (view === 'edu' || view === 'phone') {
+          const edu = view === 'edu' ? val('mp-edu').trim() : null;
+          const phone = view === 'phone' ? val('mp-phone').trim() : null;
+          if (view === 'edu' && edu.length < 2) throw new Error('Please enter your education');
+          if (view === 'phone' && !/^[6-9][0-9]{9}$/.test(phone)) throw new Error('Enter a valid 10 digit mobile number');
+          const { error } = await sb.rpc('teacher_update_profile', { p_phone: phone, p_qualification: edu });
+          if (error) throw error;
+          if (view === 'edu') teacherRow.qualification = edu;
+          else { teacherRow.phone = phone; try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {} }
+          return view === 'edu' ? 'Education updated.' : 'Mobile number updated.';
+        }
+        if (view === 'email') {
+          const a = val('mp-email').trim().toLowerCase(), b = val('mp-email2').trim().toLowerCase(), pass = val('mp-pass');
+          if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(a)) throw new Error('Email must be a valid @gmail.com address');
+          if (a !== b) throw new Error('The two emails do not match');
+          if (!pass) throw new Error('Please enter your password');
+          const { data } = await sb.auth.getSession();
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/update-teacher-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Authorization': `Bearer ${(data && data.session && data.session.access_token) || ''}` },
+            body: JSON.stringify({ self: true, email: a, password: pass })
+          });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok || out.error) throw new Error(out.error || 'Could not change the email');
+          teacherRow.email = a; mpEmail = a;
+          try { await sb.auth.refreshSession(); } catch (e) {}
+          try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
+          return 'Email updated. Use the new email to sign in next time.';
+        }
+        const old = val('mp-old'), nw = val('mp-new'), nw2 = val('mp-new2');
+        if (!old) throw new Error('Please enter your old password');
+        if (nw.length < 8) throw new Error('New password must be 8 or more characters');
+        if (nw !== nw2) throw new Error('New password and confirm password do not match');
+        if (nw === old) throw new Error('New password must be different');
+        const { data: u } = await sb.auth.getUser();
+        const email = u && u.user && u.user.email;
+        const checker = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sw-pass-check' } });
+        const { error: bad } = await checker.auth.signInWithPassword({ email, password: old });
+        if (bad) throw new Error(/invalid/i.test(bad.message) ? 'Old password is not correct' : bad.message);
+        try { await checker.auth.signOut({ scope: 'local' }); } catch (e) {}
+        const { error } = await sb.auth.updateUser({ password: nw });
+        if (error) throw error;
+        return 'Password changed.';
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest) return;
+        if (e.target.closest('[data-action="my-profile"]')) { mpOpen(); return; }
+        const b = e.target.closest('[data-mp]');
+        if (!b) return;
+        if (b.dataset.mp === 'close') mpBox().remove(); else mpRender(b.dataset.mp);
+      });
+      document.addEventListener('submit', async (e) => {
+        if (e.target.id !== 'mp-form') return;
+        e.preventDefault();
+        const btn = document.getElementById('mp-save');
+        if (btn.disabled) return;
+        btn.disabled = true; btn.textContent = 'Saving...';
+        try {
+          const msg = await mpSave(mpView);
+          showToast(msg);
+          mpRender('main');
+        } catch (err) {
+          showToast(err.message || 'Could not save', 'error');
+          btn.disabled = false; btn.textContent = 'Save';
         }
       });
 
@@ -3933,7 +4043,7 @@ html[data-theme="dark"] .nav-scroll .sw-lbl{color:#F5F5F5!important}
 html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent),#0C1014!important;background-attachment:fixed!important}
 html[data-theme="dark"] main.container{background:transparent!important}
 /* layered glass */
-html[data-theme="dark"] :is(.today-card,.bottom-nav-inner){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="dark"] :is(.today-card,.bottom-nav-inner){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;}
 html[data-theme="dark"] .bottom-nav-inner{background:rgba(28,34,46,.72)!important}
 </style>
 <style id="sw-glass">
@@ -3941,7 +4051,7 @@ html[data-theme="dark"] .bottom-nav-inner{background:rgba(28,34,46,.72)!importan
 html:not([data-theme="dark"]) body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.30),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.20),transparent),#EEF0F5!important;background-attachment:fixed!important}
 html:not([data-theme="dark"]) :is(main,.app,.app-shell,.main,.content){background:transparent!important}
 html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.36),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.22),transparent),#0C1014!important}
-html body :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card),html body .bottom-nav-inner{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:24px!important}
+html body :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card),html body .bottom-nav-inner{;border-radius:24px!important}
 html[data-theme="dark"] :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card),html[data-theme="dark"] .bottom-nav-inner{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 16px 32px rgba(0,0,0,.45)!important}
 html:not([data-theme="dark"]) :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card):not(.hero-card):not(.today-card),html:not([data-theme="dark"]) .bottom-nav-inner{background:rgba(255,255,255,.65)!important;border:1px solid #fff!important;box-shadow:0 16px 32px rgba(30,40,90,.16)!important}
 html body .bottom-nav-inner .active{transform:translateY(-8px);box-shadow:0 8px 16px rgba(0,0,0,.3)!important}
@@ -3957,6 +4067,13 @@ html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(112px 
 html:root body .bottom-nav{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:root body .bottom-nav{z-index:30}
 </style>
+<style id="sw-perf">
+html,html[data-theme="dark"],html:not([data-theme="dark"]){background:var(--sw-fade)!important}
+html body,html[data-theme="dark"] body,html:not([data-theme="dark"]) body{background:transparent!important;background-attachment:scroll!important}
+body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;transform:translateZ(0);background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.30),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.20),transparent)}
+html[data-theme="dark"] body::before{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent)}
+</style>
+
 
 
 
