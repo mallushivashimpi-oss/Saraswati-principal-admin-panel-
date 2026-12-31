@@ -5339,7 +5339,7 @@ html[data-theme="dark"] .table-toolbar[style*="background:#fff"] :is(strong,span
 html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent),#0C1014!important;background-attachment:fixed!important}
 html[data-theme="dark"] :is(.app,.app-shell,.main,.content,main){background:transparent!important}
 /* layered glass */
-html[data-theme="dark"] :is(.hero-card,.dock){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="dark"] :is(.hero-card,.dock){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;}
 html[data-theme="dark"] .dock{background:rgba(28,34,46,.72)!important}
 </style>
 <style id="sw-glass">
@@ -5347,7 +5347,7 @@ html[data-theme="dark"] .dock{background:rgba(28,34,46,.72)!important}
 html:not([data-theme="dark"]) body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.30),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.20),transparent),#EEF0F5!important;background-attachment:fixed!important}
 html:not([data-theme="dark"]) :is(main,.app,.app-shell,.main,.content){background:transparent!important}
 html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.36),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.22),transparent),#0C1014!important}
-html body :is(.stat-card,.hero-card),html body .dock{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:24px!important}
+html body :is(.stat-card,.hero-card),html body .dock{;border-radius:24px!important}
 html[data-theme="dark"] :is(.stat-card,.hero-card),html[data-theme="dark"] .dock{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 16px 32px rgba(0,0,0,.45)!important}
 html:not([data-theme="dark"]) :is(.stat-card,.hero-card):not(.hero-card):not(.today-card),html:not([data-theme="dark"]) .dock{background:rgba(255,255,255,.65)!important;border:1px solid #fff!important;box-shadow:0 16px 32px rgba(30,40,90,.16)!important}
 html body .dock button.active{transform:translateY(-8px);box-shadow:0 8px 16px rgba(0,0,0,.3)!important}
@@ -5361,6 +5361,13 @@ html:root body .dock{background:transparent!important;border:0!important;box-sha
 html:root body .dock button{transform:none!important}
 html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(112px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--sw-fade) 70%);z-index:17;pointer-events:none}
 </style>
+<style id="sw-perf">
+html,html[data-theme="dark"],html:not([data-theme="dark"]){background:var(--sw-fade)!important}
+html body,html[data-theme="dark"] body,html:not([data-theme="dark"]) body{background:transparent!important;background-attachment:scroll!important}
+body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;transform:translateZ(0);background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.30),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.20),transparent)}
+html[data-theme="dark"] body::before{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.28),transparent),radial-gradient(440px 440px at 100% 85%,rgba(79,107,237,.16),transparent)}
+</style>
+
 
 
 
