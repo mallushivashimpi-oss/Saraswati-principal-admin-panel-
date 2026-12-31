@@ -3946,6 +3946,18 @@ html[data-theme="dark"] :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.re
 html:not([data-theme="dark"]) :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card):not(.hero-card):not(.today-card),html:not([data-theme="dark"]) .bottom-nav-inner{background:rgba(255,255,255,.65)!important;border:1px solid #fff!important;box-shadow:0 16px 32px rgba(30,40,90,.16)!important}
 html body .bottom-nav-inner .active{transform:translateY(-8px);box-shadow:0 8px 16px rgba(0,0,0,.3)!important}
 </style>
+<style id="sw-bars">
+/* top and bottom bars without boxes */
+html:root{--sw-fade:#EEF0F5}
+html[data-theme="dark"]:root{--sw-fade:#0C1014}
+html:root body .topbar{background:linear-gradient(var(--sw-fade) 75%,transparent)!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body .bottom-nav-inner{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body .bottom-nav-inner button{transform:none!important}
+html::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(112px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--sw-fade) 70%);z-index:17;pointer-events:none}
+html:root body .bottom-nav{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body .bottom-nav{z-index:30}
+</style>
+
 
 
 <script>
