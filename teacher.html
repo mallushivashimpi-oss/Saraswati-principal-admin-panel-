@@ -3936,6 +3936,17 @@ html[data-theme="dark"] main.container{background:transparent!important}
 html[data-theme="dark"] :is(.today-card,.bottom-nav-inner){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 html[data-theme="dark"] .bottom-nav-inner{background:rgba(28,34,46,.72)!important}
 </style>
+<style id="sw-glass">
+/* floating glass */
+html:not([data-theme="dark"]) body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.30),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.20),transparent),#EEF0F5!important;background-attachment:fixed!important}
+html:not([data-theme="dark"]) :is(main,.app,.app-shell,.main,.content){background:transparent!important}
+html[data-theme="dark"] body{background:radial-gradient(480px 400px at 0% 0%,rgba(79,107,237,.36),transparent),radial-gradient(480px 480px at 100% 75%,rgba(167,100,220,.22),transparent),#0C1014!important}
+html body :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card),html body .bottom-nav-inner{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:24px!important}
+html[data-theme="dark"] :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card),html[data-theme="dark"] .bottom-nav-inner{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 16px 32px rgba(0,0,0,.45)!important}
+html:not([data-theme="dark"]) :is(.panel,.kpi-card,.item-card,.today-card,.tx-card,.repl-card):not(.hero-card):not(.today-card),html:not([data-theme="dark"]) .bottom-nav-inner{background:rgba(255,255,255,.65)!important;border:1px solid #fff!important;box-shadow:0 16px 32px rgba(30,40,90,.16)!important}
+html body .bottom-nav-inner .active{transform:translateY(-8px);box-shadow:0 8px 16px rgba(0,0,0,.3)!important}
+</style>
+
 
 <script>
 (function(){
