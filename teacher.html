@@ -576,6 +576,9 @@ document.addEventListener('click',function(e){
 /* keep the button exactly as designed: the app's popup button styles must not change it */
 html body button.eat.eat{flex:none;width:auto;height:64px;min-height:0;margin:0;padding:0 34px 0 78px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:#fff!important;font:700 22px/1 system-ui,sans-serif!important;text-transform:none;letter-spacing:normal}
 .swc .swc-row{align-items:center}
+/* same height as Cancel: the whole button (animation too) is scaled evenly from 64px to 52px */
+html body button.eat.eat{zoom:.8125}
+.swc button.swc-no:has(~ button.eat),.modal-card button.btn:has(~ button.eat){height:52px;min-height:52px;border-radius:99px}
 .swc button.swc-no:disabled{opacity:.45}
 </style>
 <script id="sw-eat-js">
