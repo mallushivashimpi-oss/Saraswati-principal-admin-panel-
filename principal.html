@@ -1407,7 +1407,7 @@ async function swConfirmDel(msg,run,label){
             status: capStatus(row.status),
             todayStatus: 'Not Submitted',
             attTeacherId: null,
-            attendancePct: Number(row.attendance_pct ?? 100),
+            attendancePct: null,
             created_at: row.created_at,
             consentVerified: !!row.consent_verified,
             phoneVerified: !!row.parent_phone_verified,
@@ -1416,6 +1416,12 @@ async function swConfirmDel(msg,run,label){
             consentMethod: row.consent_method || '',
             consentWithdrawnAt: row.consent_withdrawn_at || ''
           }));
+
+          // real percentage from saved attendance; stays empty (shown as —) if there are no records
+          try {
+            const { data: pct } = await sb.rpc('student_attendance_pct', { p_school: currentSchoolId });
+            if (pct) db.students.forEach(s => { if (pct[s.id] != null) s.attendancePct = Number(pct[s.id]); });
+          } catch (e) { console.warn('attendance percentage', e); }
 
           const allLeaves = leavesRes.data || [];
           db.teachers = (tchRes.data || []).map(row => {
@@ -1440,7 +1446,6 @@ async function swConfirmDel(msg,run,label){
               assignedClass: row.assigned_class || 'Unassigned',
               subjects: subArr.length ? subArr : ['General'],
               status: capStatus(row.status),
-              attendancePct: Number(row.attendance_pct ?? 100),
               presentToday: capStatus(row.status) === 'Active' && !onLeaveToday,
               created_at: row.created_at
             };
@@ -1739,7 +1744,7 @@ async function swConfirmDel(msg,run,label){
               <div><div class="kv-label">Admission No</div><div class="kv-value">${esc(s.admNo)}</div></div>
               <div><div class="kv-label">Class &amp; Section</div><div class="kv-value">${esc(s.grade)} - ${esc(s.section)}</div></div>
               <div><div class="kv-label">Parent Name &amp; WhatsApp</div><div class="kv-value">${esc(s.parentName)}<div class="school-place">${phoneView(s)}</div></div></div>
-              <div><div class="kv-label">Attendance %</div><div class="kv-value">${esc(s.attendancePct)}%</div></div>
+              <div><div class="kv-label">Attendance %</div><div class="kv-value">${s.attendancePct == null ? '—' : esc(s.attendancePct) + '%'}</div></div>
               <div><div class="kv-label">Selected Day</div><div class="kv-value">${statusPill(s.todayStatus)}</div></div>
               <div><div class="kv-label">Status</div><div class="kv-value">${statusPill(s.status)}</div></div>
               <div style="grid-column:1/-1"><div class="kv-label">Parent Consent (WhatsApp alerts)</div><div class="kv-value">${consentPill(s)}${consentOk(s) ? `<div class="school-place">Recorded ${esc(String(s.consentAt).slice(0, 10))} · notice ${esc(s.consentVersion || '—')}</div>` : '<div class="school-place">WhatsApp alerts stay off until consent is recorded.</div>'}</div></div>
@@ -2155,7 +2160,7 @@ async function swConfirmDel(msg,run,label){
               ${db.teachers.length ? db.teachers.map(t => `
                 <div class="tm-card">
                   <span class="tm-av">${esc((t.name || '?').trim()[0] || '?').toUpperCase()}</span>
-                  <span class="tm-main"><span class="tm-name">${esc(t.name)}</span><span class="tm-sub">${esc(t.assignedClass)} • ${esc(t.attendancePct)}% this month</span></span>
+                  <span class="tm-main"><span class="tm-name">${esc(t.name)}</span><span class="tm-sub">${esc(t.assignedClass)}</span></span>
                   ${statusPill(t.presentToday ? 'On Duty' : 'On Approved Leave')}
                 </div>`).join('') : '<div class="empty-state">No teachers found for this school.</div>'}
             </div>
@@ -2585,8 +2590,8 @@ async function swConfirmDel(msg,run,label){
           const on = db.teachers.filter(t => t.presentToday).length;
           return reportToPdf({ title: label, subtitle: 'Date: ' + dShort(getISTDateParts().dateStr),
             summary: [`Teachers: ${db.teachers.length}   On duty: ${on}   Off duty or on leave: ${db.teachers.length - on}`],
-            cols: [['Teacher', 320], ['Class', 170], ['Today', 190], ['Overall %', 120]],
-            rows: db.teachers.map(t => [t.name, t.assignedClass, t.status !== 'Active' ? t.status : (t.presentToday ? 'On duty' : 'On leave'), Math.round(t.attendancePct) + '%']) });
+            cols: [['Teacher', 320], ['Class', 170], ['Today', 190]],
+            rows: db.teachers.map(t => [t.name, t.assignedClass, t.status !== 'Active' ? t.status : (t.presentToday ? 'On duty' : 'On leave')]) });
         }
         if (label === 'Class-wise Attendance Report') {
           const L = db.attendanceLogs || [];
@@ -3917,7 +3922,7 @@ async function swConfirmDel(msg,run,label){
                 <div><div class="kv-label">Parent WhatsApp</div><div class="kv-value">${esc(maskPhone(s.parentPhone))}</div></div>
                 <div><div class="kv-label">Parent Consent</div><div class="kv-value">${consentPill(s)}</div></div>
                 <div><div class="kv-label">Selected Date Status</div><div class="kv-value">${esc(s.todayStatus)}</div></div>
-                <div><div class="kv-label">Overall Attendance</div><div class="kv-value">${esc(s.attendancePct)}%</div></div>
+                <div><div class="kv-label">Overall Attendance</div><div class="kv-value">${s.attendancePct == null ? '—' : esc(s.attendancePct) + '%'}</div></div>
               </div>
             `, { submitLabel: '' });
             break;
