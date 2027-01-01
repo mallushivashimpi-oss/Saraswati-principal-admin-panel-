@@ -1154,7 +1154,7 @@ async function swConfirmDel(msg,run,label){
 
       const statusClass = s => {
         const v = String(s || '').toLowerCase();
-        if (!/inactive/.test(v) && /active|present|approved|locked|published|delivered|on track|ahead|accepted|audited|online|linked|sent|submitted/.test(v)) return 'active';
+        if (!/inactive|absent/.test(v) && /active|present|approved|locked|published|delivered|on track|ahead|accepted|audited|online|linked|sent|submitted/.test(v)) return 'active';
         if (/inactive|absent|rejected|behind|failed|cancelled/.test(v)) return 'paused';
         if (/pending|awaiting|unassigned|review|acknowledged|replacement|queued|no login|hold|correction|progress/.test(v)) return 'due';
         return 'info';
@@ -2107,7 +2107,7 @@ async function swConfirmDel(msg,run,label){
               <div><div class="kv-label">Present / Total</div><div class="kv-value">${esc(a.present)} / ${esc(a.total)}</div></div>
               <div><div class="kv-label">Absent</div><div class="kv-value">${esc(a.absent)}</div></div>
               <div><div class="kv-label">Lock Status</div><div class="kv-value">${statusPill(a.status)}</div></div>
-              <div style="grid-column:1/-1"><div class="kv-label">Parent WA Alert</div><div class="kv-value">${a.absent > 0 ? statusPill(win.canPrincipalEdit ? 'Sent at 11:00 AM' : 'Hold till 11:00 AM') : '<span class="panel-utility">Present alerts sent</span>'}</div></div>
+              <div style="grid-column:1/-1"><div class="kv-label">Parent WA Alert</div><div class="kv-value"><span class="panel-utility">${a.absent > 0 ? 'Not automatic. The class teacher sends WhatsApp by hand.' : 'No absent students recorded'}</span></div></div>
             </div>
           </div>`;
       }
@@ -2170,7 +2170,7 @@ async function swConfirmDel(msg,run,label){
                 <div class="tm-card">
                   <span class="tm-av">${esc((s.name || '?').trim()[0] || '?').toUpperCase()}</span>
                   <span class="tm-main"><span class="tm-name">${esc(s.name)}</span><span class="tm-sub">${esc(s.grade)} - ${esc(s.section)} • ${esc(maskPhone(s.parentPhone))}</span></span>
-                  ${statusPill(win.canPrincipalEdit ? 'Dispatched at 11:00 AM' : 'Held Until 11:00 AM')}
+                  ${statusPill('Absent')}
                 </div>`).join('') : '<div class="empty-state">Zero absent students recorded for this date.</div>'}
             </div>
           ` : `
@@ -2183,7 +2183,7 @@ async function swConfirmDel(msg,run,label){
                 </button>`).join('') : '<div class="empty-state">No classes configured yet. Create classes first to track morning attendance.</div>'}
             </div>
           `}
-          <div class="notice-box"><strong>Post-11:00 AM & Historical Principal Edit Rule:</strong> Any Principal attendance correction updates the live student attendance record, writes an immutable entry to the Audit Log, and triggers an updated WhatsApp notification to the parent.</div>
+          <div class="notice-box"><strong>Post-11:00 AM & Historical Principal Edit Rule:</strong> Any Principal attendance correction updates the live student attendance record, and writes an entry to the Audit Log. No message is sent to the parent automatically.</div>
         `;
       }
 
@@ -2432,7 +2432,7 @@ async function swConfirmDel(msg,run,label){
             </section>
 
             <section class="panel">
-              <div class="panel-head"><div><div class="panel-title">School Holiday Calendar</div><div class="panel-sub">Attendance & automated alerts automatically skip holidays</div></div><button class="btn small" data-action="holiday-form">＋ Holiday</button></div>
+              <div class="panel-head"><div><div class="panel-title">School Holiday Calendar</div><div class="panel-sub">Holidays shown in the school calendar</div></div><button class="btn small" data-action="holiday-form">＋ Holiday</button></div>
               ${db.holidays.length ? `<div class="simple-list">
                 ${db.holidays.map(h => `
                   <div class="activity-row">
@@ -4077,18 +4077,18 @@ async function swConfirmDel(msg,run,label){
             if (!activeStus.length) { notify('No active students available.', 'warning'); return; }
             openModal(
               `Authorized Attendance Correction (${fmtDateShort(db.attendanceViewDate)})`,
-              'Updates live database, writes immutable Audit Log, and queues updated WhatsApp notification to parent.',
+              'Updates the live record and writes an Audit Log entry. No message is sent to the parent.',
               `
               <form id="corr-form" novalidate>
                 <div class="form-grid">
                   <div class="form-field"><label>Student</label><select name="studentId">${activeStus.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade)}-${esc(s.section)} · ${esc(s.todayStatus)})</option>`).join('')}</select></div>
                   <div class="form-field"><label>Corrected Status</label><select name="newStatus"><option>Present</option><option>Absent</option></select></div>
-                  <div class="form-field full"><label>Mandatory Authorization Reason <span class="required">*</span></label><textarea name="reason" required placeholder="e.g., Medical emergency verified at gate post 11:00 AM"></textarea><span class="form-error">Reason is required for immutable audit trail.</span></div>
+                  <div class="form-field full"><label>Mandatory Authorization Reason <span class="required">*</span></label><textarea name="reason" required placeholder="e.g., Medical emergency verified at gate post 11:00 AM"></textarea><span class="form-error">Reason is required for the Audit Log.</span></div>
                 </div>
               </form>
             `,
               {
-                submitLabel: 'Save Correction & Notify Parent',
+                submitLabel: 'Save Correction',
                 onSubmit: async () => {
                   const f = document.getElementById('corr-form');
                   if (!validateForm(f)) return;
@@ -4110,13 +4110,13 @@ async function swConfirmDel(msg,run,label){
                   }], { onConflict: 'student_id,attendance_date' });
 
                   if (error) {
-                    if (btn) { btn.disabled = false; btn.textContent = 'Save Correction & Notify Parent'; }
+                    if (btn) { btn.disabled = false; btn.textContent = 'Save Correction'; }
                     notify(error.message, 'warning');
                     return;
                   }
 
                   closeModal();
-                  notify(`Updated ${st.name} to ${d.newStatus} · Audited & Parent WhatsApp queued!`);
+                  notify(`Updated ${st.name} to ${d.newStatus} · Saved in Audit Log.`);
                   await loadLiveSchoolData();
                 }
               }
@@ -4266,7 +4266,7 @@ async function swConfirmDel(msg,run,label){
             break;
           }
           case 'holiday-form': {
-            openModal('Add School Holiday', 'Attendance and automated WhatsApp alerts skip configured holidays', `
+            openModal('Add School Holiday', 'Shown in the school calendar of both apps', `
               <form id="hol-form" novalidate>
                 <div class="form-grid">
                   <div class="form-field"><label>Holiday Title <span class="required">*</span></label><input name="title" required></div>
