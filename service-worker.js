@@ -1,8 +1,8 @@
-/* SARASWATI service worker (v7) - made for slow internet.
+/* SARASWATI service worker (v8) - made for slow internet.
    - App pages: try the network for max 3 seconds, then use the saved copy (so the app opens fast on weak data).
    - Logo, icons and the supabase library: saved copy opens instantly, refreshed quietly in the background.
    - Supabase API calls (data) are never cached. */
-const CACHE = 'saraswati-shell-v7';
+const CACHE = 'saraswati-shell-v8';
 const SLOW_MS = 3000;
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com'];
 
@@ -65,8 +65,9 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'SARASWATI', body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(d.title || 'SARASWATI', {
-    body: d.body || '',
+  const ctWords = (v) => String(v || '').replace(/Saturday Test/g, 'Class Test').replace(/Saturday test/g, 'class test');
+  event.waitUntil(self.registration.showNotification(ctWords(d.title) || 'SARASWATI', {
+    body: ctWords(d.body),
     icon: 'icon-round-192.png',
     badge: 'badge-72.png',
     tag: d.tag || 'saraswati',

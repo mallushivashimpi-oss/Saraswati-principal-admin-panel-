@@ -410,7 +410,7 @@
     .cover-banner { margin-top: 8px; border-radius: 14px; padding: 9px 12px; font-size: 11px; line-height: 1.5; background: #fbefd5; color: #7a5410; font-weight: 600; }
     .repl-card { border-radius: 18px; padding: 13px 15px; background: var(--card); box-shadow: var(--raise-sm); display: flex; flex-direction: column; gap: 8px; }
     .repl-flag { border: 2px solid #e9b4b1; }
-    /* ---------- SATURDAY TESTS MODULE ---------- */
+    /* ---------- CLASS TESTS MODULE ---------- */
     .tx-ov { position: fixed; inset: 0; z-index: 70; background: var(--canvas); overflow: auto; display: flex; flex-direction: column; }
     .tx-ov[hidden], #tx-dlg[hidden] { display: none; }
     .tx-bar { position: sticky; top: 0; z-index: 3; background: var(--canvas); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -726,6 +726,13 @@ async function swConfirmDel(msg,run,label){
   return ok?(r||{error:{message:'Not done. Please try again.'}}):null;
 }
 </script>
+<style id="sw-0101b">
+/* My Profile: full screen */
+html body #mp-dlg.modal-backdrop{padding:0!important;place-items:stretch!important}
+html body #mp-dlg>.modal-card{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;box-sizing:border-box;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))!important}
+/* swipe-down line sits above the heading, not on it */
+@media (max-width:700px){html body .modal-backdrop .modal-head{padding-top:16px}}
+</style>
 </head>
 <body>
 <style>
@@ -828,7 +835,7 @@ async function swConfirmDel(msg,run,label){
         <div class="greet">
           <div id="greeting-line" class="greet-line">Good morning,</div>
           <h2 id="teacher-name-display" class="greet-name">Teacher</h2>
-          <p id="greeting-sub" class="greet-sub">Your class is waiting.</p>
+          <p id="greeting-sub" class="greet-sub"></p>
           <div id="cover-banner" class="cover-banner" hidden></div>
         </div>
 
@@ -1029,7 +1036,7 @@ async function swConfirmDel(msg,run,label){
         </div>
       </section>
 
-      <!-- TAB 3: SYLLABUS & SATURDAY TESTS -->
+      <!-- TAB 3: SYLLABUS & CLASS TESTS -->
       <section id="tab-academics" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
         <div class="panel">
           <div class="panel-head"><div>
@@ -1083,7 +1090,7 @@ async function swConfirmDel(msg,run,label){
         </div>
       </section>
 
-      <!-- TAB: SATURDAY TESTS -->
+      <!-- TAB: CLASS TESTS -->
       <section id="tab-tests" class="tab-panel" style="display:none;flex-direction:column;gap:14px">
         <div id="tests-tab-host" style="display:flex;flex-direction:column;gap:14px"></div>
       </section>
@@ -1592,6 +1599,8 @@ async function swConfirmDel(msg,run,label){
       let testList = [];
       let noticeList = [];
       let notifList = [];
+      const ctWords = v => String(v == null ? '' : v).replace(/SATURDAY TEST/g, 'CLASS TEST').replace(/Saturday Test/g, 'Class Test').replace(/Saturday test/g, 'class test');
+      const ctRows = rows => (rows || []).map(r => { const o = { ...r }; ['title', 'message', 'action', 'reason'].forEach(k => { if (typeof o[k] === 'string') o[k] = ctWords(o[k]); }); return o; });
       let hiddenNotifIds = new Set();
       const seenKey = () => 'sw_seen_notifs_' + (sessionUser && sessionUser.id);
       const loadSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (e) { return new Set(); } };
@@ -1841,7 +1850,7 @@ async function swConfirmDel(msg,run,label){
         document.getElementById('teacher-name-display').textContent = teacherName;
         document.getElementById('greeting-sub').textContent = cov
           ? `Covering ${classLabel} for ${cov.requester_name || 'a colleague'}.`
-          : (assignedClassName ? `Your class ${classLabel} is waiting.` : 'No class assigned yet.');
+          : (assignedClassName ? `Your class: ${classLabel}` : 'No class assigned yet.');
         document.getElementById('teacher-class-pill').textContent = classLabel;
         document.getElementById('kpi-class-sub').textContent = classLabel;
 
@@ -1861,7 +1870,7 @@ async function swConfirmDel(msg,run,label){
         if (cov) {
           bn.hidden = false;
           bn.textContent = `Replacement class: you are acting for ${cov.requester_name || 'your colleague'} until ${cov.to_date}. ` +
-            (cov.includes_saturday ? 'Duty: daily class + Saturday Test.' : 'Duty: daily class only (no Saturday Test).');
+            (cov.includes_saturday ? 'Duty: daily class + Class Test.' : 'Duty: daily class only (no Class Test).');
         } else { bn.hidden = true; bn.textContent = ''; }
       }
 
@@ -1954,7 +1963,7 @@ async function swConfirmDel(msg,run,label){
           });
 
           noticeList = ntcRes.data || [];
-          notifList = notifRes.data || [];
+          notifList = ctRows(notifRes.data);
           // Hide alerts for notices the Principal has since deleted (other alerts are kept).
           try {
             const { data: liveN, error: liveErr } = await sb.from('school_notices').select('id').eq('school_id', schoolId);
@@ -2050,6 +2059,22 @@ async function swConfirmDel(msg,run,label){
         document.getElementById('kpi-present').textContent = present;
         document.getElementById('kpi-absent').textContent = absent;
         document.getElementById('kpi-late').textContent = late;
+        updateGreetingLine();
+      }
+
+      // line under the teacher's name follows today's attendance
+      function updateGreetingLine() {
+        const el = document.getElementById('greeting-sub');
+        if (!el || !assignedClassName || currentCover()) return;
+        const cls = `${assignedClassName}${assignedSection ? ' - ' + assignedSection : ''}`;
+        const marks = activeStudents.map(s => attendanceByStudent[s.id]);
+        let text;
+        if (!marks.length) text = `${cls} has no students yet.`;
+        else if (marks.every(m => m && m.id)) text = `Today's attendance for ${cls} is submitted.`;
+        else if (!getAttendanceWindowState().canSubmit) text = 'Attendance time is over for today.';
+        else if (marks.every(m => m && m.status)) text = `All marked. Please submit attendance for ${cls}.`;
+        else text = `Please take attendance for ${cls}.`;
+        el.textContent = text;
       }
 
       function renderAttendanceView() {
@@ -2383,7 +2408,7 @@ async function swConfirmDel(msg,run,label){
         const lbl = r => `${r.class_name || ''}${r.section ? ' - ' + r.section : ''}`;
         host.innerHTML = incomingRepl.map(r => {
           const range = `${escapeHtml(r.from_date)}${r.to_date !== r.from_date ? ' → ' + escapeHtml(r.to_date) : ''}`;
-          const duty = r.includes_saturday ? 'Includes Saturday: daily class + Saturday Test duty.' : 'Weekdays only: daily class (attendance, academics), no Saturday Test.';
+          const duty = r.includes_saturday ? 'Includes Saturday: daily class + Class Test duty.' : 'Weekdays only: daily class (attendance, academics), no Class Test.';
           const head = `<div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="stu-name">${escapeHtml(r.requester_name || 'Teacher')} · ${escapeHtml(lbl(r))}</div>
             <div class="stu-meta">${range} · ${escapeHtml(r.leave_type || 'Leave')}</div><div class="stu-meta">${escapeHtml(duty)}</div></div>`;
           if (r.replacement_status === 'pending') return `<div class="repl-card">${head}<span class="badge warn">New</span></div>
@@ -2707,7 +2732,7 @@ async function swConfirmDel(msg,run,label){
       });
 
       // =====================================================================
-      // SYLLABUS PROGRESS & SATURDAY TESTS
+      // SYLLABUS PROGRESS & CLASS TESTS
       // =====================================================================
       document.getElementById('syllabus-update-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -2921,7 +2946,7 @@ async function swConfirmDel(msg,run,label){
       })();
 
 
-      /* ===== Saturday Test paper model, A4 renderer (canvas) and PDF writer ===== */
+      /* ===== Class Test paper model, A4 renderer (canvas) and PDF writer ===== */
       const PAGE_W = 1240, PAGE_H = 1754, PAGE_M = 90;           // A4 at 150 dpi
       const PAPER_FONT = '"Times New Roman","Noto Serif","Liberation Serif","Noto Serif Kannada",serif';
       const fmtMark = n => (Math.round(Number(n) * 100) / 100).toString();
@@ -2932,7 +2957,7 @@ async function swConfirmDel(msg,run,label){
           v: 1,
           schoolName: schoolName || 'SCHOOL NAME',
           subLine: '',
-          examTitle: 'SATURDAY TEST',
+          examTitle: 'CLASS TEST',
           className: test.class_name || '',
           section: test.section || '',
           subject: test.subject || '',
@@ -3104,7 +3129,7 @@ async function swConfirmDel(msg,run,label){
         const sname = String(schoolName || '').toUpperCase();
         while (ctx.measureText(sname).width > hw && fs > 28) { fs -= 2; k.font(fs, true); }
         ctx.fillText(sname, hcx, PAGE_M + 40);
-        k.font(32, true); ctx.fillText('SATURDAY TEST', hcx, PAGE_M + 90);
+        k.font(32, true); ctx.fillText('CLASS TEST', hcx, PAGE_M + 90);
         k.font(28, true); ctx.fillText(`CLASS: ${String(t.class_name).replace(/^class\s*/i, '').toUpperCase()} - ${t.section} | SUBJECT: ${String(t.subject).toUpperCase()}`, hcx, PAGE_M + 134);
         ctx.fillText(`MAXIMUM MARKS: ${fmtMark(t.max_marks || 0)}`, hcx, PAGE_M + 176); ctx.textAlign = 'left';
         ctx.strokeStyle = '#888'; ctx.lineWidth = 2; ctx.strokeRect(boxX, boxY, boxW, 300);
@@ -3123,7 +3148,7 @@ async function swConfirmDel(msg,run,label){
       function reportPages(rep) {
         const k = pageKit(); let ctx = k.ctx; const W = PAGE_W - PAGE_M * 2;
         ctx.textAlign = 'center'; k.font(46, true); ctx.fillText(String(rep.school || '').toUpperCase(), PAGE_W / 2, k.y + 30);
-        k.font(30, true); ctx.fillText('SATURDAY TEST — VALUATION REPORT', PAGE_W / 2, k.y + 78);
+        k.font(30, true); ctx.fillText('CLASS TEST — VALUATION REPORT', PAGE_W / 2, k.y + 78);
         k.font(26, false); ctx.fillText(`${rep.className}${rep.section ? ' - ' + rep.section : ''}  |  ${rep.subject}  |  Test date: ${rep.date}`, PAGE_W / 2, k.y + 118);
         ctx.textAlign = 'left'; k.y += 170;
         const cols = [['Roll', 90], ['Student', 330], ['Question Paper', 280], ['Total', 100], ['Obtained', 130], ['%', 90], ['Status', 130]];
@@ -3178,7 +3203,7 @@ async function swConfirmDel(msg,run,label){
 
 
       // =====================================================================
-      // SATURDAY TESTS MODULE  (tests tab, paper setter, PDF, valuation, archive, delete)
+      // CLASS TESTS MODULE  (tests tab, paper setter, PDF, valuation, archive, delete)
       // =====================================================================
       const $x = id => document.getElementById(id);
       const TX = { P: null, test: null, ro: false, V: null, tab: 'edit' };
@@ -3186,7 +3211,7 @@ async function swConfirmDel(msg,run,label){
         const cov = currentCover();
         return testList.filter(t => !t.deleted_at && (!cov || (cov.includes_saturday && t.test_date >= cov.from_date && t.test_date <= cov.to_date)));
       };
-      const txIsReal = t => !!(t.question_paper && !/^Draft Saturday test generated/.test(t.question_paper));
+      const txIsReal = t => !!(t.question_paper && !/^Draft (Saturday|class) test generated/.test(t.question_paper));
       const txPid = t => String(t.id).replace(/-/g, '').slice(0, 8).toUpperCase();
       const txTotal = t => Number((t.paper_json && t.paper_json.totalMarks) || t.max_marks || 0);
       const txFile = (t, what) => `${what}-${String(t.subject).replace(/[^A-Za-z0-9]+/g, '-')}-${String(t.class_name).replace(/[^A-Za-z0-9]+/g, '')}${t.section}-${t.test_date || 'nodate'}`;
@@ -3211,7 +3236,7 @@ async function swConfirmDel(msg,run,label){
       const txTick = () => new Promise(r => setTimeout(r, 15));
       function txPaperObj(t) {
         if (!t.paper_json) return null;
-        try { return typeof t.paper_json === 'string' ? JSON.parse(t.paper_json) : t.paper_json; } catch (e) { return null; }
+        try { const P = typeof t.paper_json === 'string' ? JSON.parse(t.paper_json) : JSON.parse(JSON.stringify(t.paper_json)); if (P && P.examTitle) P.examTitle = ctWords(P.examTitle); return P; } catch (e) { return null; }
       }
       function txQrFor(t, roll) {
         const subj = String(t.subject || '').replace(/\|/g, ' ');
@@ -3250,7 +3275,7 @@ async function swConfirmDel(msg,run,label){
         const host = $x('tests-tab-host'); if (!host) return;
         const today = getISTNow().dateStr, all = txLive(), cov = currentCover();
         if (cov && !cov.includes_saturday) {
-          host.innerHTML = `<div class="panel"><div class="panel-head"><div><h2 class="panel-title">Saturday Tests</h2></div></div><div class="empty-box">This replacement covers weekdays only. Saturday Test duty stays with ${escapeHtml(cov.requester_name || 'the class teacher')}.</div></div>`;
+          host.innerHTML = `<div class="panel"><div class="panel-head"><div><h2 class="panel-title">Class Tests</h2></div></div><div class="empty-box">This replacement covers weekdays only. Class Test duty stays with ${escapeHtml(cov.requester_name || 'the class teacher')}.</div></div>`;
           return;
         }
         const upcoming = all.filter(t => !t.test_date || t.test_date >= today).sort((a, b) => String(a.test_date).localeCompare(String(b.test_date)));
@@ -3259,9 +3284,9 @@ async function swConfirmDel(msg,run,label){
         const sel = TX.archDate || '';
         const shown = sel ? past.filter(t => t.test_date === sel) : [];
         host.innerHTML = `
-          <div class="panel"><div class="panel-head"><div><h2 class="panel-title">Saturday Tests</h2><p class="panel-sub">Today &amp; upcoming tests of your class</p></div>
-            <button type="button" class="btn small primary" data-tx="new">＋ New Test</button></div>
-            <div class="item-stack">${upcoming.length ? upcoming.map(txCard).join('') : '<div class="empty-box">No upcoming Saturday test. Tap “New Test” to create one.</div>'}</div></div>
+          <div class="panel"><div class="panel-head"><div><h2 class="panel-title">Class Tests</h2><p class="panel-sub">Today &amp; upcoming tests of your class</p></div>
+            <button type="button" class="btn small primary" data-tx="new">＋ Create Question Paper</button></div>
+            <div class="item-stack">${upcoming.length ? upcoming.map(txCard).join('') : '<div class="empty-box">No upcoming class test. Tap “Create Question Paper” to start.</div>'}</div></div>
           <div class="panel"><div class="panel-head"><div><h2 class="panel-title">Test Archive</h2><p class="panel-sub">Tests whose date is over are kept here. Pick a date to open the paper.</p></div></div>
             <div class="field" style="margin-bottom:10px"><label for="tx-arch-date">Test date</label><input id="tx-arch-date" type="date" value="${escapeHtml(sel)}" max="${escapeHtml(today)}"></div>
             ${dates.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${dates.slice(0, 12).map(d => `<button type="button" class="btn small ${d === sel ? 'primary' : ''}" data-tx="arch" data-id="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}</div>` : ''}
@@ -3283,8 +3308,8 @@ async function swConfirmDel(msg,run,label){
 
       function txNewDialog() {
         if (!assignedClassName) { showToast('No class is assigned to you yet.', 'warn'); return; }
-        txDialog(`<div class="modal-head"><h2 class="modal-title">New Saturday Test</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
-          <p style="margin:0;font-size:12px;color:var(--muted)">Class ${escapeHtml(assignedClassName)} - ${escapeHtml(assignedSection)}</p>
+        txDialog(`<div class="modal-head"><h2 class="modal-title">Create Question Paper</h2><button type="button" class="btn small" onclick="txDlgClose()">✕</button></div>
+          <p style="margin:0;font-size:12px;color:var(--muted)">${escapeHtml(assignedClassName)} - ${escapeHtml(assignedSection)}</p>
           <div class="field"><label>Subject *</label><input id="txn-sub" maxlength="80" placeholder="e.g. Mathematics"></div>
           <div class="field"><label>Test date *</label><input id="txn-date" type="date" value="${txNextSaturday()}"></div>
           <div class="field"><label>Chapters / pages</label><input id="txn-ch" maxlength="200" placeholder="e.g. Ch 4 to Ch 6"></div>
@@ -3296,7 +3321,7 @@ async function swConfirmDel(msg,run,label){
           if (!date) { $x('txn-err').textContent = 'Choose the date.'; return; }
           $x('txn-ok').disabled = true;
           const { data, error } = await sb.rpc('create_saturday_test', { p_subject: sub, p_date: date, p_chapters: ch, p_class: assignedClassName, p_section: assignedSection });
-          if (error) { $x('txn-ok').disabled = false; $x('txn-err').textContent = error.message; return; }
+          if (error) { $x('txn-ok').disabled = false; $x('txn-err').textContent = ctWords(error.message); return; }
           txDlgClose(); await syncTeacherPortalData();
           const t = testList.find(x => String(x.id) === String(data));
           if (t) openSetter(t, false); else showToast('Test created.');
@@ -3313,7 +3338,7 @@ async function swConfirmDel(msg,run,label){
           $x('txd-err').textContent = '';
           let error = null;
           await eatDelete(btn, async () => { ({ error } = await sb.rpc('delete_saturday_test', { p_test_id: t.id })); if (error) throw error; });
-          if (error) { $x('txd-err').textContent = error.message; return; }
+          if (error) { $x('txd-err').textContent = ctWords(error.message); return; }
           try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           txDlgClose(); showToast('Test deleted. Principal has been notified.'); await syncTeacherPortalData();
         };
@@ -3325,7 +3350,7 @@ async function swConfirmDel(msg,run,label){
       function openSetter(t, ro) {
         TX.test = t; TX.ro = !!ro; TX.tab = 'edit';
         let P = txPaperObj(t);
-        if (!ro) { try { const d = localStorage.getItem('sat_draft_' + t.id); if (d) P = JSON.parse(d); } catch (e) { } }
+        if (!ro) { try { const d = localStorage.getItem('sat_draft_' + t.id); if (d) { P = JSON.parse(d); if (P && P.examTitle) P.examTitle = ctWords(P.examTitle); } } catch (e) { } }
         if (!P && ro && txIsReal(t)) { TX.P = null; return renderSetter(); }
         if (!P) { P = defaultPaper(t, schoolRow?.name); P.sections = P.sections.filter(x => x.key === 'A' || x.key === 'B'); }
         P.className = t.class_name; P.section = t.section; P.date = t.test_date || P.date; P.subject = t.subject;
@@ -3335,7 +3360,7 @@ async function swConfirmDel(msg,run,label){
         const t = TX.test, P = TX.P, ro = TX.ro, keepY = ($x('tx-set') || {}).scrollTop || 0;
         const dis = ro ? 'disabled' : '';
         let body;
-        if (!P) body = `<div class="tx-card"><h3>Paper</h3><pre style="white-space:pre-wrap;font:13px/1.6 Georgia,serif;margin:0">${escapeHtml(t.question_paper || '')}</pre></div>`;
+        if (!P) body = `<div class="tx-card"><h3>Paper</h3><pre style="white-space:pre-wrap;font:13px/1.6 Georgia,serif;margin:0">${escapeHtml(ctWords(t.question_paper || ''))}</pre></div>`;
         else if (TX.tab === 'preview') body = '<div class="tx-prev" id="tx-prev"><div class="empty-box">Preparing preview…</div></div>';
         else {
           const f = (label, key, ph = '') => `<div class="field"><label>${label}</label><input data-p="${key}" value="${escapeHtml(P[key] || '')}" placeholder="${ph}" ${dis}></div>`;
@@ -3422,7 +3447,7 @@ async function swConfirmDel(msg,run,label){
           P.totalMarks = paperTotal(P); b.disabled = true; b.textContent = 'Submitting…';
           const { error } = await sb.rpc('submit_saturday_test', { p_test_id: TX.test.id, p_paper: paperToText(P), p_paper_json: P });
           b.disabled = false; b.textContent = 'Submit to Principal';
-          if (error) { showToast('Could not submit: ' + error.message, 'error'); return; }
+          if (error) { showToast('Could not submit: ' + ctWords(error.message), 'error'); return; }
           try { window.SwPush && SwPush.notify(sb, { event: 'inbox_push' }); } catch (e) {}
           try { localStorage.removeItem('sat_draft_' + TX.test.id); } catch (e2) { }
           txClose('tx-set'); showToast('Paper submitted to the Principal.'); await syncTeacherPortalData(); return;
@@ -3435,7 +3460,7 @@ async function swConfirmDel(msg,run,label){
         const P = txPaperObj(t), roll = student ? student.roll_no : '-';
         const qr = txQrFor(t, roll), o = { qr, paperId: txPid(t), student: student ? { name: student.full_name, roll: student.roll_no } : null };
         if (P) { P.date = t.test_date || P.date; return paperPages(P, o); }
-        return textPaperPages(t, schoolRow?.name, t.question_paper || '', o);
+        return textPaperPages(t, schoolRow?.name, ctWords(t.question_paper || ''), o);
       }
       function txPrintDialog(t) {
         if (!t.principal_approved) { showToast('Printing is allowed only after Principal approval.', 'warn'); return; }
@@ -3462,7 +3487,7 @@ async function swConfirmDel(msg,run,label){
               blob = canvasesToPdf(all);
             }
             txPdfResult(blob, txFile(t, mode === 'blank' ? 'Paper' : 'Papers-per-student') + '.pdf',
-              `Saturday Test paper — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`);
+              `Class Test paper — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`);
           } catch (err) { $x('txp-ok').disabled = false; st.textContent = ''; showToast('Could not create PDF: ' + err.message, 'error'); }
         };
       }
@@ -3569,7 +3594,7 @@ async function swConfirmDel(msg,run,label){
       function txHandleScan(raw) {
         const V = TX.V, now = Date.now(); if (raw === V.lastRaw && now - V.lastAt < 3000) return; V.lastRaw = raw; V.lastAt = now;
         const p = String(raw).split('|');
-        if (p[0] !== 'S1') return showToast('This is not a Saturday test QR code.', 'warn');
+        if (p[0] !== 'S1') return showToast('This is not a class test QR code.', 'warn');
         if (p[1] !== V.t.id) return showToast('This paper belongs to a different test.', 'warn');
         if (p[2] === '-') return showToast('This is a blank copy. Type the roll number instead.', 'warn');
         txByRoll(p[2]);
@@ -3607,7 +3632,7 @@ async function swConfirmDel(msg,run,label){
         if (a === 'tag') { V.tag = b.dataset.v; V.manual = true; return txValUpdate(); }
         if (a === 'wa') {
           const s = activeStudents.find(x => String(x.id) === b.dataset.id), r = V.results[s.id]; if (!consentOk(s)) { showToast('Parent consent is pending. Ask the Principal to record it.', 'warn'); return; } let ph = String(s.parent_phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
-          const msg = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${V.t.subject} Saturday Test dated ${V.t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
+          const msg = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${V.t.subject} Class Test dated ${V.t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
           window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank'); return;
         }
         if (a === 'wapdf') {
@@ -3616,13 +3641,13 @@ async function swConfirmDel(msg,run,label){
           const t = V.t;
           let blob;
           try {
-            const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Saturday Test`, total: txTotal(t),
+            const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Class Test`, total: txTotal(t),
               rows: [{ roll: s.roll_no, name: s.full_name, obtained: r.marks_obtained, pct: Number(r.percentage), tag: r.tag }] };
             blob = canvasesToPdf(reportPages(rep), 0.75);
           } catch (err) { showToast('Could not make the PDF: ' + (err.message || err), 'error'); return; }
           const name = txFile(t, 'Report-' + s.roll_no) + '.pdf';
           const file = new File([blob], name, { type: 'application/pdf' });
-          const caption = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${t.subject} Saturday Test dated ${t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
+          const caption = `Dear Parent, ${s.full_name} (Roll ${s.roll_no}) scored ${fmtMark(r.marks_obtained)}/${fmtMark(r.max_marks)} (${Math.round(r.percentage * 10) / 10}%) in the ${t.subject} Class Test dated ${t.test_date || ''}. Result: ${r.tag}. — ${schoolRow?.name || 'School'}`;
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ files: [file], text: caption }); showToast('Choose WhatsApp, then ' + (s.parent_name || "the parent") + "'s chat."); }
             catch (err) { if (err && err.name !== 'AbortError') showToast('Could not open the share menu. Use the download button.', 'warn'); }
@@ -3646,14 +3671,14 @@ async function swConfirmDel(msg,run,label){
         const pend = st.filter(s => V.results[s.id] && !V.results[s.id].sent_at), notDone = st.filter(s => !V.results[s.id]);
         if (!pend.length) return showToast('No completed students to send.', 'warn');
         try {
-          const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Saturday Test`, total: txTotal(t),
+          const rep = { school: schoolRow?.name || '', className: t.class_name, section: t.section, subject: t.subject, date: t.test_date || '', paperName: `${t.subject} Class Test`, total: txTotal(t),
             rows: pend.map(s => { const r = V.results[s.id]; return { roll: s.roll_no, name: s.full_name, obtained: r.marks_obtained, pct: Number(r.percentage), tag: r.tag }; }) };
           const blob = canvasesToPdf(reportPages(rep), 0.9);
           const { error } = await sb.rpc('mark_results_sent', { p_test_id: t.id, p_student_ids: pend.map(s => s.id) });
           if (error) throw error;
           await txLoadResults(); renderVal();
           const warn = notDone.length ? `<div class="tx-card" style="background:#fbefd5"><h3>${notDone.length} student(s) still Not Done</h3>${notDone.map(s => `<div class="tx-row"><span style="flex:1;font-size:13px">${escapeHtml(s.roll_no)}. ${escapeHtml(s.full_name)}</span><button type="button" class="btn small" data-nd="${escapeHtml(s.id)}">Enter marks</button></div>`).join('')}<div class="stu-meta">They stay on your screen. Finish them and press Send again.</div></div>` : '';
-          txPdfResult(blob, txFile(t, 'Valuation-Report') + '.pdf', `Saturday Test valuation — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`, warn, () => {
+          txPdfResult(blob, txFile(t, 'Valuation-Report') + '.pdf', `Class Test valuation — ${t.subject}, Class ${t.class_name}-${t.section}, ${t.test_date || ''} (${schoolRow?.name || ''})`, warn, () => {
             document.querySelectorAll('[data-nd]').forEach(x => x.onclick = () => { txDlgClose(); const s = activeStudents.find(y => String(y.id) === x.dataset.nd); if (s) txSelect(s); });
           });
         } catch (err) { showToast('Could not send: ' + (err.message || err), 'error'); }
@@ -3813,7 +3838,7 @@ async function swConfirmDel(msg,run,label){
             try {
               const { data: fresh } = await sb.from('user_notifications').select('*').eq('user_id', sessionUser.id).order('created_at', { ascending: false }).limit(25);
               if (Array.isArray(fresh)) {
-                notifList = fresh.filter(x => !hiddenNotifIds.has(String(x.id)));
+                notifList = ctRows(fresh).filter(x => !hiddenNotifIds.has(String(x.id)));
                 const nv = document.getElementById('tab-notices');
                 if (nv && nv.style.display !== 'none' && nv.style.display !== '') renderNoticesView(); else paintBell();
               }

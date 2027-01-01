@@ -1022,7 +1022,7 @@ async function swConfirmDel(msg,run,label){
         ['PEOPLE & ACADEMICS', [
           ['Students', 'students', '♧'],
           ['Classes & Sections', 'classes', '▤'],
-          ['Saturday Tests', 'tests', '◈']
+          ['Class Tests', 'tests', '◈']
         ]],
         ['DAILY OPERATIONS', [
           ['Teacher Leave Requests', 'leaves', '◷'],
@@ -1387,8 +1387,8 @@ async function swConfirmDel(msg,run,label){
           db.syllabus = sylRes.data || [];
           db.tests = (tstRes.data || []).filter(x => !x.deleted_at);
           db.waRecords = waRes.data || [];
-          db.audit = auditRes.data || [];
-          db.notifications = notifRes.data || [];
+          db.audit = ctRows(auditRes.data);
+          db.notifications = ctRows(notifRes.data);
 
           db.students = (stuRes.data || []).map((row, idx) => ({
             id: row.id,
@@ -1503,7 +1503,7 @@ async function swConfirmDel(msg,run,label){
         attendance: ['Morning Attendance (8:30–11:00 AM)', 'Inspect live or historical class attendance (Monday–Sunday) and perform audited post-11:00 AM corrections.'],
         leaves: ['Teacher Leave Management', 'Review live teacher leave applications, approve replacement coverage, and finalize decisions.'],
         notices: ['Holidays & Notices', 'Manage the academic holiday calendar and publish live class-targeted school notices.'],
-        tests: ['Saturday Test Management', 'Review teacher-submitted Saturday question papers and approve tests for QR grading.'],
+        tests: ['Class Test Management', 'Review teacher-submitted class test question papers and approve tests for QR grading.'],
         whatsapp: ['Parent WhatsApp Monitor', 'Monitor versioned, idempotent Present alerts, 11:00 AM Absent alerts, and Principal corrections.'],
         devices: ['Devices & Logins', 'Approve new phones for logins. Each account can use 2 phones.'],
         privacy: ['Privacy & Data', 'Privacy Notice, parent consent and data requests (DPDP Act 2023).'],
@@ -1558,7 +1558,7 @@ async function swConfirmDel(msg,run,label){
           attendance: `<button class="btn ${win.canPrincipalEdit ? 'primary' : ''}" data-action="attendance-correction" ${!win.canPrincipalEdit ? 'disabled title="Principal edit unlocks after 11:00 AM IST"' : ''}>✎ &nbsp;Authorized Correction</button>`,
           leaves: `<button class="btn primary" data-action="leave-form">＋ &nbsp;Log Leave Application</button>`,
           notices: `<button class="btn" data-action="holiday-form">＋ &nbsp;Add Holiday</button><button class="btn primary" data-action="notice-form">＋ &nbsp;Publish Notice</button>`,
-          tests: `<button class="btn primary" data-action="test-form">＋ &nbsp;Create Saturday Test</button>`
+          tests: `<button class="btn primary" data-action="test-form">＋ &nbsp;Create Question Paper</button>`
         }[route] || '';
 
         document.getElementById('app').innerHTML = `
@@ -1640,6 +1640,9 @@ async function swConfirmDel(msg,run,label){
           <div class="stat-foot"><span class="${esc(tone)}">${esc(note)}</span></div>
         </div>`;
       }
+
+      const ctWords = v => String(v == null ? '' : v).replace(/SATURDAY TEST/g, 'CLASS TEST').replace(/Saturday Test/g, 'Class Test').replace(/Saturday test/g, 'class test');
+      const ctRows = rows => (rows || []).map(r => { const o = { ...r }; ['title', 'message', 'action', 'reason'].forEach(k => { if (typeof o[k] === 'string') o[k] = ctWords(o[k]); }); return o; });
 
       function dashboardPage() {
         const ist = getISTDateParts();
@@ -1919,7 +1922,7 @@ async function swConfirmDel(msg,run,label){
             <table class="data-table" style="min-width:0"><thead><tr><th>What we keep</th><th>Why</th></tr></thead><tbody>
               <tr><td>Student name, admission number, roll number, class and section</td><td>To run the class register and identify your child</td></tr>
               <tr><td>Daily attendance</td><td>To record presence and tell parents about absence</td></tr>
-              <tr><td>Saturday test marks</td><td>Academic tracking and sharing results with parents</td></tr>
+              <tr><td>Class test marks</td><td>Academic tracking and sharing results with parents</td></tr>
               <tr><td>Parent name and parent WhatsApp number</td><td>To send attendance alerts and test results, only after your consent</td></tr>
             </tbody></table>
             <p style="margin:10px 0 4px"><strong>What we do not do:</strong> no advertising, no selling of data, no tracking of your child's behaviour, no profiling, and no third-party analytics.</p>
@@ -2471,7 +2474,7 @@ async function swConfirmDel(msg,run,label){
                 <span class="tm-main"><span class="tm-name">${esc(t.class_name)} - ${esc(t.section)} • ${esc(t.subject)}</span><span class="tm-sub">${esc(fmtDateWithDay(t.test_date))}</span></span>
                 ${statusPill(t.principal_approved ? 'Approved' : (t.status_label === 'Rejected' ? 'Rejected' : 'Pending Approval'))}
                 <span class="tm-chev" aria-hidden="true">›</span>
-              </button>`).join('') : '<div class="empty-state">No Saturday tests created yet.</div>'}
+              </button>`).join('') : '<div class="empty-state">No class tests created yet.</div>'}
           </div>
         `;
       }
@@ -2589,9 +2592,9 @@ async function swConfirmDel(msg,run,label){
             cols: [['Class', 140], ['Class teacher', 220], ['Submitted by', 220], ['Time', 90], ['Present', 90], ['Absent', 90], ['Status', 170]],
             rows: L.map(x => [x.className, x.assignedTeacher, x.submittedBy, x.submittedAt, x.present, x.absent, x.status]) });
         }
-        if (label === 'Student Performance & Saturday Test Report') {
+        if (label === 'Student Performance & Class Test Report') {
           const tsel = db.tests.filter(t => { const x = String(t.test_date || '').slice(0, 10); return (!opts.from || x >= opts.from) && (!opts.to || x <= opts.to); });
-          return reportToPdf({ title: label, subtitle: 'Saturday tests' + (opts.from || opts.to ? ' (' + (opts.from ? dShort(opts.from) : 'start') + ' to ' + (opts.to ? dShort(opts.to) : 'today') + ')' : ' (all dates)'),
+          return reportToPdf({ title: label, subtitle: 'Class tests' + (opts.from || opts.to ? ' (' + (opts.from ? dShort(opts.from) : 'start') + ' to ' + (opts.to ? dShort(opts.to) : 'today') + ')' : ' (all dates)'),
             summary: [`Tests: ${tsel.length}   Approved: ${tsel.filter(t => t.principal_approved).length}`],
             cols: [['Class', 160], ['Subject', 220], ['Test date', 170], ['Max marks', 120], ['Status', 220]],
             rows: tsel.slice().sort((a, b) => String(b.test_date).localeCompare(String(a.test_date))).map(t => [`${t.class_name} - ${t.section}`, t.subject, dShort(t.test_date), t.max_marks ?? '—', t.principal_approved ? 'Approved' : t.teacher_reviewed ? 'Needs approval' : 'Teacher review']) });
@@ -2636,13 +2639,13 @@ async function swConfirmDel(msg,run,label){
         const todayNote = '<div style="font-size:11px;color:#626a61;font-weight:600;margin:0 0 10px">Date: today only</div>';
         const ctl = {
           'Student Attendance Report': dIn('date') + cIn, 'Class-wise Attendance Report': dIn('date'), 'Teacher Attendance Report': todayNote,
-          'Student Performance & Saturday Test Report': rIn, 'Teacher Leave & Replacement Report': rIn, 'Monthly School Activity Summary': mIn
+          'Student Performance & Class Test Report': rIn, 'Teacher Leave & Replacement Report': rIn, 'Monthly School Activity Summary': mIn
         };
         const reportTypes = [
           { title: 'Student Attendance Report', desc: 'Daily and monthly student presence percentages across active enrollment.', metric: `${attRate} Present (${fmtDateShort(db.attendanceViewDate)})` },
           { title: 'Teacher Attendance Report', desc: 'Morning duty status and leave ratio for all teaching staff.', metric: `${db.teachers.length} Live Faculty Records` },
           { title: 'Class-wise Attendance Report', desc: 'Section-by-section comparison including replacement teacher submissions.', metric: `${db.classes.length} Sections Configured` },
-          { title: 'Student Performance & Saturday Test Report', desc: 'Weekly QR-graded test records and approval workflow.', metric: `${db.tests.length} Saturday Tests` },
+          { title: 'Student Performance & Class Test Report', desc: 'Weekly QR-graded test records and approval workflow.', metric: `${db.tests.length} Class Tests` },
           { title: 'Teacher Leave & Replacement Report', desc: 'Short sick leaves vs longer leaves and replacement coverage logs.', metric: `${db.teacherLeaves.length} Live Leave Records` },
           { title: 'Monthly School Activity Summary', desc: 'Combined summary of notices published and live roster.', metric: `${db.school.name}` }
         ];
@@ -2857,7 +2860,7 @@ async function swConfirmDel(msg,run,label){
         try {
           const { data, error } = await sb.from('user_notifications').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50);
           if (error || !data) return;
-          db.notifications = data;
+          db.notifications = ctRows(data);
           const n = data.filter(x => !x.is_read).length;
           const label = n > 99 ? '99+' : String(n);
           setAppBadgeCount(n);
@@ -4399,7 +4402,7 @@ async function swConfirmDel(msg,run,label){
 
           case 'test-form': {
             const ist = getISTDateParts();
-            openModal('Create Saturday Test', 'Write the paper yourself to publish now, or leave it empty for the class teacher to prepare.', `
+            openModal('Create Question Paper', 'Write the paper yourself to publish now, or leave it empty for the class teacher to prepare.', `
               <form id="tst-form" novalidate>
                 <div class="form-grid">
                   <div class="form-field"><label>Test Date <span class="required">*</span></label><input type="date" name="date" value="${esc(ist.dateStr)}" required></div>
@@ -4431,15 +4434,15 @@ async function swConfirmDel(msg,run,label){
                   teacher_reviewed: false,
                   principal_approved: !!paper,
                   status_label: paper ? 'Approved & Published' : 'Awaiting Teacher',
-                  question_paper: paper || (String(d.chapters || '').trim() ? `Draft Saturday test generated for ${String(d.chapters).trim()}.` : `Draft Saturday test for ${cn}-${sc} ${d.subject.trim()}.`)
+                  question_paper: paper || (String(d.chapters || '').trim() ? `Draft class test generated for ${String(d.chapters).trim()}.` : `Draft class test for ${cn}-${sc} ${d.subject.trim()}.`)
                 };
                 if (clsTeacher) row.teacher_id = clsTeacher.id;
                 let ins = await sb.from('saturday_tests').insert([row]);
                 if (ins.error && /teacher_id/i.test(ins.error.message || '')) { delete row.teacher_id; ins = await sb.from('saturday_tests').insert([row]); }
                 if (ins.error) { notify('Test save failed: ' + ins.error.message, 'warning'); return; }
-                await logSchoolAudit(paper ? 'Published Saturday test (Principal paper)' : 'Created Saturday test draft', 'saturday_tests', d.date, null, { class: cn, section: sc, subject: row.subject }, `${cn}-${sc} ${row.subject}`);
+                await logSchoolAudit(paper ? 'Published class test (Principal paper)' : 'Created class test draft', 'saturday_tests', d.date, null, { class: cn, section: sc, subject: row.subject }, `${cn}-${sc} ${row.subject}`);
                 closeModal();
-                notify(paper ? 'Saturday test published.' : 'Saturday test created; the class teacher will prepare the paper.');
+                notify(paper ? 'Class test published.' : 'Class test created; the class teacher will prepare the paper.');
                 await loadLiveSchoolData();
               }
             });
@@ -4454,7 +4457,7 @@ async function swConfirmDel(msg,run,label){
                 <div><div class="kv-label">Principal Approval</div><div class="kv-value">${esc(t.principal_approved ? 'Approved & Published' : 'Pending')}</div></div>
               </div>
               <div class="section-title">Question Paper Preview</div>
-              <div class="paper-box" style="white-space:pre-wrap">${esc(t.question_paper || '')}</div>
+              <div class="paper-box" style="white-space:pre-wrap">${esc(ctWords(t.question_paper || ''))}</div>
             `, {
               submitLabel: !t.principal_approved ? 'Approve & Publish Test' : '',
               onSubmit: async () => {
@@ -4466,14 +4469,14 @@ async function swConfirmDel(msg,run,label){
                     targetUserId: tch.user_id,
                     moduleKey: 'tests',
                     eventKey: `test_app:${t.id}:${tch.user_id}`,
-                    title: `Saturday Test Approved (${t.class_name}-${t.section})`,
-                    message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
+                    title: `Class Test Approved (${t.class_name}-${t.section})`,
+                    message: `Principal approved your ${t.subject} class test. You can print the question paper now.`
                   });
                 }
                 try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'approved' }); } catch (e) {}
-                await logSchoolAudit('Approved Saturday test paper', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
+                await logSchoolAudit('Approved class test paper', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
-                notify('Saturday test approved.');
+                notify('Class test approved.');
                 await loadLiveSchoolData();
               }
             });
@@ -4500,12 +4503,12 @@ async function swConfirmDel(msg,run,label){
                     targetUserId: tch.user_id,
                     moduleKey: 'tests',
                     eventKey: `test_rej:${t.id}:${Date.now()}`,
-                    title: `Saturday Test Rejected (${t.class_name}-${t.section})`,
-                    message: `Principal rejected your ${t.subject} Saturday test. Reason: ${reason}`
+                    title: `Class Test Rejected (${t.class_name}-${t.section})`,
+                    message: `Principal rejected your ${t.subject} class test. Reason: ${reason}`
                   });
                 }
                 try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'rejected', reason }); } catch (e) {}
-                await logSchoolAudit('Rejected Saturday test', 'saturday_tests', t.id, null, { reason }, `${t.class_name}-${t.section} ${t.subject}`);
+                await logSchoolAudit('Rejected class test', 'saturday_tests', t.id, null, { reason }, `${t.class_name}-${t.section} ${t.subject}`);
                 closeModal();
                 notify('Test rejected.');
                 await loadLiveSchoolData();
@@ -4516,7 +4519,7 @@ async function swConfirmDel(msg,run,label){
           case 'approve-test': {
             const t = db.tests.find(x => x.id === actEl.dataset.id);
             if (!t) return;
-            if (!t.question_paper || /^Draft Saturday test generated/.test(t.question_paper)) {
+            if (!t.question_paper || /^Draft (Saturday|class) test generated/.test(t.question_paper)) {
               notify('No questions have been written for this test yet.', 'warning');
               return;
             }
@@ -4528,13 +4531,13 @@ async function swConfirmDel(msg,run,label){
                 targetUserId: tch.user_id,
                 moduleKey: 'tests',
                 eventKey: `test_app:${t.id}:${tch.user_id}`,
-                title: `Saturday Test Approved (${t.class_name}-${t.section})`,
-                message: `Principal approved your ${t.subject} Saturday test. You can print the question paper now.`
+                title: `Class Test Approved (${t.class_name}-${t.section})`,
+                message: `Principal approved your ${t.subject} class test. You can print the question paper now.`
               });
             }
             try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'approved' }); } catch (e) {}
-            await logSchoolAudit('Approved Saturday test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
-            notify('Saturday test approved.');
+            await logSchoolAudit('Approved class test', 'saturday_tests', t.id, null, { approved: true }, `${t.class_name}-${t.section} ${t.subject}`);
+            notify('Class test approved.');
             await loadLiveSchoolData();
             break;
           }
@@ -4552,14 +4555,14 @@ async function swConfirmDel(msg,run,label){
                 targetUserId: tch2.user_id,
                 moduleKey: 'tests',
                 eventKey: `test_pdel:${t.id}:${Date.now()}`,
-                title: `Saturday Test Deleted (${t.class_name}-${t.section})`,
-                message: `Principal deleted the ${t.subject} Saturday test dated ${t.test_date || '-'}.`
+                title: `Class Test Deleted (${t.class_name}-${t.section})`,
+                message: `Principal deleted the ${t.subject} class test dated ${t.test_date || '-'}.`
               });
             }
             try { window.SwPush && SwPush.notify(sb, { event: 'test_decided', id: t.id, action: 'deleted' }); } catch (e) {}
-            await logSchoolAudit('Deleted Saturday test', 'saturday_tests', t.id, null, { deleted: true }, `${t.class_name}-${t.section} ${t.subject}`);
+            await logSchoolAudit('Deleted class test', 'saturday_tests', t.id, null, { deleted: true }, `${t.class_name}-${t.section} ${t.subject}`);
             detailId = '';
-            notify('Saturday test deleted.');
+            notify('Class test deleted.');
             await loadLiveSchoolData();
             break;
           }
