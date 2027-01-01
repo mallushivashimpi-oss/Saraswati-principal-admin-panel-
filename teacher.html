@@ -2470,10 +2470,10 @@ html body #mp-dlg>.modal-card,html body #tp-dlg>.modal-card{width:100%!important
       });
 
       // ---- Top Students of last month: score = (attendance % + class test %) / 2 ----
-      function tpMonth() {
+      function tpMonth(back = 1) {
         const [y, m] = getISTNow().dateStr.split('-').map(Number);
-        const d = new Date(Date.UTC(y, m - 2, 1)), key = d.toISOString().slice(0, 7);
-        return { key, from: key + '-01', to: new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10), name: d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }) };
+        const d = new Date(Date.UTC(y, m - 1 - back, 1)), key = d.toISOString().slice(0, 7);
+        return { key, from: key + '-01', to: new Date(Date.UTC(y, m - back, 0)).toISOString().slice(0, 10), name: d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }) };
       }
       const tpClass = () => `${assignedClassName}${assignedSection ? ' - ' + assignedSection : ''}`;
       async function tpAllRows(build) {
@@ -2485,8 +2485,8 @@ html body #mp-dlg>.modal-card,html body #tp-dlg>.modal-card{width:100%!important
           if (!data || data.length < 1000) return out;
         }
       }
-      async function tpList() {
-        const mo = tpMonth(), schoolId = teacherRow && teacherRow.school_id;
+      async function tpList(mo = tpMonth()) {
+        const schoolId = teacherRow && teacherRow.school_id;
         if (!schoolId || !assignedClassName || !activeStudents.length) return [];
         const ids = activeStudents.map(s => s.id);
         const testIds = testList.filter(t => !t.deleted_at && String(t.test_date || '') >= mo.from && String(t.test_date || '') <= mo.to).map(t => t.id);
@@ -2528,11 +2528,22 @@ html body #mp-dlg>.modal-card,html body #tp-dlg>.modal-card{width:100%!important
         let el = document.getElementById('tp-dlg');
         if (!el) { el = document.createElement('div'); el.id = 'tp-dlg'; el.className = 'modal-backdrop'; document.body.appendChild(el); }
         el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;background:rgba(10,14,30,.55)';
-        const show = body => { el.innerHTML = `<div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="font-size:18px">Top Students</strong><button type="button" class="icon-btn" id="tp-close" data-close style="width:34px;height:34px">\u00d7</button></div><div style="font-size:13px;color:var(--muted);margin-bottom:10px">${escapeHtml(tpMonth().name)} · ${escapeHtml(tpClass())}<br>Score = half attendance + half class tests</div>${body}</div>`; el.querySelector('#tp-close').onclick = () => el.remove(); };
+        let back = 1; // 1 = last month
+        const show = body => {
+          const arrow = (id, txt, label, off) => `<button type="button" class="btn small" id="${id}" aria-label="${label}" ${off ? 'disabled style="opacity:.35;min-width:48px"' : 'style="min-width:48px"'}>${txt}</button>`;
+          el.innerHTML = `<div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong style="font-size:18px">Top Students</strong><button type="button" class="icon-btn" id="tp-close" data-close style="width:34px;height:34px">\u00d7</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">${arrow('tp-prev', '\u2039', 'Previous month', back >= 12)}<b style="font-size:15px">${escapeHtml(tpMonth(back).name)}</b>${arrow('tp-next', '\u203a', 'Next month', back <= 1)}</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:10px;text-align:center">${escapeHtml(tpClass())} · Score = half attendance + half class tests</div>${body}</div>`;
+          el.querySelector('#tp-close').onclick = () => el.remove();
+          el.querySelector('#tp-prev').onclick = () => { back++; load(); };
+          el.querySelector('#tp-next').onclick = () => { back--; load(); };
+        };
+        const load = async () => {
+        const asked = back, mo = tpMonth(back);
         show('<div class="empty-box">Loading...</div>');
         let rows;
-        try { rows = await tpList(); } catch (e) { if (el.isConnected) show('<div class="empty-box">Could not load. Check your internet.</div>'); return; }
-        if (!el.isConnected) return;
+        try { rows = await tpList(mo); } catch (e) { if (el.isConnected && asked === back) show('<div class="empty-box">Could not load. Check your internet.</div>'); return; }
+        if (!el.isConnected || asked !== back) return;
         const medal = ['\uD83E\uDD47', '\uD83E\uDD48', '\uD83E\uDD49'], grade = ['Gold', 'Silver', 'Bronze'];
         const bg = ['#fbefc6', '#e8ebf2', '#f6dfcd'];
         show(rows.length ? rows.map(x => {
@@ -2541,7 +2552,9 @@ html body #mp-dlg>.modal-card,html body #tp-dlg>.modal-card{width:100%!important
             <span style="min-width:34px;text-align:center;font-weight:800;font-size:${top ? '28px' : '15px'}">${top ? medal[x.rank - 1] : x.rank}</span>
             <span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${escapeHtml(x.name)}</b><span style="font-size:12px;opacity:.75">${top ? grade[x.rank - 1] + ' · ' : ''}Roll ${escapeHtml(x.roll ?? '—')} · Test ${x.test}% · Attendance ${x.att}%</span></span>
             <b style="font-size:16px">${x.score}%</b></div>`;
-        }).join('') : `<div class="empty-box">No list for ${escapeHtml(tpMonth().name)}. It needs attendance and at least one marked class test in that month.</div>`);
+        }).join('') : `<div class="empty-box">No list for ${escapeHtml(mo.name)}. It needs attendance and at least one marked class test in that month.</div>`);
+        };
+        load();
       }
       document.addEventListener('click', e => {
         if (e.target.closest('[data-action="top-students"], [data-tp-open]')) tpOpen();
